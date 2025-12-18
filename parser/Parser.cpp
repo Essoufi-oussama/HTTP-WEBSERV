@@ -21,10 +21,17 @@ static void init(int ac, char **av, std::ifstream& file , std::vector<std::strin
     }
     while (std::getline(file, tmp))
         lines.push_back(tmp);
+    if (!lines.size())
+    {
+        std::cerr << "Webserv: empty file or failed to read : " << av[1] << std::endl;
+        exit(1);
+    }
 }
 
 static bool check_opening(std::vector<std::string>& lines, size_t i, std::string file_name)
 {
+    std::string directive = trim(lines[i]);
+    int pos = i;
     i++;
     if (i < lines.size())
     {
@@ -33,11 +40,13 @@ static bool check_opening(std::vector<std::string>& lines, size_t i, std::string
             tmp = trim(lines[i++]);
         if (i > lines.size() || tmp[0] != '{')
         {
-            std::cerr << "Webserv: unexpected end of line, expecting \";\" in " << file_name << ":" << i + 1 << std::endl;
+            std::cerr << "Webserv:  directive \"" << directive << "\" has no opening \"{\" in " << file_name << ":" << pos + 1 << std::endl;
             exit(1);
         }
+        return 0;
     }
-    return 0;
+    else
+        return 1;
 }
 
 static void syntax_check(std::vector<std::string> &lines, char *file_name)
@@ -65,11 +74,13 @@ static void syntax_check(std::vector<std::string> &lines, char *file_name)
                 }
 
             }
-            if ((*lines[i].rbegin() != ';' && *lines[i].rbegin() != '{' && *lines[i].rbegin() != '}')
-                    && ((i + 1) < lines.size() && check_opening(lines, i, file_name)))
+            if ((*tmp_str.rbegin() != ';' && *tmp_str.rbegin() != '{' && *tmp_str.rbegin() != '}'))
             {
-                std::cerr << "Webserv: unexpected end of line, expecting \";\" in " << file_name << ":" << i + 1 << std::endl;
-                exit(1);
+                if (check_opening(lines, i, file_name))
+                {
+                    std::cerr << "Webserv: unexpected end of line, expecting \";\" in " << file_name << ":" << i + 1 << std::endl;
+                    exit(1);
+                }
             }
         }
     }

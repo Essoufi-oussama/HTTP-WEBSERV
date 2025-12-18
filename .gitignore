@@ -1,0 +1,5 @@
+.vscode
+./tests/
+*.o
+Webserv
+config_exemple.conf

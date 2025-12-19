@@ -1,21 +1,24 @@
 CC = c++
-FLAGS = -Wall -Wextra -Werror -g -fsanitize=address
+FLAGS = -Wall -Wextra -Werror -g -fsanitize=address #--std=c++98
 Parser = parser/Parser.cpp parser/helpers/split.cpp parser/helpers/trim.cpp
 SRC =  ${Parser} main.cpp
-OBJ = ${SRC:.cpp=.o}
+OBJ = $(SRC:%.cpp=obj/%.o)
 HEADERS = parser/Parser.hpp
 NAME = Webserv
 
 all: ${NAME}
+	clear
+	./Webserv config_exemple.conf
 
 ${NAME}: ${OBJ}
 	${CC} ${FLAGS} $^ -o $@
 
-%.o: %.cpp ${HEADERS}
+obj/%.o: %.cpp ${HEADERS}
+	@mkdir -p $(dir $@)
 	${CC} ${FLAGS} -c $< -o $@
 
 clean:
-	rm -rf ${OBJ}
+	rm -rf obj/
 
 fclean: clean	
 	rm -rf ${NAME}

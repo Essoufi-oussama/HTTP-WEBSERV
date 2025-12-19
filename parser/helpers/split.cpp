@@ -1,26 +1,27 @@
 #include "../Parser.hpp"
 
-std::vector<std::string> split(std::string &content)
+void split(std::vector<std::string>& lines, std::string &content, std::string sep)
 {
-    std::vector<std::string> splited;
     size_t start = 0, pos;
     std::string tmp;
 
-    pos = content.find(" ");
+    pos = content.find(sep);
     if (pos == std::string::npos)
-        splited.push_back(trim(content));
+    {
+        lines.push_back(content);
+        return;
+    }
     while (pos != std::string::npos)
     {
         tmp = content.substr(start, (pos - start));
-        tmp = trim(tmp);
-        if (!tmp.empty() && tmp[0] != '#')
-            splited.push_back(tmp);
+        // tmp = trim(tmp);
+        if (!tmp.empty())
+            lines.push_back(tmp);
         start = pos + 1;
-        pos = content.find(" ", start);
+        pos = content.find(sep, start);
     }
     tmp = content.substr(start);
-    tmp = trim(tmp);
-    if (!tmp.empty() && tmp[0] != '#')
-        splited.push_back(tmp);
-    return splited;
+    // tmp = trim(tmp);
+    if (!tmp.empty())
+        lines.push_back(tmp);
 }

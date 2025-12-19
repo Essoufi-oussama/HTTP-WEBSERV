@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-static void init(int ac, char **av, std::ifstream& file , std::vector<std::string>& lines)
+static void init(int ac, char **av, std::ifstream& file, std::vector<std::string>&lines)
 {
     std::string tmp;
     if (ac > 2)
@@ -19,30 +19,29 @@ static void init(int ac, char **av, std::ifstream& file , std::vector<std::strin
         std::cerr << "Webserv: failed to open " << av[1] << ": "<< strerror(errno) << std::endl;
         exit(1);
     }
+    // std::getline(file, content, '\0');
     while (std::getline(file, tmp))
-        lines.push_back(tmp);
-    if (!lines.size())
+        lines.push_back(trim(tmp));
+    size_t i = 0;
+    while ((i < lines.size()) && lines[i].empty())
+        i++;
+    if (!lines.size() || i >= lines.size())
     {
         std::cerr << "Webserv: empty file or failed to read : " << av[1] << std::endl;
         exit(1);
     }
 }
 
-static bool check_opening(std::vector<std::string>& lines, size_t i, std::string file_name)
+static bool check_opening(std::vector<std::string>& lines, size_t i)
 {
-    std::string directive = trim(lines[i]);
-    int pos = i;
     i++;
     if (i < lines.size())
     {
-        std::string tmp = trim(lines[i++]);
+        std::string tmp = lines[i++];
         while (i < lines.size() && tmp.empty())
-            tmp = trim(lines[i++]);
+            tmp = lines[i++];
         if (i > lines.size() || tmp[0] != '{')
-        {
-            std::cerr << "Webserv:  directive \"" << directive << "\" has no opening \"{\" in " << file_name << ":" << pos + 1 << std::endl;
-            exit(1);
-        }
+            return 1;
         return 0;
     }
     else
@@ -55,7 +54,7 @@ static void syntax_check(std::vector<std::string> &lines, char *file_name)
     std::string tmp_str;
     for (size_t i = 0; i < lines.size(); i++)
     {
-        tmp_str = trim(lines[i]);
+        tmp_str = lines[i];
         if (!tmp_str.empty() && tmp_str[0] != '#')
         {
             for (size_t j = 0; j < tmp_str.size(); j++)
@@ -76,7 +75,7 @@ static void syntax_check(std::vector<std::string> &lines, char *file_name)
             }
             if ((*tmp_str.rbegin() != ';' && *tmp_str.rbegin() != '{' && *tmp_str.rbegin() != '}'))
             {
-                if (check_opening(lines, i, file_name))
+                if (check_opening(lines, i))
                 {
                     std::cerr << "Webserv: unexpected end of line, expecting \";\" in " << file_name << ":" << i + 1 << std::endl;
                     exit(1);
@@ -91,10 +90,19 @@ static void syntax_check(std::vector<std::string> &lines, char *file_name)
     }
 }
 
+static void parsing(std::vector<std::string>& lines)
+{
+    for (int i = 0; i < lines.size(); i++)
+    {
+        
+    }
+}
+
 Parser::Parser(int ac, char **av)
 {
     init(ac, av, config_file, lines);
     syntax_check(lines, av[1]);
-    for (const auto& it: lines)
+    parsing(lines);
+    for (const auto &it : lines)
         std::cout << "[" << it << "]" << std::endl;
 }

@@ -20,8 +20,8 @@ enum methods
 class server
 {
     public:
-        std::string port;
-        std::string interface;
+        size_t port;
+        std::string host;
         std::map<int, std::string> err_pages;
         std::vector<methods> accpeted_methods;
         std::string reder;
@@ -35,6 +35,11 @@ class Parser
         std::ifstream config_file;
         std::vector<std::string> lines;
         std::vector<server> servers;
+        std::string filename;
+        void parsing();
+        void server_parse(std::vector<std::string> &lines, std::vector<std::string> &tmp, size_t &i);
+        void syntax_check();
+        void init(int ac, char **av);
     public:
         Parser(int ac, char **argv);
         // ~Parser();

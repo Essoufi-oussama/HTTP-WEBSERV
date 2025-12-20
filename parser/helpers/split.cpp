@@ -4,6 +4,7 @@ void split(std::vector<std::string>& lines, std::string &content, std::string se
 {
     size_t start = 0, pos;
     std::string tmp;
+    lines.clear();
 
     pos = content.find(sep);
     if (pos == std::string::npos)

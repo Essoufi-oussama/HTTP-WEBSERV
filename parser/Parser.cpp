@@ -81,11 +81,57 @@ static void clean_lines(std::vector<std::string>& lines)
     }
 }
 
-void Parser::server_parse(std::vector<std::string>& lines, std::vector<std::string>& tmp, size_t& i)
+static size_t get_port(std::string port, std::string filename)
+{
+    size_t simicolon = port.find(";");
+    if (simicolon != std::string::npos)
+        port.erase(port.begin() + simicolon);
+    for (size_t i = 0; i < port.size(); i++)
+    {
+        if (!isdigit(port[i]))
+            throw std::runtime_error("Webserv : invalid port in '" + port + "' of the \"listen\" directive in " + filename);
+    }
+    long t_p =  std::atol(port.c_str());
+    if (t_p < 0 || t_p > 65535)
+        throw std::runtime_error("Webserv : invalid port in '" + port + "' of the \"listen\" directive in " + filename);
+    return t_p;
+}
+
+static bool check_ip(long ip)
+{
+    return (ip < 0 || ip > 255);
+}
+
+static std::string get_host(std::string host, std::string filename)
+{
+    if (host.find(".") != std::string::npos)
+    {
+        std::vector<std::string> tmp;
+        split(tmp, host, ".");
+        if (tmp.size() == 2)
+            return host;
+        else if (tmp.size() > 4)
+            throw std::runtime_error("Webserv:  invalid host in '" + host + "' of the \"listen\" directive in " + filename);
+        else
+        {
+            if (check_ip(std::atol(tmp[0].c_str())) || check_ip(std::atol(tmp[1].c_str())) ||check_ip(std::atol(tmp[2].c_str())) ||check_ip(std::atol(tmp[3].c_str())))
+                throw std::runtime_error("Webserv:  invalid host in '" + host + "' of the \"listen\" directive in " + filename);
+            else
+                return host;
+        }
+    }
+    return host;
+}
+
+void Parser::server_parse(size_t& i)
 {
     server srv;
+    if (lines[i] == "{")
+        i++;
     while (lines[i].find("}") == std::string::npos)
     {
+        std::vector<std::string> tmp;
+        split(tmp, lines[i], " ");
         for (size_t i = 0; i < tmp.size(); i++)
         {
             if (tmp[i] == "listen")
@@ -97,46 +143,37 @@ void Parser::server_parse(std::vector<std::string>& lines, std::vector<std::stri
                     {
                         std::vector<std::string> int_port;
                         split(int_port, tmp[i], ":");
-                        if (int_port.size() > 2)
+                        if (int_port.size() != 2)
                             throw std::runtime_error("Webserv:  invalid listen directive '" + tmp[i] + "' (expected format: host:port)");
                         else
                         {
-                            srv.host = int_port[0];
+                            srv.host = get_host(int_port[0], filename);
+                            srv.port = get_port(int_port[1], filename);
                         }
                     }
                     else
-                    {
-                        for (int j = 0; j < tmp[j].size(); j++)
-                        {
-                            if (!isdigit(tmp[i][j]))
-                                throw std::runtime_error("Webserv: invalid port in "+ filename);
-                        }
-                        long t_p =  std::atol(tmp[i].c_str());
-                    }
+                        srv.port = get_port(tmp[i], filename);
                 }
             }
+            else if (tmp[i] == ";");
+            else
+                throw std::runtime_error("Webserv : unknown directive \"" + tmp[i] + "\" in " + filename);
         }
         i++;
-        split(tmp, lines[i], " ");
     }
+    servers.push_back(srv);
 }
 
 void  Parser::parsing()
 {
-    (void)lines;
-    // nginx: [emerg] unknown directive "tss" in /home/ihamani/nginx/nginx.conf:37
     clean_lines(lines);
-    for (const auto &it : lines)
-        std::cout << "[" << it << "]" << std::endl;
     for (size_t i = 0; i < lines.size(); i++)
     {
         // std::cout << lines[i] << std::endl;
-        std::vector<std::string> tmp;
-        split(tmp, lines[i], " ");
-        if (tmp[0].find("server") == std::string::npos)
-            throw std::runtime_error("Webserv : unknown directive " + tmp[0] + " in " + filename);
+        if (lines[i].find("server") == std::string::npos)
+            throw std::runtime_error("Webserv : unknown directive " + lines[i] + " in " + filename);
         else
-            server_parse(lines, tmp ,i);
+            server_parse(++i);
     }
 }
 
@@ -148,4 +185,8 @@ Parser::Parser(int ac, char **av)
     parsing();
     for (const auto &it : lines)
         std::cout << "[" << it << "]" << std::endl;
+    for(const auto &it: servers)
+    {
+        std::cout << it.host << " || " << it.port << std::endl;
+    }
 }

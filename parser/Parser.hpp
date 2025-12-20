@@ -37,7 +37,7 @@ class Parser
         std::vector<server> servers;
         std::string filename;
         void parsing();
-        void server_parse(std::vector<std::string> &lines, std::vector<std::string> &tmp, size_t &i);
+        void server_parse(size_t &i);
         void syntax_check();
         void init(int ac, char **av);
     public:

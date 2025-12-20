@@ -83,9 +83,6 @@ static void clean_lines(std::vector<std::string>& lines)
 
 static size_t get_port(std::string port, std::string filename)
 {
-    size_t simicolon = port.find(";");
-    if (simicolon != std::string::npos)
-        port.erase(port.begin() + simicolon);
     for (size_t i = 0; i < port.size(); i++)
     {
         if (!isdigit(port[i]))
@@ -131,11 +128,16 @@ void Parser::server_parse(size_t& i)
     while (lines[i].find("}") == std::string::npos)
     {
         std::vector<std::string> tmp;
+            size_t simicolon = lines[i].find(";");
+        if (simicolon != std::string::npos)
+            lines[i].erase(lines[i].begin() + simicolon);
         split(tmp, lines[i], " ");
         for (size_t i = 0; i < tmp.size(); i++)
         {
             if (tmp[i] == "listen")
             {
+                if (tmp.size() == 1)
+                    throw std::runtime_error("Webserv:  invalid listen directive '" + tmp[i] + "' (expected format: host:port)");
                 i++;
                 if (i < tmp.size())
                 {
@@ -143,8 +145,16 @@ void Parser::server_parse(size_t& i)
                     {
                         std::vector<std::string> int_port;
                         split(int_port, tmp[i], ":");
-                        if (int_port.size() != 2)
+                        if (int_port.size() > 3)
                             throw std::runtime_error("Webserv:  invalid listen directive '" + tmp[i] + "' (expected format: host:port)");
+                        else if (int_port.size() == 3)
+                        {
+                            if (int_port[0] == "https" || int_port[0] == "http")
+                                srv.host = get_host(int_port[0] + ":" + int_port[1], filename);
+                            else
+                                throw std::runtime_error("Webserv:  invalid host in '" + int_port[0] + ":" + int_port[1] + "' of the \"listen\" directive in " + filename);
+                            srv.port = get_port(int_port[2], filename);
+                        }
                         else
                         {
                             srv.host = get_host(int_port[0], filename);
@@ -155,7 +165,6 @@ void Parser::server_parse(size_t& i)
                         srv.port = get_port(tmp[i], filename);
                 }
             }
-            else if (tmp[i] == ";");
             else
                 throw std::runtime_error("Webserv : unknown directive \"" + tmp[i] + "\" in " + filename);
         }

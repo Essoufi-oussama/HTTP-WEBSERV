@@ -9,6 +9,9 @@
 #include <cstring>
 #include <stack>
 #include <map>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netdb.h>
 
 enum methods
 {
@@ -17,7 +20,7 @@ enum methods
     DELET
 };
 
-class server
+class Server
 {
     public:
         size_t port;
@@ -25,7 +28,10 @@ class server
         std::map<int, std::string> err_pages;
         std::vector<methods> accpeted_methods;
         std::string reder;
-        
+        bool autoindex;
+        Server();
+        void get_port(std::string port, std::string filename);
+        void get_host(std::string host, std::string filename);
 };
 
 class Parser
@@ -34,12 +40,14 @@ class Parser
         std::string content;
         std::ifstream config_file;
         std::vector<std::string> lines;
-        std::vector<server> servers;
+        std::vector<Server> servers;
         std::string filename;
         void parsing();
         void server_parse(size_t &i);
         void syntax_check();
         void init(int ac, char **av);
+        std::vector<std::string> tokens;
+
     public:
         Parser(int ac, char **argv);
         // ~Parser();

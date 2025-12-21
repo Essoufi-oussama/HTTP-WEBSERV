@@ -1,6 +1,6 @@
 CC = c++
 FLAGS = -Wall -Wextra -Werror -g -fsanitize=address #--std=c++98
-Parser = parser/Parser.cpp parser/helpers/split.cpp parser/helpers/trim.cpp
+Parser = parser/Parser.cpp parser/helpers/split.cpp parser/helpers/trim.cpp parser/Server.cpp
 SRC =  ${Parser} main.cpp
 OBJ = $(SRC:%.cpp=obj/%.o)
 HEADERS = parser/Parser.hpp

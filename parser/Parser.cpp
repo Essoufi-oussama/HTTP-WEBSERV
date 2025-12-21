@@ -70,104 +70,72 @@ void Parser::syntax_check()
         throw std::runtime_error("Webserv: unexpected end of file, expecting \"}\" in " + filename);
 }
 
-static void clean_lines(std::vector<std::string>& lines)
-{
-    for (size_t i = 0; i < lines.size();)
-    {
-        if (lines[i].empty())
-            lines.erase(lines.begin() + i);
-        else
-            i++;
-    }
-}
-
-static size_t get_port(std::string port, std::string filename)
-{
-    for (size_t i = 0; i < port.size(); i++)
-    {
-        if (!isdigit(port[i]))
-            throw std::runtime_error("Webserv : invalid port in '" + port + "' of the \"listen\" directive in " + filename);
-    }
-    long t_p =  std::atol(port.c_str());
-    if (t_p < 0 || t_p > 65535)
-        throw std::runtime_error("Webserv : invalid port in '" + port + "' of the \"listen\" directive in " + filename);
-    return t_p;
-}
-
-static bool check_ip(long ip)
-{
-    return (ip < 0 || ip > 255);
-}
-
-static std::string get_host(std::string host, std::string filename)
-{
-    if (host.find(".") != std::string::npos)
-    {
-        std::vector<std::string> tmp;
-        split(tmp, host, ".");
-        if (tmp.size() == 2)
-            return host;
-        else if (tmp.size() > 4)
-            throw std::runtime_error("Webserv:  invalid host in '" + host + "' of the \"listen\" directive in " + filename);
-        else
-        {
-            if (check_ip(std::atol(tmp[0].c_str())) || check_ip(std::atol(tmp[1].c_str())) ||check_ip(std::atol(tmp[2].c_str())) ||check_ip(std::atol(tmp[3].c_str())))
-                throw std::runtime_error("Webserv:  invalid host in '" + host + "' of the \"listen\" directive in " + filename);
-            else
-                return host;
-        }
-    }
-    return host;
-}
-
 void Parser::server_parse(size_t& i)
 {
-    server srv;
-    if (lines[i] == "{")
+    Server srv;
+    int flag = 0;
+    size_t sm_pos = tokens[i].find("{");
+    if (sm_pos != std::string::npos && sm_pos == tokens[i].size() - 1)
+        flag++;
+    if ((i + 1) < tokens.size())
         i++;
-    while (lines[i].find("}") == std::string::npos)
+    if ((flag == 0 && tokens[i][0] != '{') || (i + 1) > tokens.size())
+        throw std::runtime_error("Webserv: directive \"server\" has no opening \"{\" in " + filename);
+    if (!flag)
+        i++;
+    while (i < tokens.size() && tokens[i] != "}")
     {
-        std::vector<std::string> tmp;
-            size_t simicolon = lines[i].find(";");
-        if (simicolon != std::string::npos)
-            lines[i].erase(lines[i].begin() + simicolon);
-        split(tmp, lines[i], " ");
-        for (size_t i = 0; i < tmp.size(); i++)
+        if (tokens[i] == "listen")
         {
-            if (tmp[i] == "listen")
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
+                args++;
+            if (args != 1)
+                throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
+            i++;
+            if (tokens[i].find(":") != std::string::npos)
             {
-                if (tmp.size() == 1)
-                    throw std::runtime_error("Webserv:  invalid listen directive '" + tmp[i] + "' (expected format: host:port)");
-                i++;
-                if (i < tmp.size())
+                std::vector<std::string> int_port;
+                split(int_port, tokens[i], ":");
+                if (int_port.size() > 3)
+                    throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
+                else if (int_port.size() == 3)
                 {
-                    if (tmp[i].find(":") != std::string::npos)
-                    {
-                        std::vector<std::string> int_port;
-                        split(int_port, tmp[i], ":");
-                        if (int_port.size() > 3)
-                            throw std::runtime_error("Webserv:  invalid listen directive '" + tmp[i] + "' (expected format: host:port)");
-                        else if (int_port.size() == 3)
-                        {
-                            if (int_port[0] == "https" || int_port[0] == "http")
-                                srv.host = get_host(int_port[0] + ":" + int_port[1], filename);
-                            else
-                                throw std::runtime_error("Webserv:  invalid host in '" + int_port[0] + ":" + int_port[1] + "' of the \"listen\" directive in " + filename);
-                            srv.port = get_port(int_port[2], filename);
-                        }
-                        else
-                        {
-                            srv.host = get_host(int_port[0], filename);
-                            srv.port = get_port(int_port[1], filename);
-                        }
-                    }
+                    if (int_port[0] == "https" || int_port[0] == "http")
+                        srv.get_host(int_port[0] + ":" + int_port[1], filename);
                     else
-                        srv.port = get_port(tmp[i], filename);
+                        throw std::runtime_error("Webserv:  invalid host in '" + int_port[0] + ":" + int_port[1] + "' of the \"listen\" directive in " + filename);
+                     srv.get_port(int_port[2], filename);
+                }
+                else
+                {
+                    srv.get_host(int_port[0], filename);
+                    srv.get_port(int_port[1], filename);
                 }
             }
             else
-                throw std::runtime_error("Webserv : unknown directive \"" + tmp[i] + "\" in " + filename);
+                srv.get_port(tokens[i], filename);
         }
+        else if (tokens[i] == "autoindex")
+        {
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
+                args++;
+            if (args != 1)
+                throw std::runtime_error("Webserv:  invalid autoindex directive (expected: on or off)");
+            i++;
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != std::string::npos)
+                state.erase(state.begin() + simicolon);
+            if (state != "on" && state != "off")
+                throw std::runtime_error("Webserv:  invalid autoindex directive '" + state + "' (expected: on or off)");
+            srv.autoindex = (state == "on");
+        }
+        else if (tokens[i] == ";");
+        else if (tokens[i] == "}");
+        else
+            throw std::runtime_error("Webserv : unknown directive \"" + tokens[i] + "\" in " + filename);
         i++;
     }
     servers.push_back(srv);
@@ -175,14 +143,28 @@ void Parser::server_parse(size_t& i)
 
 void  Parser::parsing()
 {
-    clean_lines(lines);
     for (size_t i = 0; i < lines.size(); i++)
     {
+        std::vector<std::string> tmp;
+        if (!lines[i].empty())
+        {
+            split(tmp, lines[i], " ");
+            for (size_t j = 0; j < tmp.size(); j++)
+                tokens.push_back(tmp[j]);
+        }
+    }
+    for (const auto& it: tokens)
+    {
+        std::cout << "[" << it << "]";
+    }
+    std::cout << std::endl;
+    for (size_t i = 0; i < tokens.size(); i++)
+    {
         // std::cout << lines[i] << std::endl;
-        if (lines[i].find("server") == std::string::npos)
-            throw std::runtime_error("Webserv : unknown directive " + lines[i] + " in " + filename);
+        if (tokens[i] != "server" && tokens[i] != "server{")
+            throw std::runtime_error("Webserv : unknown directive " + tokens[i] + " in " + filename);
         else
-            server_parse(++i);
+            server_parse(i);
     }
 }
 
@@ -190,12 +172,19 @@ Parser::Parser(int ac, char **av)
 {
     init(ac, av);
     syntax_check();
-    // clean_lines(lines);
     parsing();
-    for (const auto &it : lines)
-        std::cout << "[" << it << "]" << std::endl;
+    // for (const auto &it : lines)
+    //     std::cout << "[" << it << "]" << std::endl;
     for(const auto &it: servers)
     {
-        std::cout << it.host << " || " << it.port << std::endl;
+        struct addrinfo hints, *res;
+        memset(&hints, 0, sizeof hints);
+        hints.ai_flags = 0;
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        hints.ai_protocol = IPPROTO_TCP;
+
+        std::cout << getaddrinfo(it.host.c_str(), NULL, &hints, &res) << std::endl;
+        std::cout << it.host << " || " << it.port << " autoindex: " << it.autoindex << std::endl;
     }
 }

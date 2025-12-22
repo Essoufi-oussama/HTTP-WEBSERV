@@ -1,6 +1,6 @@
 CC = c++
 FLAGS = -Wall -Wextra -Werror -g -fsanitize=address #--std=c++98
-Parser = parser/Parser.cpp parser/helpers/split.cpp parser/helpers/trim.cpp parser/Server.cpp
+Parser = parser/Parser.cpp parser/helpers/split.cpp parser/helpers/trim.cpp parser/Server.cpp parser/Location.cpp
 SRC =  ${Parser} main.cpp
 OBJ = $(SRC:%.cpp=obj/%.o)
 HEADERS = parser/Parser.hpp
@@ -46,7 +46,7 @@ clean_tests:
 	rm -rf tests/test_parser tests/test_invalid_configs tests/configs test_temp.conf
 
 fclean_tests:  clean_tests
-	rm -rf tests/*. o
+	rm -rf tests/*. test
 
 .PHONY:  test test_invalid clean_tests
 

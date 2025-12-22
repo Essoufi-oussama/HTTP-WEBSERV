@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Server::Server() : port(3000), host("localhost"), autoindex(false){}
+Server::Server() : port(3000), host("localhost"), is_listen(false), is_root(false) {}
 
 void  Server::get_port(std::string _port, std::string filename)
 {
@@ -23,6 +23,15 @@ static bool check_ip(long ip)
     return (ip < 0 || ip > 255);
 }
 
+static bool check_digit(std::string str)
+{
+    for (size_t i = 0; i < str.size(); i++)
+    {
+        if (!isdigit(str[i]))
+            return false;
+    }
+    return true;
+}
 
 void Server::get_host(std::string _host, std::string filename)
 {
@@ -30,12 +39,20 @@ void Server::get_host(std::string _host, std::string filename)
     {
         std::vector<std::string> tmp;
         split(tmp, _host, ".");
-        if (tmp.size() < 4)
+        if (tmp.size() == 3)
         {
+            int only_d = 0;
+            for (size_t i = 0; i < tmp.size(); i++)
+            {
+                if (!check_digit(tmp[i]))
+                    only_d = 1;
+            }
+            if (!only_d)
+                throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
             host = _host;
             return;
         }
-        else if (tmp.size() > 4)
+        else if (tmp.size() > 4 || tmp.size() < 4)
             throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
         else
         {

@@ -9,9 +9,6 @@
 #include <cstring>
 #include <stack>
 #include <map>
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netdb.h>
 #include <algorithm>
 #include <sstream>
 
@@ -27,15 +24,18 @@ class Location
     public:
         std::string path;
         std::vector<std::string> index;
-        std::string reder;
+        std::pair<int, std::string> reder;
         std::string root;
         bool autoindex;
+        bool cgi;
         std::vector<methods> accpeted_methods;
         bool is_index;
         bool is_reder;
         bool is_autoindex;
         bool is_methods;
         bool is_root;
+        bool is_return;
+        bool is_cgi;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);

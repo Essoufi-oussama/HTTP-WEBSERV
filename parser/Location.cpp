@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Location::Location() : autoindex(false), is_index(false), is_reder(false), is_autoindex(false), is_methods(false), is_root(false){}
+Location::Location() : autoindex(false), cgi(false), is_index(false), is_reder(false), is_autoindex(false), is_methods(false), is_root(false), is_cgi(false){}
 
 void Location::add_method(std::string method)
 {
@@ -35,7 +35,8 @@ void Location::add_method(std::string method)
 
 void Location::add_path(std::string _path)
 {
-    if (_path[0] != '/')
+    if (_path[0] != '/' || _path.find("//") != std::string::npos 
+        || _path.find("..") != std::string::npos || _path[0] == '.')
         throw std::runtime_error("Webserv: invalid path in location directive");
     path = _path;
 }

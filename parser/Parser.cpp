@@ -1,5 +1,5 @@
 #include "Parser.hpp"
-
+//TODO:check hots:port for duplicated
 void Parser::init(int ac, char **av)
 {
     std::string tmp;
@@ -189,6 +189,50 @@ void    Parser::add_location(Server& srv, size_t &i)
             loc.root = state;
             loc.is_root = true;
         }
+        else if (tokens[i] == "return")
+        {
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
+                args++;
+            if (!args)
+                throw std::runtime_error("Webserv: invalid \"return\" directive");
+            else if (args != 2 && (args != 3 && tokens[args + i][0] != ';'))
+                throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+            i++;
+            if (!check_digit(tokens[i]))
+                throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
+            else
+            {
+                long redr_code = std::atol(tokens[i].c_str());
+                if (redr_code != 301 && redr_code != 302)
+                    throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
+                i++;
+                std::string state = tokens[i];
+                size_t simicolon = state.find(";");
+                if (simicolon != std::string::npos)
+                    state.erase(state.begin() + simicolon);
+                loc.reder = std::make_pair(redr_code, state);
+            }
+        }
+        else if (tokens[i] == "cgi")
+        {
+            if (loc.is_cgi)
+                throw std::runtime_error("Webserv: dublicated \"cgi\" in \"location\" directive");
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
+                args++;
+            if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+                throw std::runtime_error("Webserv:  invalid cgi directive (expected: on or off)");
+            i++;
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != std::string::npos)
+                state.erase(state.begin() + simicolon);
+            if (state != "on" && state != "off")
+                throw std::runtime_error("Webserv:  invalid cgi directive '" + state + "' (expected: on or off)");
+            loc.cgi = (state == "on");
+            loc.is_cgi = true;
+        }
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -334,6 +378,8 @@ void Parser::server_parse(size_t& i)
                     throw std::runtime_error("Webserv: invalid value in \"client_max_body_size\" directive");
                 srv.cmbs = t_cmbs;
             }
+            if (srv.cmbs > (long)(5) * 1024 * 1024 * 1024)
+                srv.cmbs = (long)(5) * 1024 * 1024 * 1024;
             srv.is_cmbs = true;
         }
         else if (tokens[i] == "error_page")
@@ -382,14 +428,8 @@ void  Parser::parsing()
                 tokens.push_back(tmp[j]);
         }
     }
-    // for (const auto& it: tokens)
-    // {
-    //     std::cout << "[" << it << "]";
-    // }
-    // std::cout << std::endl;
     for (size_t i = 0; i < tokens.size(); i++)
     {
-        // std::cout << lines[i] << std::endl;
         if (tokens[i] != "server" && tokens[i] != "server{")
             throw std::runtime_error("Webserv : unknown directive " + tokens[i] + " in " + filename);
         else
@@ -397,6 +437,7 @@ void  Parser::parsing()
     }
 }
 
+// Helper function to convert enum to string
 std::string method_to_string(methods method)
 {
     switch (method)
@@ -405,7 +446,7 @@ std::string method_to_string(methods method)
             return "GET";
         case POST:  
             return "POST";
-        case DELETE: 
+        case DELETE:  
             return "DELETE";
         default:  
             return "UNKNOWN";
@@ -413,7 +454,7 @@ std::string method_to_string(methods method)
 }
 
 // Helper to format bytes nicely
-std::string format_bytes(long bytes)
+std::string format_bytes(size_t bytes)
 {
     std::ostringstream oss;
     
@@ -453,18 +494,27 @@ void print_location_info(const Location& location)
     }
     std::cout << std::endl;
     
-    // Print reder (redirect)
-    std::cout << "    Redirect: " << (location.reder.empty() ? "(none)" : location.reder) << std::endl;
+    // Print redirect (return directive)
+    std::cout << "    Return: ";
+    if (location.reder.second.empty()) {
+        std::cout << "(none)";
+    } else {
+        std::cout << location.reder.first << " " << location.reder.second;
+    }
+    std::cout << std::endl;
     
     // Print autoindex
     std::cout << "    Autoindex: " << (location.autoindex ? "on" : "off") << std::endl;
     
+    // Print CGI
+    std::cout << "    CGI: " << (location.cgi ? "on" :  "off") << std::endl;
+    
     // Print accepted methods
     std::cout << "    Accepted Methods: ";
-    if (location.accpeted_methods.empty()) {
+    if (location. accpeted_methods.empty()) {
         std::cout << "(none)";
     } else {
-        for (size_t i = 0; i < location.accpeted_methods.size(); i++)
+        for (size_t i = 0; i < location. accpeted_methods.size(); i++)
         {
             std::cout << method_to_string(location.accpeted_methods[i]);
             if (i < location.accpeted_methods.size() - 1)
@@ -479,7 +529,7 @@ void print_server_info(const Server& server)
 {
     std::cout << "Port: " << server.port << std::endl;
     std::cout << "Host: " << server. host << std::endl;
-    std::cout << "Root: " << (server.root. empty() ? "(none)" : server.root) << std::endl;
+    std::cout << "Root: " << (server.root.empty() ? "(none)" : server.root) << std::endl;
     std::cout << "Client Max Body Size: " << format_bytes(server.cmbs) << " | " << server.cmbs << std::endl;
     
     // Print error pages
@@ -490,7 +540,7 @@ void print_server_info(const Server& server)
         for (std::map<size_t, std::string>::const_iterator it = server.err_pages.begin();
              it != server.err_pages.end(); ++it)
         {
-            std::cout << "  " << it->first << " -> " << it->second << std::endl;
+            std::cout << "  " << it->first << " -> " << it->second << std:: endl;
         }
     }
     
@@ -499,7 +549,7 @@ void print_server_info(const Server& server)
     if (server.locations.empty()) {
         std::cout << "  (none)" << std::endl;
     } else {
-        for (std::map<std::string, Location>::const_iterator it = server. locations.begin();
+        for (std::map<std::string, Location>::const_iterator it = server.locations.begin();
              it != server.locations.end(); ++it)
         {
             print_location_info(it->second);
@@ -527,19 +577,5 @@ Parser::Parser(int ac, char **av)
     init(ac, av);
     syntax_check();
     parsing();
-    // for (const auto &it : lines)
-    //     std::cout << "[" << it << "]" << std::endl;
-    // for(const auto &it: servers)
-    // {
-    //     struct addrinfo hints, *res;
-    //     memset(&hints, 0, sizeof hints);
-    //     hints.ai_flags = 0;
-    //     hints.ai_family = AF_INET;
-    //     hints.ai_socktype = SOCK_STREAM;
-    //     hints.ai_protocol = IPPROTO_TCP;
-
-    //     std::cout << getaddrinfo(it.host.c_str(), NULL, &hints, &res) << std::endl;
-    //     std::cout << it.host << " || " << it.port << " autoindex: " << it.autoindex << std::endl;
-    // }
     print_all_servers(servers);
 }

@@ -13,6 +13,7 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <algorithm>
+#include <sstream>
 
 enum methods
 {
@@ -46,10 +47,11 @@ class Server
         size_t port;
         std::string host;
         std::string root;
-        std::map<int, std::string> err_pages;
+        std::map<size_t, std::string> err_pages;
         std::map<std::string, Location> locations;
+        size_t cmbs;
+        bool is_cmbs;
         bool is_listen;
-        bool is_location;
         bool is_root;
         Server();
         void get_port(std::string port, std::string filename);
@@ -70,6 +72,7 @@ class Parser
         void init(int ac, char **av);
         std::vector<std::string> tokens;
         void add_location(Server &srv,size_t& i);
+        void check_size(Server& srv, std::string);
 
     public:
         Parser(int ac, char **argv);
@@ -81,5 +84,6 @@ class Parser
 
 void split(std::vector<std::string> &lines, std::string &content, std::string sep);
 std::string trim(std::string &str);
+bool check_digit(std::string str);
 
 #endif

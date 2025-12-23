@@ -208,6 +208,32 @@ void    Parser::add_location(Server& srv, size_t &i)
     srv.locations[loc.path] = loc;
 }
 
+void    Parser::check_size(Server& srv, std::string size)
+{
+    char last_char = *(size.end() - 1);
+
+    if (isdigit(last_char))
+        throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
+    else
+    {
+        std::string tmp = size;
+        tmp.erase(tmp.end() - 1);
+        if (!check_digit(tmp))
+            throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
+        long t_cmbs = std::atol(tmp.c_str());
+        if (t_cmbs <= 0)
+            throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
+        if (last_char == 'k' || last_char == 'K')
+            srv.cmbs = t_cmbs * 1024;
+        else if (last_char == 'M' || last_char == 'm')
+            srv.cmbs = t_cmbs * 1024 * 1024;
+        else if (last_char == 'G' || last_char == 'g')
+            srv.cmbs = t_cmbs * 1024 * 1024 * 1024;
+        else
+            throw std::runtime_error("Webserv:  invalid unit int \"client_max_body_size\" directive");
+    }
+}
+
 void Parser::server_parse(size_t& i)
 {
     Server srv;
@@ -270,7 +296,7 @@ void Parser::server_parse(size_t& i)
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
                 args++;
             if (!args)
-                throw std::runtime_error("Webserv: invalid root directive (empty index)");
+                throw std::runtime_error("Webserv: invalid root directive (empty root)");
             else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
                 throw std::runtime_error("Webserv:  invalid root directive (expected: on or off)");
             i++;
@@ -282,6 +308,58 @@ void Parser::server_parse(size_t& i)
                 throw std::runtime_error("Webserv:  invalid root directive (expected: on or off)");
             srv.root = state;
             srv.is_root = true;
+        }
+        else if (tokens[i] == "client_max_body_size")
+        {
+            if (srv.is_cmbs)
+                throw std::runtime_error("Webserv: dublicated \"client_max_body_size\" in \"server\" directive");
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
+                args++;
+            if (!args)
+                throw std::runtime_error("Webserv: invalid client_max_body_size directive");
+            else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+                throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+            i++;
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != std::string::npos)
+                state.erase(state.begin() + simicolon);
+            if (!check_digit(state))
+                check_size(srv, state);
+            else
+            {
+                long t_cmbs = std::atol(state.c_str());
+                if (t_cmbs <= 0)
+                    throw std::runtime_error("Webserv: invalid value in \"client_max_body_size\" directive");
+                srv.cmbs = t_cmbs;
+            }
+            srv.is_cmbs = true;
+        }
+        else if (tokens[i] == "error_page")
+        {
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
+                args++;
+            if (!args)
+                throw std::runtime_error("Webserv: invalid \"error_page\" directive");
+            else if (args != 2 && (args != 3 && tokens[args + i][0] != ';'))
+                throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+            i++;
+            if (!check_digit(tokens[i]))
+                throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
+            else
+            {
+                long err_code = std::atol(tokens[i].c_str());
+                if ((err_code < 400 || err_code > 405) && err_code != 408 && err_code != 413)
+                    throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
+                i++;
+                std::string state = tokens[i];
+                size_t simicolon = state.find(";");
+                if (simicolon != std::string::npos)
+                    state.erase(state.begin() + simicolon);
+                srv.err_pages[err_code] = state;
+            }
         }
         else if (tokens[i] == ";");
         else
@@ -319,40 +397,74 @@ void  Parser::parsing()
     }
 }
 
-// Helper function to convert enum to string
-// Helper function to convert enum to string
 std::string method_to_string(methods method)
 {
     switch (method)
     {
-        case GET: 
+        case GET:  
             return "GET";
-        case POST: 
+        case POST:  
             return "POST";
-        case DELETE:
+        case DELETE: 
             return "DELETE";
-        default: 
+        default:  
             return "UNKNOWN";
     }
 }
 
-// Print a single Location
-void print_location_info(const std::string& path, const Location& location)
+// Helper to format bytes nicely
+std::string format_bytes(long bytes)
 {
-    std::cout << "  Location: " << path << std::endl;
-    std::cout << "    Index: ";
-    for(const auto& it : location.index)
-        std::cout << it << " ";
-    std::cout << "    Reder:  " << (location.reder.empty() ? "(none)" : location.reder) << std::endl;
-    std::cout << "    root: " << location.root << std::endl;
-    std::cout << "    Autoindex: " << (location.autoindex ? "on" : "off") << std::endl;
-    std::cout << "    path: " << location.path << std::endl;
+    std::ostringstream oss;
     
-    std::cout << "    Accepted Methods: ";
-    if (location. accpeted_methods.empty()) {
+    if (bytes == 0)
+        return "0";
+    else if (bytes < 1024)
+        oss << bytes << " bytes";
+    else if (bytes < 1024 * 1024)
+        oss << (bytes / 1024) << "K";
+    else if (bytes < 1024 * 1024 * 1024)
+        oss << (bytes / (1024 * 1024)) << "M";
+    else
+        oss << (bytes / (1024 * 1024 * 1024)) << "G";
+    
+    return oss.str();
+}
+
+// Print a single Location
+void print_location_info(const Location& location)
+{
+    std::cout << "  Location: " << location.path << std::endl;
+    
+    // Print root
+    std::cout << "    Root: " << (location.root.empty() ? "(none)" : location.root) << std::endl;
+    
+    // Print index files
+    std::cout << "    Index:  ";
+    if (location.index.empty()) {
         std::cout << "(none)";
     } else {
-        for (size_t i = 0; i < location. accpeted_methods.size(); i++)
+        for (size_t i = 0; i < location.index.size(); i++)
+        {
+            std::cout << location.index[i];
+            if (i < location.index.size() - 1)
+                std::cout << " ";
+        }
+    }
+    std::cout << std::endl;
+    
+    // Print reder (redirect)
+    std::cout << "    Redirect: " << (location.reder.empty() ? "(none)" : location.reder) << std::endl;
+    
+    // Print autoindex
+    std::cout << "    Autoindex: " << (location.autoindex ? "on" : "off") << std::endl;
+    
+    // Print accepted methods
+    std::cout << "    Accepted Methods: ";
+    if (location.accpeted_methods.empty()) {
+        std::cout << "(none)";
+    } else {
+        for (size_t i = 0; i < location.accpeted_methods.size(); i++)
         {
             std::cout << method_to_string(location.accpeted_methods[i]);
             if (i < location.accpeted_methods.size() - 1)
@@ -367,13 +479,15 @@ void print_server_info(const Server& server)
 {
     std::cout << "Port: " << server.port << std::endl;
     std::cout << "Host: " << server. host << std::endl;
+    std::cout << "Root: " << (server.root. empty() ? "(none)" : server.root) << std::endl;
+    std::cout << "Client Max Body Size: " << format_bytes(server.cmbs) << " | " << server.cmbs << std::endl;
     
     // Print error pages
-    std::cout << "Error Pages:" << std:: endl;
-    if (server. err_pages.empty()) {
+    std::cout << "Error Pages:" << std::endl;
+    if (server.err_pages.empty()) {
         std::cout << "  (none)" << std::endl;
     } else {
-        for (std::map<int, std:: string>::const_iterator it = server.err_pages.begin();
+        for (std::map<size_t, std::string>::const_iterator it = server.err_pages.begin();
              it != server.err_pages.end(); ++it)
         {
             std::cout << "  " << it->first << " -> " << it->second << std::endl;
@@ -388,16 +502,16 @@ void print_server_info(const Server& server)
         for (std::map<std::string, Location>::const_iterator it = server. locations.begin();
              it != server.locations.end(); ++it)
         {
-            print_location_info(it->first, it->second);
+            print_location_info(it->second);
         }
     }
 }
 
 // Print all servers
-void print_all_servers(const std:: vector<Server>& servers)
+void print_all_servers(const std::vector<Server>& servers)
 {
     std::cout << "\n================ ALL SERVERS ================" << std::endl;
-    std:: cout << "Total servers: " << servers.size() << std::endl;
+    std::cout << "Total servers: " << servers.size() << std::endl;
     std::cout << "=============================================\n" << std::endl;
     
     for (size_t i = 0; i < servers.size(); i++)

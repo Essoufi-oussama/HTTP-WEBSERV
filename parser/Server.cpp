@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Server::Server() : port(3000), host("localhost"), is_listen(false), is_root(false) {}
+Server::Server() : port(3000), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_root(false) {}
 
 void  Server::get_port(std::string _port, std::string filename)
 {
@@ -23,7 +23,7 @@ static bool check_ip(long ip)
     return (ip < 0 || ip > 255);
 }
 
-static bool check_digit(std::string str)
+bool check_digit(std::string str)
 {
     for (size_t i = 0; i < str.size(); i++)
     {

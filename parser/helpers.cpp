@@ -27,7 +27,7 @@ void split(std::vector<std::string>& lines, std::string &content, std::string se
 void    split_ws(std::vector<std::string>& lines, std::string &content)
 {
     size_t start = 0, i = 0;
-    char flag;
+    bool flag;
     std::string tmp;
 
     while (i < content.size())
@@ -36,13 +36,13 @@ void    split_ws(std::vector<std::string>& lines, std::string &content)
             i++;
         while ((i < content.size()) && !isspace(content[i]))
         {
-            if (content[i] == '\'' || content[i] == '\"')
+            if (content[i] == '\"')
             {
-                flag = content[i];
+                flag = true;
                 i++;
                 while (i < content.size() && content[i] != flag)
                     i++;
-                flag = 0;
+                flag = false;
             }
             i++;
         }
@@ -80,18 +80,4 @@ void check_quotes(std::string str)
     }
     if (count % 2 != 0)
         throw std::runtime_error("Webserv: unexpected \'\"\'");
-}
-
-void remove_qoutes(std::string& str)
-{
-    size_t pos = str.find("\"");
-    if (pos != std::string::npos)
-    {
-        str.erase(str.begin() + pos);
-        pos = str.rfind("\"");
-        if (pos != std::string::npos)
-            str.erase(str.begin() + pos);
-    }
-    else
-        return ;
 }

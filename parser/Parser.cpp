@@ -177,14 +177,14 @@ void    Parser::add_location(Server& srv, size_t &i)
             if (!args)
                 throw std::runtime_error("Webserv: invalid root directive (empty index)");
             else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid root directive (expected: on or off)");
+                throw std::runtime_error("Webserv:  invalid root directive");
             i++;
             std::string state = tokens[i];
             size_t simicolon = state.find(";");
             if (simicolon != std::string::npos)
                 state.erase(state.begin() + simicolon);
             if (state[0] != '/')
-                throw std::runtime_error("Webserv:  invalid root directive (expected: on or off)");
+                throw std::runtime_error("Webserv:  invalid root directive");
             loc.root = state;
             loc.is_root = true;
         }
@@ -341,14 +341,14 @@ void Parser::server_parse(size_t& i)
             if (!args)
                 throw std::runtime_error("Webserv: invalid root directive (empty root)");
             else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid root directive (expected: on or off)");
+                throw std::runtime_error("Webserv:  invalid root directive");
             i++;
             std::string state = tokens[i];
             size_t simicolon = state.find(";");
             if (simicolon != std::string::npos)
                 state.erase(state.begin() + simicolon);
             if (state[0] != '/')
-                throw std::runtime_error("Webserv:  invalid root directive (expected: on or off)");
+                throw std::runtime_error("Webserv:  invalid root directive ");
             srv.root = state;
             srv.is_root = true;
         }
@@ -436,6 +436,9 @@ void  Parser::parsing()
             }
         }
     }
+    for(const auto& it: tokens)
+        std::cout << it << " ";
+    std::cout << std::endl;
     for (size_t i = 0; i < tokens.size(); i++)
     {
         if (tokens[i] != "server" && tokens[i] != "server{")

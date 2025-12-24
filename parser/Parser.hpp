@@ -90,5 +90,8 @@ class Parser
 void split(std::vector<std::string> &lines, std::string &content, std::string sep);
 std::string trim(std::string &str);
 bool check_digit(std::string str);
+void split_ws(std::vector<std::string> &lines, std::string &content);
+void check_quotes(std::string str);
+void remove_qoutes(std::string& str);
 
 #endif

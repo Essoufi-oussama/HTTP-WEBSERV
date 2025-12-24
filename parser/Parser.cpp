@@ -196,20 +196,20 @@ void    Parser::add_location(Server& srv, size_t &i)
             if (!args)
                 throw std::runtime_error("Webserv: invalid \"return\" directive");
             else if (args != 2 && (args != 3 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+                throw std::runtime_error("Webserv:  invalid \"return\" directive");
             i++;
             if (!check_digit(tokens[i]))
                 throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
             else
             {
                 long redr_code = std::atol(tokens[i].c_str());
-                if (redr_code != 301 && redr_code != 302)
-                    throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
                 i++;
                 std::string state = tokens[i];
                 size_t simicolon = state.find(";");
                 if (simicolon != std::string::npos)
                     state.erase(state.begin() + simicolon);
+                if (state.find('"') == std::string::npos && (redr_code != 301 && redr_code != 300))
+                    throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
                 loc.reder = std::make_pair(redr_code, state);
             }
         }
@@ -389,7 +389,7 @@ void Parser::server_parse(size_t& i)
             if (!args)
                 throw std::runtime_error("Webserv: invalid \"error_page\" directive");
             else if (args != 2 && (args != 3 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+                throw std::runtime_error("Webserv:  invalid \"error_page\" directive");
             i++;
             if (!check_digit(tokens[i]))
                 throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
@@ -428,9 +428,12 @@ void  Parser::parsing()
         std::vector<std::string> tmp;
         if (!lines[i].empty())
         {
-            split(tmp, lines[i], " ");
+            split_ws(tmp, lines[i]);
             for (size_t j = 0; j < tmp.size(); j++)
+            {
+                check_quotes(tmp[j]);
                 tokens.push_back(tmp[j]);
+            }
         }
     }
     for (size_t i = 0; i < tokens.size(); i++)

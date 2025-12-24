@@ -413,6 +413,10 @@ void Parser::server_parse(size_t& i)
         if (!(tokens[i][0] == ';' && tokens[i].size() != 1))
             i++;
     }
+    std::ostringstream ss;
+    ss << srv.port;
+    std::string _port = ss.str();
+    host_port.insert(srv.host + ":" + _port);
     servers.push_back(srv);
 }
 
@@ -435,6 +439,8 @@ void  Parser::parsing()
         else
             server_parse(i);
     }
+    if (host_port.size() != servers.size())
+        throw std::runtime_error("Webserv: two or more servers have the same host:port");
 }
 
 // Helper function to convert enum to string
@@ -540,7 +546,10 @@ void print_server_info(const Server& server)
         for (std::map<size_t, std::string>::const_iterator it = server.err_pages.begin();
              it != server.err_pages.end(); ++it)
         {
-            std::cout << "  " << it->first << " -> " << it->second << std:: endl;
+            if (it->second.find("<!DOCTYPE html>\n") == std::string::npos)
+                std::cout << "  " << it->first << " -> " << it->second << std:: endl;
+            else
+                std::cout << "  " << it->first << " -> " << "default" << std:: endl;
         }
     }
     

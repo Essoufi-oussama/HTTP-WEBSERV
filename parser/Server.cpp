@@ -1,6 +1,65 @@
 #include "Parser.hpp"
 
-Server::Server() : port(3000), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_root(false) {}
+Server::Server() : port(3000), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_root(false)
+{
+    err_pages[400] = err_page(400, "Bad Request");
+    err_pages[401] = err_page(401, "Unauthorized");
+    err_pages[403] = err_page(403, "Forbidden");
+    err_pages[404] = err_page(404, "Page Not Found");
+    err_pages[405] = err_page(405, "Method Not Allowed");
+    err_pages[408] = err_page(408, "Request Timeout");
+    err_pages[413] = err_page(413, "Payload Too Large");
+}
+
+std::string Server::err_page(size_t err_code, std::string message)
+{
+    std::ostringstream ss;
+    ss << err_code;
+    std::string code_str = ss.str();
+    
+    std::string html = "<!DOCTYPE html>\n"
+        "<html lang=\"en\">\n"
+        "<head>\n"
+        "    <meta charset=\"UTF-8\">\n"
+        "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
+        "    <title>" + code_str + " - Error</title>\n"
+        "    <style>\n"
+        "        * {\n"
+        "            margin: 0;\n"
+        "            padding: 0;\n"
+        "        }\n"
+        "        body {\n"
+        "            min-height:  100vh;\n"
+        "            background-color: #222831;\n"
+        "            display: flex;\n"
+        "            justify-content: center;\n"
+        "            align-items: center;\n"
+        "            overflow: hidden;\n"
+        "        }\n"
+        "        .container {\n"
+        "            text-align: center;\n"
+        "        }\n"
+        "        h1 {\n"
+        "            font-family: 'Courier New', Courier, monospace;\n"
+        "            font-size: 72px;\n"
+        "            color: aliceblue;\n"
+        "            margin: 10px 0;\n"
+        "        }\n"
+        "        .error-code {\n"
+        "            font-size: 120px;\n"
+        "        }\n"
+        "    </style>\n"
+        "</head>\n"
+        "<body>\n"
+        "    <div class=\"container\">\n"
+        "        <h1 class=\"error-code\">" + code_str + "</h1>\n"
+        "        <h1>" + message + "</h1>\n"
+        "    </div>\n"
+        "</body>\n"
+        "</html>";
+    
+    return html;
+}
 
 void  Server::get_port(std::string _port, std::string filename)
 {

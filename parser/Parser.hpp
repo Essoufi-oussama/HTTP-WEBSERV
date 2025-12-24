@@ -11,6 +11,7 @@
 #include <map>
 #include <algorithm>
 #include <sstream>
+#include <set>
 
 enum methods
 {
@@ -43,6 +44,9 @@ class Location
 
 class Server
 {
+    private:
+        std::string err_page(size_t err_code, std::string message);
+
     public:
         size_t port;
         std::string host;
@@ -66,6 +70,7 @@ class Parser
         std::vector<std::string> lines;
         std::vector<Server> servers;
         std::string filename;
+        std::set<std::string> host_port;
         void parsing();
         void server_parse(size_t &i);
         void syntax_check();

@@ -1,5 +1,5 @@
 .vscode
-./tests/
-*.o
+tests
+obj
 Webserv
 config_exemple.conf

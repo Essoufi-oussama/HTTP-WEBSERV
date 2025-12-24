@@ -1,5 +1,5 @@
 #include "Parser.hpp"
-//TODO:check hots:port for duplicated
+
 void Parser::init(int ac, char **av)
 {
     std::string tmp;
@@ -46,19 +46,19 @@ void Parser::syntax_check()
         tmp_str = lines[i];
         if (!tmp_str.empty())
         {
-            for (size_t j = 0; j < tmp_str.size(); j++)
-            {
-                if (tmp_str[j] == '{')
-                    tmp.push(tmp_str[j]);
-                else if (tmp_str[j] == '}')
+            if (tmp_str.find("{;") != std::string::npos || tmp_str.find("};") != std::string::npos || tmp_str.find(";{") != std::string::npos)
+                for (size_t j = 0; j < tmp_str.size(); j++)
                 {
-                    if (!tmp.size())
-                        throw std::runtime_error("Webserv: unexpected \"}\" in " + filename);
-                    else
-                        tmp.pop();
+                    if (tmp_str[j] == '{')
+                        tmp.push(tmp_str[j]);
+                    else if (tmp_str[j] == '}')
+                    {
+                        if (!tmp.size())
+                            throw std::runtime_error("Webserv: unexpected \"}\" in " + filename);
+                        else
+                            tmp.pop();
+                    }
                 }
-
-            }
             if ((*tmp_str.rbegin() != ';' && *tmp_str.rbegin() != '{' && *tmp_str.rbegin() != '}'))
             {
                 if (check_opening(lines, i))
@@ -304,7 +304,7 @@ void Parser::server_parse(size_t& i)
             size_t args = 0;
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
                 args++;
-            if (args != 1 && (args != 2 && tokens[args][0] != ';'))
+            if (args != 1 && (args == 2 && tokens[args][0] != ';'))
                 throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
             i++;
             size_t colon = tokens[i].find(":");
@@ -397,7 +397,7 @@ void Parser::server_parse(size_t& i)
             else
             {
                 long err_code = std::atol(tokens[i].c_str());
-                if ((err_code < 400 || err_code > 405) && err_code != 408 && err_code != 413)
+                if ((err_code < 400 || err_code > 405) && err_code != 408 && err_code != 413 && err_code != 500)
                     throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
                 i++;
                 std::string state = tokens[i];
@@ -417,6 +417,8 @@ void Parser::server_parse(size_t& i)
     ss << srv.port;
     std::string _port = ss.str();
     host_port.insert(srv.host + ":" + _port);
+    if (srv.locations.size() == 0 && srv.root.empty())
+        throw std::runtime_error("Webserv: root is not defined in \"server\" directive");
     servers.push_back(srv);
 }
 

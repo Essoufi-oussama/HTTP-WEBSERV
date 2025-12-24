@@ -68,7 +68,6 @@ class Parser
         std::string content;
         std::ifstream config_file;
         std::vector<std::string> lines;
-        std::vector<Server> servers;
         std::string filename;
         std::set<std::string> host_port;
         void parsing();
@@ -80,6 +79,7 @@ class Parser
         void check_size(Server& srv, std::string);
 
     public:
+        std::vector<Server> servers;
         Parser(int ac, char **argv);
         // ~Parser();
         // Parser(const Parser& obj);

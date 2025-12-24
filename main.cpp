@@ -1,11 +1,11 @@
-#include "parser/Parser.hpp"
+#include "Webserv.cpp"
 
 
 int main(int ac, char **av)
 {
     try
     {
-        Parser Data(ac, av);
+        Webserv webserv(ac, av);
     }
     catch (const std::exception &e)
     {

@@ -11,7 +11,6 @@ void Parser::init(int ac, char **av)
     filename = av[1];
     if (!config_file.is_open())
         throw std::runtime_error("Webserv: failed to open \"" + filename + "\": " + strerror(errno));
-    // std::getline(config_file, content, '\0');
     while (std::getline(config_file, tmp))
         lines.push_back(trim(tmp));
     size_t i = 0;

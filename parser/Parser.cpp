@@ -123,7 +123,7 @@ void    Parser::add_location(Server& srv, size_t &i)
             size_t args = 0;
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
                 args++;
-            if ((args < 1 || args > 3) && (args != 4 && tokens[args][0] != ';'))
+            if ((args < 1 || args > 3) && (args == 4 && tokens[args + i][0] != ';'))
                 throw std::runtime_error("Webserv: invalid allowed_methods directive (expected: GET, POST, DELETE)");
             i++;
             while (args)
@@ -303,16 +303,22 @@ void Parser::server_parse(size_t& i)
             size_t args = 0;
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == std::string::npos)
                 args++;
-            if (args != 1 && (args == 2 && tokens[args][0] != ';'))
+            if (args != 1 && (args == 2 && tokens[args + i][0] != ';'))
                 throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
             i++;
-            size_t colon = tokens[i].find(":");
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != std::string::npos)
+                state.erase(state.begin() + simicolon);
+            size_t colon = state.find(":");
             if (colon != std::string::npos)
             {
-                if (tokens[i].find(":", colon + 1) != std::string::npos)
+                if (*state.begin() == ':' || *(state.end() - 1) == ':')
+                    throw std::runtime_error("Webserv:  invalid listen directive '" + state + "' (expected format: host:port)");
+                if (state.find(":", colon + 1) != std::string::npos)
                     throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
                 std::vector<std::string> int_port;
-                split(int_port, tokens[i], ":");
+                split(int_port, state, ":");
                 if (int_port.size() > 2)
                     throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
                 else
@@ -322,7 +328,7 @@ void Parser::server_parse(size_t& i)
                 }
             }
             else
-                srv.get_port(tokens[i], filename);
+                srv.get_port(state, filename);
             srv.is_listen = true;
         }
         else if (tokens[i] == "location")
@@ -437,7 +443,7 @@ void  Parser::parsing()
         }
     }
     for(const auto& it: tokens)
-        std::cout << it << " ";
+        std::cout << "[" << it << "] ";
     std::cout << std::endl;
     for (size_t i = 0; i < tokens.size(); i++)
     {

@@ -63,9 +63,6 @@ std::string Server::err_page(size_t err_code, std::string message)
 
 void  Server::get_port(std::string _port, std::string filename)
 {
-    size_t simicolon = _port.find(";");
-    if (simicolon != std::string::npos)
-        _port.erase(_port.begin() + simicolon);
     for (size_t i = 0; i < _port.size(); i++)
     {
         if (!isdigit(_port[i]))

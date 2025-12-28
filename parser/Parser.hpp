@@ -13,13 +13,15 @@
 #include <sstream>
 #include <set>
 
+#define npos std::string::npos
+
 enum methods
 {
     GET,
     POST,
     DELETE
 };
-
+//handle duplicated location
 class Location
 {
     public:

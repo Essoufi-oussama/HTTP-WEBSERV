@@ -91,7 +91,7 @@ bool check_digit(std::string str)
 
 void Server::get_host(std::string _host, std::string filename)
 {
-    if (_host.find(".") != std::string::npos)
+    if (_host.find(".") != npos)
     {
         std::vector<std::string> tmp;
         split(tmp, _host, ".");

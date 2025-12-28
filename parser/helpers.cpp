@@ -6,12 +6,12 @@ void split(std::vector<std::string>& lines, std::string &content, std::string se
     std::string tmp;
 
     pos = content.find(sep);
-    if (pos == std::string::npos)
+    if (pos == npos)
     {
         lines.push_back(content);
         return;
     }
-    while (pos != std::string::npos)
+    while (pos != npos)
     {
         tmp = content.substr(start, (pos - start));
         if (!tmp.empty())

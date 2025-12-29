@@ -1,0 +1,164 @@
+#include "Server.hpp"
+#include "Parser.hpp"
+
+void Server::client_read(int fd, Data& client_data)
+{
+    char buffer[BUFFER_SIZE];
+    int bytes = recv(fd, buffer, BUFFER_SIZE - 1, 0);
+    if (bytes <= 0)
+    {
+        if (errno == EAGAIN || errno == EWOULDBLOCK)
+            return;
+        safe_close(fd, client_map);
+        std::cout << "Client disconnected fd " << fd << "\n";
+        return ;
+    }
+    buffer[bytes] = 0;
+    client_data.read_buffer += buffer;
+    try
+    {
+        if (!client_data.headers_done && !feed(client_data))
+            return;
+        if (!check_body(client_data))
+            return;
+    }
+    catch(int error_code)
+    {
+        // send_error_code(fd, error_code);
+        std::cout << "caught error code " << error_code << '\n';
+        return ;
+    }
+}
+
+void Server::safe_close(int fd, DataMap& map) {
+    if (fd == -1) 
+        return;
+    epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
+    close(fd);
+    map.erase(fd);
+}
+
+Server::Server()
+{
+    epoll_fd = epoll_create1(0);
+    if (epoll_fd == -1)
+        throw std::runtime_error("epoll_create");
+    int yes = 1;
+    addrinfo *p,*res, hints;
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_family = AF_UNSPEC;
+    if (getaddrinfo(NULL, "8080", &hints, &res) == -1)
+        throw std::runtime_error("getaddrinfo fail");
+    for (p = res; p != NULL ;p = p->ai_next)
+    {
+        int sockfd = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+        if (sockfd == -1)
+            continue;
+        if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == -1)
+        {
+            close(sockfd);
+            perror("setosockopt");
+            throw std::runtime_error("setsockopt failed");
+        }
+        if (bind(sockfd, p->ai_addr, p->ai_addrlen) == -1)
+        {
+            close(sockfd);
+            continue;
+        }
+        server_socket = sockfd;
+        break;
+    }
+    freeaddrinfo(res);
+    if (p == NULL)
+    {
+        throw std::runtime_error("Error couldn't bind to any ip address");
+    }
+    int opts = fcntl(server_socket, F_GETFL);
+    fcntl(server_socket, F_SETFL, opts | O_NONBLOCK);
+    if (listen(server_socket, BACKLOG) == -1)
+    {
+        perror("listen");
+        throw std::runtime_error("Listen failed");
+    }
+    struct epoll_event server_event;
+    server_event.data.fd = server_socket;
+    server_event.events = EPOLLIN;
+    epoll_ctl(epoll_fd, EPOLL_CTL_ADD, server_socket, &server_event);
+    std::cout << "Server listning on Port 8080\n" ;
+}
+
+
+void Server::disconnect_events(int fd)
+{
+    if (client_map.find(fd) != client_map.end())
+    {
+        std::cout << "client disconnected.\n";
+        safe_close(fd, client_map);
+    }
+}
+
+void Server::read_events(int fd)
+{
+    if (fd == server_socket)
+    {
+        add_new_connection();
+    }
+    else if (client_map.find(fd) != client_map.end())
+        client_read(fd, client_map[fd]);
+}
+
+void Server::add_new_connection()
+{
+    int count = 0;
+    while(count++ < MAX_CLIENTS_AT_TIME)
+    {
+        int client_fd = accept(server_socket, NULL, NULL);
+        if (client_fd == -1)
+            break ;
+        std::cout << "New client connection fd=" << client_fd << "\n";
+        int opts = fcntl(client_fd, F_GETFL);
+        fcntl(client_fd, F_SETFL, opts | O_NONBLOCK);
+        client_map.insert(std::make_pair(client_fd, Data()));
+        struct   epoll_event server_events;
+        server_events.data.fd = client_fd;
+        server_events.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
+        epoll_ctl(epoll_fd, EPOLL_CTL_ADD, client_fd, &server_events);
+    }
+}
+
+void Server::run()
+{
+    struct epoll_event events[MAX_EVENTS];
+
+    while(1)
+    {
+       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);
+       for (int i = 0; i < n ; i++)
+       {
+            int fd = events[i].data.fd;
+            if (events[i].events & EPOLLIN)
+                read_events(fd);
+            // if (events[i].events & EPOLLOUT)
+            //     write_events(fd);
+            if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
+            {
+                disconnect_events(fd);
+            }
+       }
+    }
+}
+
+
+Server::~Server()
+{
+    close(epoll_fd);
+    close(server_socket);
+    // close clients
+}
+
+int main()
+{
+    Server server;
+    server.run();
+}

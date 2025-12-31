@@ -69,7 +69,7 @@ void Parser::syntax_check()
         throw std::runtime_error("Webserv: unexpected end of file, expecting \"}\" in " + filename);
 }
 
-void    Parser::add_location(Server& srv, size_t &i)
+void    Parser::add_location(Server_data& srv, size_t &i)
 {
     Location loc;
     size_t pos = 0;
@@ -253,7 +253,7 @@ void    Parser::add_location(Server& srv, size_t &i)
     srv.locations[loc.path] = loc;
 }
 
-void    Parser::check_size(Server& srv, std::string size)
+void    Parser::check_size(Server_data& srv, std::string size)
 {
     char last_char = *(size.end() - 1);
 
@@ -281,7 +281,7 @@ void    Parser::check_size(Server& srv, std::string size)
 
 void Parser::server_parse(size_t& i)
 {
-    Server srv;
+    Server_data srv;
     int flag = 0;
     size_t sm_pos = tokens[i].find("{");
     if (sm_pos != npos && sm_pos == tokens[i].size() - 1)
@@ -385,8 +385,6 @@ void Parser::server_parse(size_t& i)
                     throw std::runtime_error("Webserv: invalid value in \"client_max_body_size\" directive");
                 srv.cmbs = t_cmbs;
             }
-            if (srv.cmbs > (long)(5) * 1024 * 1024 * 1024)
-                srv.cmbs = (long)(5) * 1024 * 1024 * 1024;
             srv.is_cmbs = true;
         }
         else if (tokens[i] == "error_page")
@@ -420,10 +418,7 @@ void Parser::server_parse(size_t& i)
         if (!(tokens[i][0] == ';' && tokens[i].size() != 1))
             i++;
     }
-    std::ostringstream ss;
-    ss << srv.port;
-    std::string _port = ss.str();
-    host_port.insert(srv.host + ":" + _port);
+    host_port.insert(srv.host + ":" + srv.port);
     if (srv.locations.size() == 0 && srv.root.empty())
         throw std::runtime_error("Webserv: root is not defined in \"server\" directive");
     servers.push_back(srv);
@@ -444,9 +439,6 @@ void  Parser::parsing()
             }
         }
     }
-    for(const auto& it: tokens)
-        std::cout << "[" << it << "] ";
-    std::cout << std::endl;
     for (size_t i = 0; i < tokens.size(); i++)
     {
         if (tokens[i] != "server" && tokens[i] != "server{")
@@ -545,8 +537,7 @@ void print_location_info(const Location& location)
     std::cout << std::endl;
 }
 
-// Print a single Server
-void print_server_info(const Server& server)
+void print_server_info(const Server_data& server)
 {
     std::cout << "Port: " << server.port << std::endl;
     std::cout << "Host: " << server. host << std::endl;
@@ -582,7 +573,7 @@ void print_server_info(const Server& server)
 }
 
 // Print all servers
-void print_all_servers(const std::vector<Server>& servers)
+void print_all_servers(const std::vector<Server_data>& servers)
 {
     std::cout << "\n================ ALL SERVERS ================" << std::endl;
     std::cout << "Total servers: " << servers.size() << std::endl;

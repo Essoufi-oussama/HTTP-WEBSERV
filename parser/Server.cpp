@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Server::Server() : port(3000), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_root(false)
+Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_root(false)
 {
     err_pages[400] = err_page(400, "Bad Request");
     err_pages[401] = err_page(401, "Unauthorized");
@@ -11,7 +11,7 @@ Server::Server() : port(3000), host("localhost"), cmbs(1024 * 1024), is_cmbs(fal
     err_pages[413] = err_page(413, "Payload Too Large");
 }
 
-std::string Server::err_page(size_t err_code, std::string message)
+std::string Server_data::err_page(size_t err_code, std::string message)
 {
     std::ostringstream ss;
     ss << err_code;
@@ -61,7 +61,7 @@ std::string Server::err_page(size_t err_code, std::string message)
     return html;
 }
 
-void  Server::get_port(std::string _port, std::string filename)
+void  Server_data::get_port(std::string _port, std::string filename)
 {
     for (size_t i = 0; i < _port.size(); i++)
     {
@@ -71,7 +71,9 @@ void  Server::get_port(std::string _port, std::string filename)
     long t_p =  std::atol(_port.c_str());
     if (t_p < 0 || t_p > 65535)
         throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
-    port = t_p;
+    std::ostringstream ss;
+    ss << t_p;
+    port = ss.str();
 }
 
 static bool check_ip(long ip)
@@ -89,7 +91,7 @@ bool check_digit(std::string str)
     return true;
 }
 
-void Server::get_host(std::string _host, std::string filename)
+void Server_data::get_host(std::string _host, std::string filename)
 {
     if (_host.find(".") != npos)
     {

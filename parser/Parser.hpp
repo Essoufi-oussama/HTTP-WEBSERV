@@ -21,7 +21,6 @@ enum methods
     POST,
     DELETE
 };
-//handle duplicated location
 class Location
 {
     public:
@@ -44,13 +43,12 @@ class Location
         void add_path(std::string _path);
 };
 
-class Server
+class Server_data
 {
     private:
         std::string err_page(size_t err_code, std::string message);
-
     public:
-        size_t port;
+        std::string port;
         std::string host;
         std::string root;
         std::map<size_t, std::string> err_pages;
@@ -59,7 +57,7 @@ class Server
         bool is_cmbs;
         bool is_listen;
         bool is_root;
-        Server();
+        Server_data();
         void get_port(std::string port, std::string filename);
         void get_host(std::string host, std::string filename);
 };
@@ -77,11 +75,10 @@ class Parser
         void syntax_check();
         void init(int ac, char **av);
         std::vector<std::string> tokens;
-        void add_location(Server &srv,size_t& i);
-        void check_size(Server& srv, std::string);
-
+        void add_location(Server_data &srv,size_t& i);
+        void check_size(Server_data& srv, std::string);
     public:
-        std::vector<Server> servers;
+        std::vector<Server_data> servers;
         Parser(int ac, char **argv);
         // ~Parser();
         // Parser(const Parser& obj);

@@ -355,8 +355,8 @@ void Parser::server_parse(size_t& i)
             size_t simicolon = state.find(";");
             if (simicolon != npos)
                 state.erase(state.begin() + simicolon);
-            if (state[0] != '/')
-                throw std::runtime_error("Webserv:  invalid root directive ");
+            if (state[0] != '/' || state.find("//") != npos)
+                throw std::runtime_error("Webserv:  invalid root directive");
             srv.root = state;
             srv.is_root = true;
         }

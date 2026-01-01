@@ -91,13 +91,34 @@ bool check_digit(std::string str)
     return true;
 }
 
+static void check_host(std::string _host, std::string filename)
+{
+    const char specialChars[] = "!@#$%^&*()+=[]{}|\\:;\"'<>,?/";
+    int count = 0;
+    for (size_t i = 0; i < _host.size(); i++)
+    {
+        for (size_t j = 0; specialChars[j];j++)
+        {
+            if (_host[i] == specialChars[j])
+                throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
+        }
+        if (_host[i] == '.')
+            count++;
+    }
+    if (count > 2)
+        throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
+}
+
 void Server_data::get_host(std::string _host, std::string filename)
 {
+    check_host(_host, filename);
     if (_host.find(".") != npos)
     {
+        if (*_host.begin() == '.' || *(_host.end() - 1) == '.')
+            throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
         std::vector<std::string> tmp;
         split(tmp, _host, ".");
-        if (tmp.size() == 3)
+        if (tmp.size() == 3 || tmp.size() == 2)
         {
             int only_d = 0;
             for (size_t i = 0; i < tmp.size(); i++)

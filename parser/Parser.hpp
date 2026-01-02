@@ -30,6 +30,8 @@ class Location
         std::string root;
         bool autoindex;
         bool cgi;
+        bool upload;
+        std::string upload_location;
         std::vector<methods> accpeted_methods;
         bool is_index;
         bool is_reder;
@@ -38,6 +40,8 @@ class Location
         bool is_root;
         bool is_return;
         bool is_cgi;
+        bool is_upload;
+        bool is_upload_location;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);
@@ -45,12 +49,11 @@ class Location
 
 class Server_data
 {
-    private:
-        std::string err_page(size_t err_code, std::string message);
     public:
         std::string port;
         std::string host;
         std::string root;
+        std::vector<std::string> host_port;
         std::map<size_t, std::string> err_pages;
         std::map<std::string, Location> locations;
         size_t cmbs;
@@ -58,8 +61,10 @@ class Server_data
         bool is_listen;
         bool is_root;
         Server_data();
+        Server_data &operator=(const Server_data &obj);
         void get_port(std::string port, std::string filename);
         void get_host(std::string host, std::string filename);
+        std::string err_page(size_t err_code, std::string message);
 };
 
 class Parser

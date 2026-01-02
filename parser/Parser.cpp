@@ -234,6 +234,46 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             loc.cgi = (state == "on");
             loc.is_cgi = true;
         }
+        else if (tokens[i] == "upload")
+        {
+            if (loc.is_upload)
+                throw std::runtime_error("Webserv: dublicated \"upload\" in \"location\" directive");
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+                args++;
+            if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+                throw std::runtime_error("Webserv:  invalid upload directive (expected: on or off)");
+            i++;
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != npos)
+                state.erase(state.begin() + simicolon);
+            if (state != "on" && state != "off")
+                throw std::runtime_error("Webserv:  invalid upload directive '" + state + "' (expected: on or off)");
+            loc.upload = (state == "on");
+            loc.is_upload = true;
+        }
+        else if (tokens[i] == "upload_location")
+        {
+            if (loc.is_upload_location)
+                throw std::runtime_error("Webserv: dublicated \"upload_location\" in \"location\" directive");
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+                args++;
+            if (!args)
+                throw std::runtime_error("Webserv: invalid upload_location directive (empty index)");
+            else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+                throw std::runtime_error("Webserv:  invalid upload_location directive");
+            i++;
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != npos)
+                state.erase(state.begin() + simicolon);
+            if (state[0] != '/' || state.find("//") != npos)
+                throw std::runtime_error("Webserv:  invalid upload_location directive");
+            loc.upload_location = state;
+            loc.is_upload_location = true;
+        }
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -300,8 +340,6 @@ void Parser::server_parse(size_t& i)
             tokens[i].erase(tokens[i].begin());
         if (tokens[i] == "listen")
         {
-            if (srv.is_listen)
-                throw std::runtime_error("Webserv: dublicated \"listen\" in \"server\" directive");
             size_t args = 0;
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
                 args++;
@@ -313,7 +351,9 @@ void Parser::server_parse(size_t& i)
             if (simicolon != npos)
                 state.erase(state.begin() + simicolon);
             size_t colon = state.find(":");
-            if (colon != npos)
+            if (srv.is_listen)
+                srv.host_port.push_back(state);
+            else if (colon != npos)
             {
                 if (*state.begin() == ':' || *(state.end() - 1) == ':')
                     throw std::runtime_error("Webserv:  invalid listen directive '" + state + "' (expected format: host:port)");
@@ -422,6 +462,35 @@ void Parser::server_parse(size_t& i)
     if (srv.locations.size() == 0 && srv.root.empty())
         throw std::runtime_error("Webserv: root is not defined in \"server\" directive");
     servers.push_back(srv);
+    if (srv.host_port.size())
+    {
+        for (size_t i = 0; i < srv.host_port.size();i++)
+        {
+            Server_data tmp;
+            tmp = srv;
+            size_t colon = srv.host_port[i].find(":");
+            if (colon != npos)
+            {
+                if (*srv.host_port[i].begin() == ':' || *(srv.host_port[i].end() - 1) == ':')
+                    throw std::runtime_error("Webserv:  invalid listen directive '" + srv.host_port[i] + "' (expected format: host:port)");
+                if (srv.host_port[i].find(":", colon + 1) != npos)
+                    throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
+                std::vector<std::string> int_port;
+                split(int_port, srv.host_port[i], ":");
+                if (int_port.size() > 2)
+                    throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
+                else
+                {
+                    tmp.get_host(int_port[0], filename);
+                    tmp.get_port(int_port[1], filename);
+                }
+            }
+            else
+                tmp.get_port(srv.host_port[i], filename);
+            host_port.insert(tmp.host + ":" + tmp.port);
+            servers.push_back(tmp);
+        }
+    }
 }
 
 void  Parser::parsing()
@@ -450,147 +519,156 @@ void  Parser::parsing()
         throw std::runtime_error("Webserv: two or more servers have the same host:port");
 }
 
-// Helper function to convert enum to string
-std::string method_to_string(methods method)
-{
-    switch (method)
-    {
-        case GET:  
-            return "GET";
-        case POST:  
-            return "POST";
-        case DELETE:  
-            return "DELETE";
-        default:  
-            return "UNKNOWN";
-    }
-}
+// // Helper function to convert enum to string
+// std::string method_to_string(methods method)
+// {
+//     switch (method)
+//     {
+//         case GET:   
+//             return "GET";
+//         case POST:  
+//             return "POST";
+//         case DELETE:  
+//             return "DELETE";
+//         default:  
+//             return "UNKNOWN";
+//     }
+// }
 
-// Helper to format bytes nicely
-std::string format_bytes(size_t bytes)
-{
-    std::ostringstream oss;
+// // Helper to format bytes nicely
+// std::string format_bytes(size_t bytes)
+// {
+//     std::ostringstream oss;
     
-    if (bytes == 0)
-        return "0";
-    else if (bytes < 1024)
-        oss << bytes << " bytes";
-    else if (bytes < 1024 * 1024)
-        oss << (bytes / 1024) << "K";
-    else if (bytes < 1024 * 1024 * 1024)
-        oss << (bytes / (1024 * 1024)) << "M";
-    else
-        oss << (bytes / (1024 * 1024 * 1024)) << "G";
+//     if (bytes == 0)
+//         return "0";
+//     else if (bytes < 1024)
+//         oss << bytes << " bytes";
+//     else if (bytes < 1024 * 1024)
+//         oss << (bytes / 1024) << "K";
+//     else if (bytes < 1024 * 1024 * 1024)
+//         oss << (bytes / (1024 * 1024)) << "M";
+//     else
+//         oss << (bytes / (1024 * 1024 * 1024)) << "G";
     
-    return oss.str();
-}
+//     return oss.str();
+// }
 
-// Print a single Location
-void print_location_info(const Location& location)
-{
-    std::cout << "  Location: " << location.path << std::endl;
+// // Print a single Location
+// void print_location_info(const Location& location)
+// {
+//     std::cout << "  Location: " << location.path << std::endl;
     
-    // Print root
-    std::cout << "    Root: " << (location.root.empty() ? "(none)" : location.root) << std::endl;
+//     // Print root
+//     std::cout << "    Root: " << (location.root.empty() ? "(none)" : location.root) << std::endl;
     
-    // Print index files
-    std::cout << "    Index:  ";
-    if (location.index.empty()) {
-        std::cout << "(none)";
-    } else {
-        for (size_t i = 0; i < location.index.size(); i++)
-        {
-            std::cout << location.index[i];
-            if (i < location.index.size() - 1)
-                std::cout << " ";
-        }
-    }
-    std::cout << std::endl;
+//     // Print index files
+//     std::cout << "    Index:  ";
+//     if (location.index.empty()) {
+//         std::cout << "(none)";
+//     } else {
+//         for (size_t i = 0; i < location.index.size(); i++)
+//         {
+//             std::cout << location.index[i];
+//             if (i < location.index.size() - 1)
+//                 std::cout << " ";
+//         }
+//     }
+//     std::cout << std::endl;
     
-    // Print redirect (return directive)
-    std::cout << "    Return: ";
-    if (location.reder.second.empty()) {
-        std::cout << "(none)";
-    } else {
-        std::cout << location.reder.first << " " << location.reder.second;
-    }
-    std::cout << std::endl;
+//     // Print redirect (return directive)
+//     std::cout << "    Return: ";
+//     if (location.reder.second.empty()) {
+//         std::cout << "(none)";
+//     } else {
+//         std::cout << location.reder.first << " " << location.reder.second;
+//     }
+//     std::cout << std::endl;
     
-    // Print autoindex
-    std::cout << "    Autoindex: " << (location.autoindex ? "on" : "off") << std::endl;
+//     // Print autoindex
+//     std::cout << "    Autoindex: " << (location.autoindex ? "on" : "off") << std::endl;
     
-    // Print CGI
-    std::cout << "    CGI: " << (location.cgi ? "on" :  "off") << std::endl;
+//     // Print CGI
+//     std::cout << "    CGI: " << (location.cgi ? "on" : "off") << std::endl;
     
-    // Print accepted methods
-    std::cout << "    Accepted Methods: ";
-    if (location. accpeted_methods.empty()) {
-        std::cout << "(none)";
-    } else {
-        for (size_t i = 0; i < location. accpeted_methods.size(); i++)
-        {
-            std::cout << method_to_string(location.accpeted_methods[i]);
-            if (i < location.accpeted_methods.size() - 1)
-                std::cout << ", ";
-        }
-    }
-    std::cout << std::endl;
-}
+//     // Print upload
+//     std::cout << "    Upload: " << (location.upload ? "on" : "off") << std::endl;
+    
+//     // Print upload location
+//     if (location.upload) {
+//         std::cout << "    Upload Location: " << (location.upload_location.empty() ? "(none)" : location.upload_location) << std::endl;
+//     }
+    
+//     // Print accepted methods
+//     std::cout << "    Accepted Methods: ";
+//     if (location.accpeted_methods.empty()) {
+//         std::cout << "(none)";
+//     } else {
+//         for (size_t i = 0; i < location.accpeted_methods.size(); i++)
+//         {
+//             std::cout << method_to_string(location.accpeted_methods[i]);
+//             if (i < location.accpeted_methods.size() - 1)
+//                 std::cout << ", ";
+//         }
+//     }
+//     std::cout << std::endl;
+// }
 
-void print_server_info(const Server_data& server)
-{
-    std::cout << "Port: " << server.port << std::endl;
-    std::cout << "Host: " << server. host << std::endl;
-    std::cout << "Root: " << (server.root.empty() ? "(none)" : server.root) << std::endl;
-    std::cout << "Client Max Body Size: " << format_bytes(server.cmbs) << " | " << server.cmbs << std::endl;
+// // Print a single Server
+// void print_server_info(const Server_data& server)
+// {
+//     std::cout << "Port: " << server.port << std::endl;
+//     std::cout << "Host: " << server. host << std::endl;
+//     std::cout << "Root: " << (server.root.empty() ? "(none)" : server.root) << std::endl;
+//     std:: cout << "Client Max Body Size: " << format_bytes(server.cmbs) << std::endl;
     
-    // Print error pages
-    std::cout << "Error Pages:" << std::endl;
-    if (server.err_pages.empty()) {
-        std::cout << "  (none)" << std::endl;
-    } else {
-        for (std::map<size_t, std::string>::const_iterator it = server.err_pages.begin();
-             it != server.err_pages.end(); ++it)
-        {
-            if (it->second.find("<!DOCTYPE html>\n") == npos)
-                std::cout << "  " << it->first << " -> " << it->second << std:: endl;
-            else
-                std::cout << "  " << it->first << " -> " << "default" << std:: endl;
-        }
-    }
+//     // Print error pages
+//     std::cout << "Error Pages:" << std::endl;
+//     if (server.err_pages.empty()) {
+//         std::cout << "  (none)" << std::endl;
+//     } else {
+//         for (std::map<size_t, std::string>::const_iterator it = server.err_pages.begin();
+//              it != server.err_pages.end(); ++it)
+//         {
+//             if (it->second.find("<!DOCTYPE html>\n") == npos)
+//                 std::cout << "  " << it->first << " -> " << it->second << std:: endl;
+//             else
+//                 std::cout << "  " << it->first << " -> " << "default" << std:: endl;
+//         }
+//     }
     
-    // Print locations
-    std::cout << "Locations:" << std::endl;
-    if (server.locations.empty()) {
-        std::cout << "  (none)" << std::endl;
-    } else {
-        for (std::map<std::string, Location>::const_iterator it = server.locations.begin();
-             it != server.locations.end(); ++it)
-        {
-            print_location_info(it->second);
-        }
-    }
-}
+//     // Print locations
+//     std::cout << "Locations:" << std::endl;
+//     if (server.locations.empty()) {
+//         std::cout << "  (none)" << std::endl;
+//     } else {
+//         for (std::map<std::string, Location>::const_iterator it = server.locations.begin();
+//              it != server.locations.end(); ++it)
+//         {
+//             print_location_info(it->second);
+//         }
+//     }
+// }
 
-// Print all servers
-void print_all_servers(const std::vector<Server_data>& servers)
-{
-    std::cout << "\n================ ALL SERVERS ================" << std::endl;
-    std::cout << "Total servers: " << servers.size() << std::endl;
-    std::cout << "=============================================\n" << std::endl;
+// // Print all servers
+// void print_all_servers(const std::vector<Server_data>& servers)
+// {
+//     std::cout << "\n================ ALL SERVERS ================" << std::endl;
+//     std::cout << "Total servers: " << servers.size() << std::endl;
+//     std::cout << "=============================================\n" << std::endl;
     
-    for (size_t i = 0; i < servers.size(); i++)
-    {
-        std::cout << "========== Server #" << (i + 1) << " ==========" << std::endl;
-        print_server_info(servers[i]);
-        std::cout << std::endl;
-    }
-}
+//     for (size_t i = 0; i < servers.size(); i++)
+//     {
+//         std::cout << "========== Server #" << (i + 1) << " ==========" << std::endl;
+//         print_server_info(servers[i]);
+//         std::cout << std::endl;
+//     }
+// }
 
 Parser::Parser(int ac, char **av)
 {
     init(ac, av);
     syntax_check();
     parsing();
-    print_all_servers(servers);
+    // print_all_servers(servers);
 }

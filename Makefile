@@ -1,5 +1,5 @@
 CC = g++
-FLAGS = -Wall -Wextra -Werror #-g -fsanitize=address #--std=c++98
+FLAGS = -Wall -Wextra -Werror -g -fsanitize=address #--std=c++98
 Parser = parser/Parser.cpp parser/helpers.cpp parser/Server.cpp parser/Location.cpp
 Server = Server/Parser.cpp Server/Server.cpp
 SRC =  ${Parser} main.cpp ${Server}

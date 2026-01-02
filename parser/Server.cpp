@@ -11,6 +11,18 @@ Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024),
     err_pages[413] = err_page(413, "Payload Too Large");
 }
 
+Server_data& Server_data::operator=(const Server_data& obj)
+{
+    root = obj.root;
+    err_pages = obj.err_pages;
+    locations = obj.locations;
+    cmbs = obj.cmbs;
+    is_cmbs = obj.is_cmbs;
+    is_listen = obj.is_listen;
+    is_root = obj.is_root;
+    return *this;
+}
+
 std::string Server_data::err_page(size_t err_code, std::string message)
 {
     std::ostringstream ss;
@@ -105,7 +117,7 @@ static void check_host(std::string _host, std::string filename)
         if (_host[i] == '.')
             count++;
     }
-    if (count > 2)
+    if (count > 2 && count != 3)
         throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
 }
 

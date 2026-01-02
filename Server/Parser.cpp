@@ -43,7 +43,7 @@ bool check_body(Data& client_data)
     if (client_data.content_length > 0)
     {
         std::string& buffer = client_data.read_buffer;
-        size_t body_start = buffer.find("\r\n\r\n") + 4;
+        size_t body_start = buffer.find("\r\n\r\n") + 4; // maybe client_data.parsed_offset
         if (!finished_body(buffer.c_str() + body_start, client_data.content_length))
             return false;
     }
@@ -135,7 +135,7 @@ void check_header(const std::string& header, size_t& headers_length, Data& data)
     std::string value = header.substr(semicolon_pos + 1, line_end - semicolon_pos - 1);
     std::transform(key.begin(), key.end(), key.begin(), to_lower);
     if (headers.find(key) == headers.end())
-            headers[key] = value;
+        headers[key] = value;
     else
     {
         if (unique_header(key))
@@ -179,7 +179,7 @@ bool feed(Data& data)
     std::string& buffer = data.read_buffer;
     if (!data.end_headers_found)
     {
-        size_t start_index = (data.parsed_offset > 3) ? data.parsed_offset - 3 : 0;
+        size_t start_index = (data.parsed_offset > 3) ? data.parsed_offset - 3 : 0;//maybe crlf is split between
         size_t tmp = buffer.find("\r\n\r\n", start_index);
         if (tmp == std::string::npos)
         {

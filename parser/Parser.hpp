@@ -52,14 +52,13 @@ class Server_data
     public:
         std::string port;
         std::string host;
-        std::string root;
+        std::map<std::string, std::string> cgi_exe_path;
         std::vector<std::string> host_port;
         std::map<size_t, std::string> err_pages;
         std::map<std::string, Location> locations;
         size_t cmbs;
         bool is_cmbs;
         bool is_listen;
-        bool is_root;
         Server_data();
         Server_data &operator=(const Server_data &obj);
         void get_port(std::string port, std::string filename);

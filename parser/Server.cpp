@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_root(false)
+Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false)
 {
     err_pages[400] = err_page(400, "Bad Request");
     err_pages[401] = err_page(401, "Unauthorized");
@@ -13,13 +13,11 @@ Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024),
 
 Server_data& Server_data::operator=(const Server_data& obj)
 {
-    root = obj.root;
     err_pages = obj.err_pages;
     locations = obj.locations;
     cmbs = obj.cmbs;
     is_cmbs = obj.is_cmbs;
     is_listen = obj.is_listen;
-    is_root = obj.is_root;
     return *this;
 }
 

@@ -175,16 +175,16 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
                 args++;
             if (!args)
-                throw std::runtime_error("Webserv: invalid root directive (empty index)");
+                throw std::runtime_error("Webserv: invalid root directive (empty root)");
             else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid root directive");
+                throw std::runtime_error("Webserv: invalid root directive");
             i++;
             std::string state = tokens[i];
             size_t simicolon = state.find(";");
             if (simicolon != npos)
                 state.erase(state.begin() + simicolon);
             if (state[0] != '/' || state.find("//") != npos)
-                throw std::runtime_error("Webserv:  invalid root directive");
+                throw std::runtime_error("Webserv: invalid root directive");
             loc.root = state;
             loc.is_root = true;
         }
@@ -285,11 +285,7 @@ void    Parser::add_location(Server_data& srv, size_t &i)
     if (loc.accpeted_methods.size() == 0)
         loc.accpeted_methods.push_back(GET);
     if (loc.root.empty())
-    {
-        if (srv.root.empty())
-            throw std::runtime_error("Webserv: root is not specified");
-        loc.root = srv.root;
-    }
+        throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
     srv.locations[loc.path] = loc;
 }
 
@@ -379,27 +375,6 @@ void Parser::server_parse(size_t& i)
                 throw std::runtime_error("Webserv : unknown directive " + tokens[i] + " in " + filename);
             add_location(srv, i);
         }
-        else if (tokens[i] == "root")
-        {
-            if (srv.is_root)
-                throw std::runtime_error("Webserv: dublicated \"root\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args)
-                throw std::runtime_error("Webserv: invalid root directive (empty root)");
-            else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid root directive");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state[0] != '/' || state.find("//") != npos)
-                throw std::runtime_error("Webserv:  invalid root directive");
-            srv.root = state;
-            srv.is_root = true;
-        }
         else if (tokens[i] == "client_max_body_size")
         {
             if (srv.is_cmbs)
@@ -452,6 +427,30 @@ void Parser::server_parse(size_t& i)
                 srv.err_pages[err_code] = state;
             }
         }
+        else if (tokens[i] == "cgi_exe_path")
+        {
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+                args++;
+            if (args < 2 || args > 4)
+                throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
+            if (args == 4 && tokens[args + i][0] != ';')
+                throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
+            i++;
+            std::string exe = tokens[i];
+            if (exe != ".php" && exe != ".py" && exe != ".sh")
+                throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
+            if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
+                throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");
+            i++;
+            std::string state = tokens[i];
+            size_t simicolon = state.find(";");
+            if (simicolon != npos)
+                state.erase(state.begin() + simicolon);
+            if (state.find('"') == npos && state.find("//") != npos)
+                throw std::runtime_error("Webserv: invalid path in \"cgi_exe_path\" directive");
+            srv.cgi_exe_path[exe] = state;
+        }
         else if (tokens[i] == ";");
         else
             throw std::runtime_error("Webserv : unknown directive \"" + tokens[i] + "\" in " + filename);
@@ -459,8 +458,6 @@ void Parser::server_parse(size_t& i)
             i++;
     }
     host_port.insert(srv.host + ":" + srv.port);
-    if (srv.locations.size() == 0 && srv.root.empty())
-        throw std::runtime_error("Webserv: root is not defined in \"server\" directive");
     servers.push_back(srv);
     if (srv.host_port.size())
     {
@@ -563,14 +560,14 @@ void  Parser::parsing()
 //     std::cout << "    Root: " << (location.root.empty() ? "(none)" : location.root) << std::endl;
     
 //     // Print index files
-//     std::cout << "    Index:  ";
+//     std:: cout << "    Index:  ";
 //     if (location.index.empty()) {
 //         std::cout << "(none)";
 //     } else {
 //         for (size_t i = 0; i < location.index.size(); i++)
 //         {
-//             std::cout << location.index[i];
-//             if (i < location.index.size() - 1)
+//             std:: cout << location.index[i];
+//             if (i < location. index.size() - 1)
 //                 std::cout << " ";
 //         }
 //     }
@@ -581,12 +578,12 @@ void  Parser::parsing()
 //     if (location.reder.second.empty()) {
 //         std::cout << "(none)";
 //     } else {
-//         std::cout << location.reder.first << " " << location.reder.second;
+//         std::cout << location.reder.first << " " << location.reder. second;
 //     }
 //     std::cout << std::endl;
     
 //     // Print autoindex
-//     std::cout << "    Autoindex: " << (location.autoindex ? "on" : "off") << std::endl;
+//     std::cout << "    Autoindex: " << (location. autoindex ? "on" : "off") << std::endl;
     
 //     // Print CGI
 //     std::cout << "    CGI: " << (location.cgi ? "on" : "off") << std::endl;
@@ -595,40 +592,66 @@ void  Parser::parsing()
 //     std::cout << "    Upload: " << (location.upload ? "on" : "off") << std::endl;
     
 //     // Print upload location
-//     if (location.upload) {
+//     if (location. upload) {
 //         std::cout << "    Upload Location: " << (location.upload_location.empty() ? "(none)" : location.upload_location) << std::endl;
 //     }
     
 //     // Print accepted methods
-//     std::cout << "    Accepted Methods: ";
+//     std:: cout << "    Accepted Methods:  ";
 //     if (location.accpeted_methods.empty()) {
 //         std::cout << "(none)";
 //     } else {
 //         for (size_t i = 0; i < location.accpeted_methods.size(); i++)
 //         {
-//             std::cout << method_to_string(location.accpeted_methods[i]);
-//             if (i < location.accpeted_methods.size() - 1)
+//             std:: cout << method_to_string(location.accpeted_methods[i]);
+//             if (i < location.accpeted_methods. size() - 1)
 //                 std::cout << ", ";
 //         }
 //     }
-//     std::cout << std::endl;
+//     std:: cout << std::endl;
 // }
 
 // // Print a single Server
 // void print_server_info(const Server_data& server)
 // {
-//     std::cout << "Port: " << server.port << std::endl;
+//     std::cout << "Port:  " << server.port << std:: endl;
 //     std::cout << "Host: " << server. host << std::endl;
-//     std::cout << "Root: " << (server.root.empty() ? "(none)" : server.root) << std::endl;
-//     std:: cout << "Client Max Body Size: " << format_bytes(server.cmbs) << std::endl;
+    
+//     // Print host: port combinations
+//     std::cout << "Host:Port Bindings:  ";
+//     if (server.host_port.empty()) {
+//         std::cout << "(none)";
+//     } else {
+//         for (size_t i = 0; i < server.host_port.size(); i++)
+//         {
+//             std:: cout << server.host_port[i];
+//             if (i < server.host_port.size() - 1)
+//                 std:: cout << ", ";
+//         }
+//     }
+//     std::cout << std::endl;
+    
+//     std::cout << "Client Max Body Size: " << format_bytes(server.cmbs) << std::endl;
+    
+//     // Print CGI executable paths
+//     std::cout << "CGI Executables:" << std::endl;
+//     if (server.cgi_exe_path.empty()) {
+//         std::cout << "  (none)" << std::endl;
+//     } else {
+//         for (std::map<std::string, std::string>::const_iterator it = server.cgi_exe_path.begin();
+//              it != server.cgi_exe_path.end(); ++it)
+//         {
+//             std::cout << "  " << it->first << " -> " << it->second << std:: endl;
+//         }
+//     }
     
 //     // Print error pages
 //     std::cout << "Error Pages:" << std::endl;
 //     if (server.err_pages.empty()) {
 //         std::cout << "  (none)" << std::endl;
 //     } else {
-//         for (std::map<size_t, std::string>::const_iterator it = server.err_pages.begin();
-//              it != server.err_pages.end(); ++it)
+//         for (std::map<size_t, std::string>::const_iterator it = server. err_pages.begin();
+//              it != server.err_pages. end(); ++it)
 //         {
 //             if (it->second.find("<!DOCTYPE html>\n") == npos)
 //                 std::cout << "  " << it->first << " -> " << it->second << std:: endl;
@@ -642,7 +665,7 @@ void  Parser::parsing()
 //     if (server.locations.empty()) {
 //         std::cout << "  (none)" << std::endl;
 //     } else {
-//         for (std::map<std::string, Location>::const_iterator it = server.locations.begin();
+//         for (std::map<std:: string, Location>::const_iterator it = server.locations.begin();
 //              it != server.locations.end(); ++it)
 //         {
 //             print_location_info(it->second);

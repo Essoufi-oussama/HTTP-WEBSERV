@@ -1,5 +1,4 @@
 #pragma once
-#include <cerrno> 
 #include <map>
 #include <iostream>
 #include <stdio.h>
@@ -42,6 +41,7 @@ struct Data
     std::string read_buffer;
     std::string write_buffer;
     std::string request;
+    std::string method;
     StringMap headers;
     size_t bytes_sent;
     size_t parsed_offset;

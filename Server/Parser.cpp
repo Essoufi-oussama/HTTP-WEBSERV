@@ -144,7 +144,7 @@ void check_header(const std::string& header, size_t& headers_length, Data& data)
     }    
 }
 
-int validate_headers(size_t headers_start, const std::string& method, Data& data)
+int validate_headers(size_t headers_start, Data& data)
 {
     size_t end_pos = data.parsed_offset;
     std::string& headers = data.read_buffer;
@@ -164,7 +164,7 @@ int validate_headers(size_t headers_start, const std::string& method, Data& data
     StringMap& elements = data.headers;
     if (elements.find("host") == elements.end())
         throw 400;
-    if(method == "POST" || method == "PUT")
+    if(data.method == "POST" || data.method == "PUT")
     {
         if (elements.find("content-length") == elements.end())
             throw 411;
@@ -194,13 +194,12 @@ bool feed(Data& data)
             data.end_headers_found = true;
         }
     }
-    std::string method ("");
     size_t line_start (0);
     if ( buffer.size() >= 2 && buffer[0] == '\r' && buffer[1] == '\n')
         line_start = 2;
     size_t headers_start;
-    method = valid_request_line(buffer.c_str() + line_start, headers_start, data.request);
-    data.content_length = validate_headers(headers_start, method, data );
+    data.method = valid_request_line(buffer.c_str() + line_start, headers_start, data.request);
+    data.content_length = validate_headers(headers_start, data );
     data.headers_done = true;
     return true;
 }

@@ -2,38 +2,58 @@
 
 void Server::client_read(int fd, Data& client_data)
 {
+
     char buffer[BUFFER_SIZE];
-    int bytes = recv(fd, buffer, BUFFER_SIZE - 1, 0);
-    if (bytes <= 0)
+
+    while (1)
     {
-        if (errno == EAGAIN || errno == EWOULDBLOCK)
-            return;
-        safe_close(fd, client_map);
-        std::cout << "Client disconnected fd " << fd << ".\n";
-        return ;
-    }
-    buffer[bytes] = 0;
-    client_data.read_buffer += buffer;
-    try
-    {
-        if (!client_data.headers_done && !feed(client_data))
-            return;
-        if (!check_body(client_data))
-            return;
-        std::cout << "received complete request from client .\n";
-        std::cout << "request type: " << client_data.request ;
-        std::cout << "----headers---\n";
-        for (auto&x : client_data.headers)
+        int bytes = recv(fd, buffer, BUFFER_SIZE - 1, 0);
+        if (bytes < 0)
         {
-            std::cout << x.first << ':' << x.second << '\n';
-        } 
+            safe_close(fd, client_map);
+            std::cout << "Client disconnected fd " << fd << ".\n";
+            return ;
+        }
+        else if (bytes == 0)
+        {
+            safe_close(fd, client_map);
+            std::cout << "Client disconnected fd " << fd << ".\n";
+            return ;
+        }
+        buffer[bytes] = 0;
+        client_data.read_buffer += buffer;
+        try
+        {
+            if (!client_data.headers_done && !feed(client_data))
+            {
+                if (bytes < BUFFER_SIZE - 1)
+                    break ;
+                continue;
+            }
+            if (!check_body(client_data))
+            {
+                if (bytes < BUFFER_SIZE - 1)
+                    break ;
+                continue;
+            }
+            std::cout << "request type: " << client_data.method << '\n' ;
+            std::cout << "----headers---\n";
+            for (auto&x : client_data.headers)
+            {
+                std::cout << x.first << ':' << x.second << '\n';
+            }
+            // make client writable
+            break;
+        }
+        catch(int error_code)
+        {
+            // send_error_code(fd, error_code);
+            std::cout << "caught error code " << error_code << '\n';
+            return ;
+        }
     }
-    catch(int error_code)
-    {
-        // send_error_code(fd, error_code);
-        std::cout << "caught error code " << error_code << '\n';
-        return ;
-    }
+    
+    
 }
 
 void Server::safe_close(int fd, DataMap& map) {
@@ -107,7 +127,7 @@ void Server::disconnect_events(int fd)
 
 void Server::read_events(int fd)
 {
-    if (server_map.count(fd))
+    if (server_map.find(fd) != server_map.end())
     {
         add_new_connection(fd);
     }
@@ -174,7 +194,11 @@ Server::Server(std::vector<Server_data>& server_configs)
         }
         freeaddrinfo(res);
         if (p == NULL)
-            throw std::runtime_error("error couldn't bind to any ip address;\n");
+        {
+
+            std::cerr << "error couldn't bind to any ip address for " << data.host << ':' << data.port << '\n';
+            continue;
+        }
         fcntl(server_socket, F_SETFL, O_NONBLOCK);
         if (listen(server_socket, BACKLOG) == -1)
         {
@@ -189,6 +213,8 @@ Server::Server(std::vector<Server_data>& server_configs)
         std::cout << "Server " << data.host << " listning on port " << data.port << '\n';
         server_map.insert(std::make_pair(server_socket, data));
     }
+    if (!server_map.size())
+        throw std::runtime_error("couldn't connect to any server");
 }
 
 void Server::run()

@@ -37,19 +37,6 @@ void check_version(const std::string& version)
     throw 505; 
 }
 
-
-bool check_body(Data& client_data)
-{
-    if (client_data.content_length > 0)
-    {
-        std::string& buffer = client_data.read_buffer;
-        size_t body_start = buffer.find("\r\n\r\n") + 4; // maybe client_data.parsed_offset
-        if (!finished_body(buffer.c_str() + body_start, client_data.content_length))
-            return false;
-    }
-    return true;
-}
-
 std::string valid_request_line(const std::string& buffer, size_t& headers_start, std::string& request)
 {
     std::string::size_type method_end = buffer.find(' ');
@@ -107,7 +94,7 @@ char to_lower(char c)
     return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 }
 
-void check_header(const std::string& header, size_t& headers_length, Data& data)
+void check_header(const std::string& header, size_t& headers_length, ClientData& data)
 {
     StringMap& headers = data.headers;
     size_t line_end = header.find("\r\n");
@@ -144,7 +131,7 @@ void check_header(const std::string& header, size_t& headers_length, Data& data)
     }    
 }
 
-int validate_headers(size_t headers_start, Data& data)
+int  validate_headers(size_t headers_start, ClientData& data)
 {
     size_t end_pos = data.parsed_offset;
     std::string& headers = data.read_buffer;
@@ -174,8 +161,10 @@ int validate_headers(size_t headers_start, Data& data)
     return (0);
 }
 
-bool feed(Data& data)
+bool feed(ClientData& data)
 {
+    if (data.headers_done) // just added check later
+        return true ;
     std::string& buffer = data.read_buffer;
     if (!data.end_headers_found)
     {
@@ -201,6 +190,43 @@ bool feed(Data& data)
     data.method = valid_request_line(buffer.c_str() + line_start, headers_start, data.request);
     data.content_length = validate_headers(headers_start, data );
     data.headers_done = true;
+    if (data.content_length > 0) // added test later
+        data.read_buffer = data.read_buffer.substr( data.parsed_offset + 4 ,data.parsed_offset + 4 - data.read_buffer.length());
     return true;
 }
 
+void handle_upload(ClientData& data)
+{
+    upload_state state = data.upload.state;
+
+    if (state == LOOKING_BOUNDARY)
+        boundary_search(data);
+    else if (state == PARSING_HEADERS)
+        parse_headers(data);
+    else if (state == STREAMING)
+        stream_file(data);
+}
+
+void initialise_post_request(ClientData& data)
+{
+    if (data.is_upload == true)
+        return ;
+    if(data.headers.find("content-type") == data.headers.end())
+    {
+        throw 400;
+    }
+    std::string& value = data.headers["content-type"];
+    if(value.find("multipart/form-data") == std::string::npos)
+    {
+        size_t boundary_pos = value.find("boundary=");
+        if (boundary_pos == std::string::npos)
+        {
+            throw 400;
+        }
+        boundary_pos += 9;
+        data.upload.boundary = value.substr(boundary_pos, value.length() - boundary_pos);
+        data.upload.state = LOOKING_BOUNDARY;
+        data.upload.bytes_received = data.read_buffer.length();
+        data.is_upload = true;
+    }
+}

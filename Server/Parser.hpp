@@ -2,8 +2,11 @@
 #include "Server.hpp"
 
 
-bool check_body(Data& client_data);
-bool feed(Data& data);
-void check_header(const std::string& header, size_t& headers_length, Data& data);
-int validate_headers(size_t headers_start, Data& data);
-
+bool feed(ClientData& data);
+void check_header(const std::string& header, size_t& headers_length, ClientData& data);
+int validate_headers(size_t headers_start, ClientData& data);
+void initialise_post_request(ClientData& data);
+void handle_upload(ClientData& data);
+void boundary_search(ClientData& data);
+void parse_headers(ClientData& data);
+void stream_file(ClientData& data);

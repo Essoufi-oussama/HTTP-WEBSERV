@@ -1,6 +1,6 @@
 #include "../Webserv.hpp"
 
-void Server::client_read(int fd, Data& client_data)
+void Server::client_read(int fd, ClientData& client_data)
 {
 
     char buffer[BUFFER_SIZE];
@@ -30,12 +30,10 @@ void Server::client_read(int fd, Data& client_data)
                     break ;
                 continue;
             }
-            if (!check_body(client_data))
-            {
-                if (bytes < BUFFER_SIZE - 1)
-                    break ;
-                continue;
-            }
+            if (client_data.method == "POST" && !client_data.is_upload)
+                initialise_post_request(client_data);
+            if (client_data.is_upload)
+                handle_upload(client_data);
             std::cout << "request type: " << client_data.method << '\n' ;
             std::cout << "----headers---\n";
             for (auto&x : client_data.headers)
@@ -56,7 +54,7 @@ void Server::client_read(int fd, Data& client_data)
     
 }
 
-void Server::safe_close(int fd, DataMap& map) {
+void Server::safe_close(int fd, ClientDataMap& map) {
     if (fd == -1) 
         return;
     epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
@@ -146,7 +144,7 @@ void Server::add_new_connection(int server_fd)
         Server_data& server_data = server_map[server_fd];
         std::cout << "New client connection on " << server_data.host << ':' << server_data.port << '\n';
         fcntl(client_fd, F_SETFL, O_NONBLOCK);
-        Data client_data;
+        ClientData client_data;
         client_data.server_fd = server_fd;
         client_map.insert(std::make_pair(client_fd, client_data));
         struct   epoll_event server_events;

@@ -24,34 +24,45 @@
 
 typedef std::map<std::string, std::string> StringMap;
 class Server_data;
-struct Data
+
+enum upload_state
 {
-    Data() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false)  {};
-    void reset() {
-        write_buffer.clear();
-        content_length = 0;
-        bytes_sent = 0;
-        parsed_offset = 0;
-        end_headers_found = false;
-        keep_alive = false;
-        headers_done = false;
-        headers.clear();
-    };
+    LOOKING_BOUNDARY,
+    PARSING_HEADERS,
+    STREAMING,
+    DONE
+};
+
+struct UploadHandler
+{
+    UploadHandler() : boundary(""), bytes_received(0) {}
+    upload_state state;
+    std::string boundary;
+    size_t bytes_received;
+    std::string curr_filename;
+    std::vector <std::string> filenames;
+};
+
+struct ClientData
+{
+    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false)  {};
     int server_fd;
     std::string read_buffer;
     std::string write_buffer;
     std::string request;
     std::string method;
     StringMap headers;
+    UploadHandler upload;
     size_t bytes_sent;
     size_t parsed_offset;
     int content_length;
     bool end_headers_found;
     bool headers_done;
     bool keep_alive;
+    bool is_upload;
 };
 
-typedef std::map<int, Data> DataMap;
+typedef std::map<int, ClientData> ClientDataMap;
 typedef std::map<int, Server_data> ServerMap;
 
 class Server
@@ -63,12 +74,12 @@ class Server
         void run(); 
     private:
         int epoll_fd;
-        DataMap client_map;
+        ClientDataMap client_map;
         ServerMap server_map;
         void add_new_connection(int fd);
-        void client_read(int fd, Data& client_data);
+        void client_read(int fd, ClientData& client_data);
         void send_error_code(int fd, int error_code);
-        void safe_close(int fd, DataMap& map);
+        void safe_close(int fd, ClientDataMap& map);
         void read_events(int fd);
         void disconnect_events(int fd);
 };

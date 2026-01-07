@@ -35,12 +35,16 @@ enum upload_state
 
 struct UploadHandler
 {
-    UploadHandler() : boundary(""), bytes_received(0) {}
+    UploadHandler() : boundary(""), bytes_received(0), getbytes(false), break_loop(false) {}
     upload_state state;
     std::string boundary;
     size_t bytes_received;
     std::string curr_filename;
     std::vector <std::string> filenames;
+    bool first_boundary;
+    size_t max_body_size;
+    bool getbytes;
+    bool break_loop;
 };
 
 struct ClientData
@@ -55,7 +59,7 @@ struct ClientData
     UploadHandler upload;
     size_t bytes_sent;
     size_t parsed_offset;
-    int content_length;
+    size_t content_length;
     bool end_headers_found;
     bool headers_done;
     bool keep_alive;

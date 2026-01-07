@@ -2,7 +2,6 @@
 
 void Server::client_read(int fd, ClientData& client_data)
 {
-
     char buffer[BUFFER_SIZE];
 
     while (1)
@@ -31,15 +30,24 @@ void Server::client_read(int fd, ClientData& client_data)
                 continue;
             }
             if (client_data.method == "POST" && !client_data.is_upload)
-                initialise_post_request(client_data);
-            if (client_data.is_upload)
-                handle_upload(client_data);
-            std::cout << "request type: " << client_data.method << '\n' ;
-            std::cout << "----headers---\n";
-            for (auto&x : client_data.headers)
             {
-                std::cout << x.first << ':' << x.second << '\n';
+                initialise_post_request(client_data);
+                client_data.upload.max_body_size = server_map[client_data.server_fd].cmbs;
             }
+            if (client_data.is_upload)
+            {
+                if (client_data.upload.getbytes)
+                    client_data.upload.bytes_received += bytes;
+                handle_upload(client_data);
+                if (client_data.upload.state != DONE)
+                    continue ;
+            }
+            // std::cout << "request type: " << client_data.method << '\n' ;
+            // std::cout << "----headers---\n";
+            // for (auto&x : client_data.headers)
+            // {
+            //     std::cout << x.first << ':' << x.second << '\n';
+            // }
             // make client writable
             break;
         }
@@ -50,8 +58,6 @@ void Server::client_read(int fd, ClientData& client_data)
             return ;
         }
     }
-    
-    
 }
 
 void Server::safe_close(int fd, ClientDataMap& map) {

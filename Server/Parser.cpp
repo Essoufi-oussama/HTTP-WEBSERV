@@ -86,15 +86,14 @@ char to_lower(char c)
     return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 }
 
-void check_header(const std::string& header, size_t& headers_length, ClientData& data)
+void check_header(const std::string& header, size_t& headers_length, StringMap& headers)
 {
-    StringMap& headers = data.headers;
     size_t line_end = header.find("\r\n");
     headers_length += line_end;
     if (line_end > MAX_HEADER_LENGTH)
-        throw 431;
+        throw 400;
     if (headers_length > MAX_HEADERS_LENGTH)
-        throw 431;
+        throw 400;
 
     size_t semicolon_pos = header.find(':');
     if (semicolon_pos == 0 || semicolon_pos == std::string::npos || semicolon_pos > line_end)
@@ -136,7 +135,7 @@ int  validate_headers(size_t headers_start, ClientData& data)
         line_end = headers.find("\r\n", previous);
         if (line_end == std::string::npos)
             break;
-        check_header(headers.c_str() + previous, headers_length, data);
+        check_header(headers.c_str() + previous, headers_length, data.headers);
         line_end += 2;
     }
 
@@ -183,6 +182,7 @@ bool feed(ClientData& data)
     data.headers_done = true;
     if (data.content_length > 0)
         data.read_buffer = data.read_buffer.substr(data.parsed_offset + 4 , data.read_buffer.length() - data.parsed_offset + 4);
+    std::cout << "\n";    
     return true;
 }
 
@@ -223,27 +223,53 @@ void boundary_search(ClientData& data)
     data.read_buffer = data.read_buffer.substr(boundary_end + boundary_pos, data.read_buffer.length() - (boundary_end + boundary_pos));
 }
 
-void parse_headers(ClientData& data)
+void parse_upload_headers(ClientData& data)
 {
-    data.upload.state = LOOKING_BOUNDARY;
+    size_t end_headers = data.read_buffer.find("\r\n\r\n");
+    if (end_headers == std::string::npos)
+    {
+        data.upload.break_loop = true;
+        return ;
+    }
+    size_t headers_length = 0;
+    size_t line_end = 0;
+    while(line_end < end_headers)
+    {
+        size_t previous = line_end;
+        line_end = data.read_buffer.find("\r\n", previous);
+        if (line_end == std::string::npos)
+            break;
+        check_header(data.read_buffer.c_str() + previous, headers_length, data.upload.headers);
+        line_end += 2;
+    }
+    if (data.upload.headers.find("content-disposition") == data.upload.headers.end())
+    {
+        std::cout << "hello\n";
+        throw 400;
+    }
+    std::string& val = data.upload.headers["content-disposition"]; 
+    size_t start_index = (data.upload.headers["content-disposition"][0] == ' ') ? 1 : 0;
+    size_t pos = val.find("form-data", start_index);
+    if (pos == std::string::npos )
+        throw 400;
 }
 void stream_file(ClientData& data)
 {
-    data.upload.state = LOOKING_BOUNDARY;
+    data.upload.state = DONE;
 }
 
 void handle_upload(ClientData& data)
 {
-    upload_state state = data.upload.state;
+    upload_state& state = data.upload.state;
 
     data.upload.getbytes = true;
-
+    data.upload.break_loop = false;
     while (true)
     {
         if (state == LOOKING_BOUNDARY)
             boundary_search(data);
         else if (state == PARSING_HEADERS)
-            parse_headers(data);
+            parse_upload_headers(data);
         else if (state == STREAMING)
             stream_file(data);
         else if (state == DONE)

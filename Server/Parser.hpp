@@ -3,7 +3,7 @@
 
 
 bool feed(ClientData& data);
-void check_header(const std::string& header, size_t& headers_length, ClientData& data);
+void check_header(const std::string& header, size_t& headers_length, StringMap& headers);
 int validate_headers(size_t headers_start, ClientData& data);
 void initialise_post_request(ClientData& data);
 void handle_upload(ClientData& data);

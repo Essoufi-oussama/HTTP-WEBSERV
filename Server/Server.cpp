@@ -41,13 +41,14 @@ void Server::client_read(int fd, ClientData& client_data)
                 handle_upload(client_data);
                 if (client_data.upload.state != DONE)
                     continue ;
+
             }
-            // std::cout << "request type: " << client_data.method << '\n' ;
-            // std::cout << "----headers---\n";
-            // for (auto&x : client_data.headers)
-            // {
-            //     std::cout << x.first << ':' << x.second << '\n';
-            // }
+            std::cout << "request type: " << client_data.method << '\n' ;
+            std::cout << "----headers---\n";
+            for (auto&x : client_data.headers)
+            {
+                std::cout << x.first << ':' << x.second << '\n';
+            }
             // make client writable
             break;
         }

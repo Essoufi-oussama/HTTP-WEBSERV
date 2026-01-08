@@ -41,6 +41,7 @@ struct UploadHandler
     size_t bytes_received;
     std::string curr_filename;
     std::vector <std::string> filenames;
+    StringMap headers;
     bool first_boundary;
     size_t max_body_size;
     bool getbytes;

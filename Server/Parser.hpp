@@ -1,5 +1,6 @@
 #pragma once
 #include "Server.hpp"
+#include <ctime>
 
 
 bool feed(ClientData& data);

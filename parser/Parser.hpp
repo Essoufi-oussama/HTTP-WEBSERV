@@ -34,7 +34,6 @@ class Location
         std::string upload_location;
         std::vector<methods> accpeted_methods;
         bool is_index;
-        bool is_reder;
         bool is_autoindex;
         bool is_methods;
         bool is_root;

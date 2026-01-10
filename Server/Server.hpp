@@ -50,7 +50,7 @@ struct UploadHandler
 
 struct ClientData
 {
-    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false)  {};
+    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
     int server_fd;
     std::string read_buffer;
     std::string write_buffer;
@@ -65,6 +65,7 @@ struct ClientData
     bool headers_done;
     bool keep_alive;
     bool is_upload;
+    bool is_cgi;
 };
 
 typedef std::map<int, ClientData> ClientDataMap;

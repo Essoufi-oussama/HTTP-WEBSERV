@@ -32,7 +32,7 @@ void check_version(const std::string& version)
     throw 505; 
 }
 
-std::string valid_request_line(const std::string& buffer, size_t& headers_start, std::string& request)
+void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data)
 {
     std::string::size_type method_end = buffer.find(' ');
     if (method_end == std::string::npos)
@@ -45,8 +45,8 @@ std::string valid_request_line(const std::string& buffer, size_t& headers_start,
     int version_end = buffer.find("\r\n", path_pos + 1) ;
     check_version(buffer.c_str() + path_pos + 1);
     headers_start = version_end + 2;
-    request = buffer.substr(0, headers_start); 
-    return buffer.substr(0, method_end); 
+    data.method = buffer.substr(0, method_end); 
+    data.path = buffer.substr(method_end + 1, path_pos - method_end);
 }
 
 size_t extract_content_length(const std::string& content_length)
@@ -172,7 +172,7 @@ bool feed(ClientData& data)
     if ( buffer.size() >= 2 && buffer[0] == '\r' && buffer[1] == '\n')
         line_start = 2;
     size_t headers_start;
-    data.method = valid_request_line(buffer.c_str() + line_start, headers_start, data.request);
+    valid_request_line(buffer.c_str() + line_start, headers_start, data);
     data.content_length = validate_headers(headers_start, data );
     data.headers_done = true;
     if (data.content_length > 0)

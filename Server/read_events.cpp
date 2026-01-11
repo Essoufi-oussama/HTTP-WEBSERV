@@ -44,6 +44,7 @@ void Server::client_read(int fd, ClientData& client_data)
 
             }
             std::cout << "request type: " << client_data.method << '\n' ;
+            std::cout << "path :" << client_data.path << '\n';
             std::cout << "----headers---\n";
             for (auto&x : client_data.headers)
             {

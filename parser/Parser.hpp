@@ -21,6 +21,7 @@ enum methods
     POST,
     DELETE
 };
+
 class Location
 {
     public:

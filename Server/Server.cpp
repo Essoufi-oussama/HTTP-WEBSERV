@@ -95,8 +95,8 @@ void Server::run()
             int fd = events[i].data.fd;
             if (events[i].events & EPOLLIN)
                 read_events(fd);
-            // if (events[i].events & EPOLLOUT)
-            // //     write_events(fd);
+            if (events[i].events & EPOLLOUT)
+                write_events(fd);
             if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
             {
                 disconnect_events(fd);

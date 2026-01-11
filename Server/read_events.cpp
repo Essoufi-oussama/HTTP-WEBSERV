@@ -6,7 +6,7 @@ void Server::client_read(int fd, ClientData& client_data)
 
     while (1)
     {
-        int bytes = recv(fd, buffer, BUFFER_SIZE - 1, 0);
+        int bytes = recv(fd, buffer, BUFFER_SIZE , 0);
         if (bytes < 0)
         {
             safe_close(fd, client_map);
@@ -19,8 +19,8 @@ void Server::client_read(int fd, ClientData& client_data)
             std::cout << "Client disconnected fd " << fd << ".\n";
             return ;
         }
-        buffer[bytes] = 0;
-        client_data.read_buffer += buffer;
+        client_data.read_buffer.append(buffer, bytes);
+        // std::cout << client << '\n';
         try
         {
             if (!client_data.headers_done && !feed(client_data))
@@ -41,7 +41,6 @@ void Server::client_read(int fd, ClientData& client_data)
                 handle_upload(client_data);
                 if (client_data.upload.state != DONE)
                     continue ;
-
             }
             std::cout << "request type: " << client_data.method << '\n' ;
             std::cout << "path :" << client_data.path << '\n';
@@ -62,6 +61,7 @@ void Server::client_read(int fd, ClientData& client_data)
         {
             // send_error_code(fd, error_code);
             std::cout << "caught error code " << error_code << '\n';
+            safe_close(fd, client_map);
             return ;
         }
     }

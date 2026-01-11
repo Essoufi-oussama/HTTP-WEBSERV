@@ -4,7 +4,7 @@ void boundary_search(ClientData& data)
 {
     size_t boundary_end = data.upload.boundary.length();
     size_t boundary_pos;
-  
+
     if (data.upload.first_boundary)
     {
         boundary_pos = data.read_buffer.find(data.upload.boundary + "\r\n");
@@ -131,7 +131,10 @@ void stream_file(ClientData& data)
     if (found_boundary == std::string::npos)
     {
         if (boundary.size() >= data.read_buffer.size())
+        {
+            data.upload.break_loop = true;
             return;
+        }
         int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), data.read_buffer.size() - boundary.size());
         if (bytes < 0)
             throw 500 ;
@@ -140,7 +143,7 @@ void stream_file(ClientData& data)
     else
     {
         // -2 to skip /r/n
-        int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), data.read_buffer.size() - found_boundary - 2);
+        int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), found_boundary - 2);
         if (bytes < 0)
             throw 500 ;
         close(data.upload.curr_file);

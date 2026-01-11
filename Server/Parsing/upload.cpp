@@ -23,12 +23,14 @@ void boundary_search(ClientData& data)
             data.upload.break_loop = true;
             return ;
         }
-        if (data.read_buffer.find(data.upload.boundary + "--") != std::string::npos )
+        size_t end_boundary = data.read_buffer.find(data.upload.boundary + "--") ;
+        if (end_boundary != std::string::npos && boundary_pos == end_boundary)
         {
             // if (data.content_length > data.upload.bytes_received)
             //     throw 400;
             data.upload.state = DONE;
             data.read_buffer.clear();
+            data.upload.headers.clear();
             return;
         }
     }
@@ -56,8 +58,9 @@ void sanitize_filename(std::string& filename)
     if (newfilename.size() > 100)
         newfilename.resize(100);
     
-    // check later
     filename = std::to_string(std::time(nullptr)) + "_" + newfilename;
+    while (access(filename.c_str(), F_OK) == 0)
+        filename += '_';
 }
 
 std::string validate_upload_headers(ClientData& data, size_t end_headers)
@@ -108,9 +111,7 @@ void parse_upload_headers(ClientData& data)
     }
     std::string file_name = validate_upload_headers(data, end_headers);
     sanitize_filename(file_name);
-
     data.upload.filenames.push_back(file_name);
-
     data.read_buffer = data.read_buffer.substr(end_headers + 4);
     //check if file exist later
     data.upload.curr_file = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
@@ -127,9 +128,9 @@ void stream_file(ClientData& data)
 
     size_t found_boundary = data.read_buffer.find(boundary);
     // size_t bytes_to_write (0);
-
     if (found_boundary == std::string::npos)
     {
+        // std::cout << boundary.size() << ' ' << data.read_buffer.size() << '\n';
         if (boundary.size() >= data.read_buffer.size())
         {
             data.upload.break_loop = true;
@@ -149,6 +150,7 @@ void stream_file(ClientData& data)
         close(data.upload.curr_file);
         data.upload.curr_file = -1;
         data.read_buffer = data.read_buffer.substr(found_boundary);
+        data.upload.headers.clear();
         data.upload.state = LOOKING_BOUNDARY;
     }
 }

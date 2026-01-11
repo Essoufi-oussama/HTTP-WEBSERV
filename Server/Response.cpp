@@ -18,6 +18,13 @@ Location *Server::check_location(int fd)
 	std::string path = client_map[fd].path;
 	std::map<std::string, Location>::iterator it;
 
+	std::cout << "\n all locations :" << std::endl;
+	for (std::map<std::string, Location>::iterator ii = locations.begin(); ii != locations.end(); ii++)
+	{
+		std::cout << "|" << ii->second.path << "|" << std::endl;
+	}
+
+	std::cout << "\nchecking |" << path << "|" << std::endl;
 	it = locations.find(path);
 	while (it == locations.end())
 	{
@@ -28,6 +35,7 @@ Location *Server::check_location(int fd)
 		{
 			path = path.substr(0, pos);
 		}
+		std::cout << "\nchecking " << path << std::endl;
 		it = locations.find(path);
 	}
 	
@@ -45,7 +53,7 @@ void Server::write_events(int fd)
 		Location *l = check_location(fd);
 		if (l)
 		{
-			std::cout << "location = " <<  l->path << std::endl;
+			std::cout << "\nfound " <<  l->path << std::endl;
 		}
 	}
 	safe_close(fd, client_map);

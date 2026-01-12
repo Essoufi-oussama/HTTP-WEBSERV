@@ -9,8 +9,6 @@ bool isdir(std::string path)
 	return S_ISDIR(statbuf.st_mode);
 }
 
-
-
 Location *Server::check_location(int fd)
 {
 	int &serverfd = client_map[fd].server_fd;
@@ -18,13 +16,6 @@ Location *Server::check_location(int fd)
 	std::string path = client_map[fd].path;
 	std::map<std::string, Location>::iterator it;
 
-	std::cout << "\n all locations :" << std::endl;
-	for (std::map<std::string, Location>::iterator ii = locations.begin(); ii != locations.end(); ii++)
-	{
-		std::cout << "|" << ii->second.path << "|" << std::endl;
-	}
-
-	std::cout << "\nchecking |" << path << "|" << std::endl;
 	it = locations.find(path);
 	while (it == locations.end())
 	{
@@ -35,25 +26,39 @@ Location *Server::check_location(int fd)
 		{
 			path = path.substr(0, pos);
 		}
-		std::cout << "\nchecking " << path << std::endl;
 		it = locations.find(path);
 	}
-	
 	if (it == locations.end())
 		return NULL;
 	return &it->second;
 }
 
+str get_file_form_uri(str &location, str uri)
+{
+	str filename;
+
+	filename = uri.substr(location.length());
+	return filename;
+}
+
 void Server::write_events(int fd)
 {
 	std::ifstream file;
+	str filename;
+	str location;
 
 	if (client_map[fd].method == "GET")
 	{
 		Location *l = check_location(fd);
 		if (l)
 		{
-			std::cout << "\nfound " <<  l->path << std::endl;
+			location = l->path;
+			std::cout << "\nfound " <<  location << std::endl;
+			std::cout << "GET " << get_file_form_uri(l->path, client_map[fd].path) << std::endl;
+		}
+		else
+		{
+			std::cout << "404 location not found" << std::endl;
 		}
 	}
 	safe_close(fd, client_map);

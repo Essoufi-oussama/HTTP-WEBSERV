@@ -46,7 +46,7 @@ void valid_request_line(const std::string& buffer, size_t& headers_start, Client
     check_version(buffer.c_str() + path_pos + 1);
     headers_start = version_end + 2;
     data.method = buffer.substr(0, method_end); 
-    data.path = buffer.substr(method_end + 1, path_pos - method_end);
+    data.path = buffer.substr(method_end + 1, path_pos - method_end - 1);
 }
 
 size_t extract_content_length(const std::string& content_length)

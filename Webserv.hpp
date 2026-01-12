@@ -5,6 +5,8 @@
 #include "Server/Parsing/Parser.hpp"
 #include "Server/Server.hpp"
 
+typedef std::string str;
+
 class Webserv
 {
     private:

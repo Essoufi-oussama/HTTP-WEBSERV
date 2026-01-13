@@ -2,13 +2,6 @@
 
 Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false)
 {
-    err_pages[400] = err_page(400, "Bad Request");
-    err_pages[401] = err_page(401, "Unauthorized");
-    err_pages[403] = err_page(403, "Forbidden");
-    err_pages[404] = err_page(404, "Page Not Found");
-    err_pages[405] = err_page(405, "Method Not Allowed");
-    err_pages[408] = err_page(408, "Request Timeout");
-    err_pages[413] = err_page(413, "Payload Too Large");
 }
 
 Server_data& Server_data::operator=(const Server_data& obj)

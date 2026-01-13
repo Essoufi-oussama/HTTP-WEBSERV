@@ -35,11 +35,11 @@ enum upload_state
 
 struct UploadHandler
 {
-    UploadHandler() : boundary(""), bytes_received(0), getbytes(false), break_loop(false) {}
+    UploadHandler() : boundary(""), bytes_received(0), curr_file(-1), getbytes(false), break_loop(false) {}
     upload_state state;
     std::string boundary;
     size_t bytes_received;
-    std::string curr_filename;
+    int curr_file;
     std::vector <std::string> filenames;
     StringMap headers;
     bool first_boundary;
@@ -50,11 +50,11 @@ struct UploadHandler
 
 struct ClientData
 {
-    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false)  {};
+    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
     int server_fd;
     std::string read_buffer;
     std::string write_buffer;
-    std::string request;
+    std::string path;
     std::string method;
     StringMap headers;
     UploadHandler upload;
@@ -65,26 +65,9 @@ struct ClientData
     bool headers_done;
     bool keep_alive;
     bool is_upload;
+    bool is_cgi;
 };
 
 typedef std::map<int, ClientData> ClientDataMap;
 typedef std::map<int, Server_data> ServerMap;
 
-class Server
-{
-    public:
-        Server();
-        Server(std::vector<Server_data>& server_configs);
-        ~Server();
-        void run(); 
-    private:
-        int epoll_fd;
-        ClientDataMap client_map;
-        ServerMap server_map;
-        void add_new_connection(int fd);
-        void client_read(int fd, ClientData& client_data);
-        void send_error_code(int fd, int error_code);
-        void safe_close(int fd, ClientDataMap& map);
-        void read_events(int fd);
-        void disconnect_events(int fd);
-};

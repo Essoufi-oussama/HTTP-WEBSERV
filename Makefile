@@ -1,10 +1,10 @@
 CC = g++
 FLAGS = -Wall -Wextra -Werror -g -fsanitize=address #--std=c++98
 Parser = parser/Parser.cpp parser/helpers.cpp parser/Server.cpp parser/Location.cpp
-Server = Server/Parser.cpp Server/Server.cpp
+Server = Server/read_events.cpp Server/Server.cpp Server/Parsing/RequestParser.cpp Server/Parsing/upload.cpp Server/Response.cpp
 SRC =  ${Parser} main.cpp ${Server}
 OBJ = $(SRC:%.cpp=obj/%.o)
-HEADERS = parser/Parser.hpp Webserv.hpp Server/Parser.hpp Server/Server.hpp
+HEADERS = parser/Parser.hpp Webserv.hpp Server/Parsing/Parser.hpp Server/Server.hpp
 NAME = Webserv
 
 all: ${NAME}

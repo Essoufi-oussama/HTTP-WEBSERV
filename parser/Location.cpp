@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Location::Location() : autoindex(false), cgi(false), upload(false), upload_location("./uploads"), is_index(false), is_reder(false), is_autoindex(false), is_methods(false), is_root(false), is_cgi(false), is_upload(false), is_upload_location(false){}
+Location::Location() : autoindex(false), cgi(false), upload(false), upload_location("./uploads"), is_index(false), is_autoindex(false), is_methods(false), is_root(false), is_return(false), is_cgi(false), is_upload(false), is_upload_location(false){}
 
 void Location::add_method(std::string method)
 {

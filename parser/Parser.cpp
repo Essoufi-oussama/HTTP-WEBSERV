@@ -192,6 +192,8 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         }
         else if (tokens[i] == "return")
         {
+            if (loc.is_return)
+                throw std::runtime_error("Webserv: dublicated \"return\" directive");
             size_t args = 0;
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
                 args++;
@@ -215,6 +217,7 @@ void    Parser::add_location(Server_data& srv, size_t &i)
                 if (state.find('"') == npos && state.find("//") != npos)
                     throw std::runtime_error("Webserv: invalid path in return directive");
                 loc.reder = std::make_pair(redr_code, state);
+                loc.is_return = true;
             }
         }
         else if (tokens[i] == "cgi")
@@ -286,8 +289,10 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         loc.index.push_back("/");
     if (loc.accpeted_methods.size() == 0)
         loc.accpeted_methods.push_back(GET);
-    if (loc.root.empty())
+    if (loc.root.empty() && !loc.is_return)
         throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
+    if (loc.is_return && (loc.is_autoindex || loc.is_cgi || loc.is_index || loc.is_methods || loc.is_root || loc.is_upload || loc.is_upload_location))
+        throw std::runtime_error("Webserv: invalid return in \"location\" directive");
     srv.locations[loc.path] = loc;
 }
 

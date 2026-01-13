@@ -212,9 +212,9 @@ void    Parser::add_location(Server_data& srv, size_t &i)
                 size_t simicolon = state.find(";");
                 if (simicolon != npos)
                     state.erase(state.begin() + simicolon);
-                if (state.find('"') == npos && (redr_code != 301 && redr_code != 300))
+                if (redr_code != 301 && redr_code != 302)
                     throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
-                if (state.find('"') == npos && state.find("//") != npos)
+                if (state.find("//") != npos)
                     throw std::runtime_error("Webserv: invalid path in return directive");
                 loc.reder = std::make_pair(redr_code, state);
                 loc.is_return = true;
@@ -506,10 +506,7 @@ void  Parser::parsing()
         {
             split_ws(tmp, lines[i]);
             for (size_t j = 0; j < tmp.size(); j++)
-            {
-                check_quotes(tmp[j]);
                 tokens.push_back(tmp[j]);
-            }
         }
     }
     for (size_t i = 0; i < tokens.size(); i++)
@@ -575,7 +572,7 @@ void print_location_info(const Location& location)
         {
             std:: cout << location.index[i];
             if (i < location. index.size() - 1)
-                std::cout << " ";
+                std::cout << " | ";
         }
     }
     std::cout << std::endl;

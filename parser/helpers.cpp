@@ -27,7 +27,6 @@ void split(std::vector<std::string>& lines, std::string &content, std::string se
 void    split_ws(std::vector<std::string>& lines, std::string &content)
 {
     size_t start = 0, i = 0;
-    bool flag;
     std::string tmp;
 
     while (i < content.size())
@@ -36,17 +35,7 @@ void    split_ws(std::vector<std::string>& lines, std::string &content)
             i++;
         start = i;
         while ((i < content.size()) && !isspace(content[i]))
-        {
-            if (content[i] == '\"')
-            {
-                flag = true;
-                i++;
-                while (i < content.size() && content[i] != flag)
-                    i++;
-                flag = false;
-            }
             i++;
-        }
         tmp = content.substr(start, (i - start));
         if (!tmp.empty())
             lines.push_back(tmp);
@@ -68,21 +57,4 @@ std::string trim(std::string& str)
 	while (end > 0 && isspace(str[end]))
 		end--;
 	return (str.substr(start, (end - start) + 1));
-}
-
-void check_quotes(std::string str)
-{
-    size_t count = 0;
-    size_t sc_count = 0;
-    for (size_t i = 0; i < str.size(); i++)
-    {
-        if (str[i] == '\"')
-            count++;
-        else if (str[i] == ';')
-            sc_count++;
-    }
-    if (count % 2 != 0)
-        throw std::runtime_error("Webserv: unexpected \'\"\'");
-    if (sc_count > 1)
-        throw std::runtime_error("Webserv: unexpected \";\"");
 }

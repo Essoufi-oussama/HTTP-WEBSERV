@@ -131,7 +131,7 @@ void stream_file(ClientData& data)
             return;
         }
         int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), data.read_buffer.size() - boundary.size());
-        if (bytes < 0)
+        if (bytes <= 0) // check_later
             throw 500 ;
         data.read_buffer.erase(0, bytes);
         }
@@ -139,7 +139,7 @@ void stream_file(ClientData& data)
     {
         // -2 to skip /r/n
         int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), found_boundary - 2);
-        if (bytes < 0)
+        if (bytes <= 0) // check_later
             throw 500 ;
         close(data.upload.curr_file);
         data.upload.curr_file = -1;
@@ -151,27 +151,30 @@ void stream_file(ClientData& data)
 
 void handle_upload(ClientData& data)
 {
-    upload_state& state = data.upload.state;
-
     data.upload.getbytes = true;
+    bool progress = false;
     try
     {
-        switch (state)
+        do
         {
-            case LOOKING_BOUNDARY:
-                boundary_search(data);
-                break;
-
-            case PARSING_HEADERS:
-                parse_upload_headers(data);
-                break;
-
-            case STREAMING:
-                stream_file(data);
-                break;
-            case DONE:
-                break;
-        }
+            size_t old_size = data.read_buffer.size();
+            switch (data.upload.state)
+            {
+                case LOOKING_BOUNDARY:
+                    boundary_search(data);
+                    break;
+                case PARSING_HEADERS:
+                    parse_upload_headers(data);
+                    break;
+                case STREAMING:
+                    stream_file(data);
+                    break;
+                case DONE:
+                    break;
+            }
+            progress = (data.read_buffer.size() < old_size);
+        } while (progress && data.upload.state != DONE);
+        
     }
     catch(int status_code)
     {

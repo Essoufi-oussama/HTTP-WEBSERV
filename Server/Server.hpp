@@ -17,7 +17,7 @@
 #include <algorithm>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
-#define BUFFER_SIZE 64000
+#define BUFFER_SIZE 65536
 #define MAX_HEADER_LENGTH 8000
 #define MAX_HEADERS_LENGTH 32000
 #define MAX_CLIENTS_AT_TIME 30

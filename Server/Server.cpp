@@ -5,6 +5,7 @@ void Server::safe_close(int fd, ClientDataMap& map) {
         return;
     epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
     close(fd);
+    std::cout << "client disconnected\n";
     map.erase(fd);
 }
 
@@ -61,7 +62,6 @@ Server::Server(std::vector<Server_data>& server_configs)
         freeaddrinfo(res);
         if (p == NULL)
         {
-
             std::cerr << "error couldn't bind to any ip address for " << data.host << ':' << data.port << '\n';
             continue;
         }

@@ -37,6 +37,7 @@ class Server
         void write_events(int fd);
 		Location *check_location(int fd);
 		void disconnect_events(int fd);
+        int cgi(int fd);
 };
 
 #endif

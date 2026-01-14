@@ -14,56 +14,6 @@ Server_data& Server_data::operator=(const Server_data& obj)
     return *this;
 }
 
-std::string Server_data::err_page(size_t err_code, std::string message)
-{
-    std::ostringstream ss;
-    ss << err_code;
-    std::string code_str = ss.str();
-    
-    std::string html = "<!DOCTYPE html>\n"
-        "<html lang=\"en\">\n"
-        "<head>\n"
-        "    <meta charset=\"UTF-8\">\n"
-        "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
-        "    <title>" + code_str + " - Error</title>\n"
-        "    <style>\n"
-        "        * {\n"
-        "            margin: 0;\n"
-        "            padding: 0;\n"
-        "        }\n"
-        "        body {\n"
-        "            min-height:  100vh;\n"
-        "            background-color: #222831;\n"
-        "            display: flex;\n"
-        "            justify-content: center;\n"
-        "            align-items: center;\n"
-        "            overflow: hidden;\n"
-        "        }\n"
-        "        .container {\n"
-        "            text-align: center;\n"
-        "        }\n"
-        "        h1 {\n"
-        "            font-family: 'Courier New', Courier, monospace;\n"
-        "            font-size: 72px;\n"
-        "            color: aliceblue;\n"
-        "            margin: 10px 0;\n"
-        "        }\n"
-        "        .error-code {\n"
-        "            font-size: 120px;\n"
-        "        }\n"
-        "    </style>\n"
-        "</head>\n"
-        "<body>\n"
-        "    <div class=\"container\">\n"
-        "        <h1 class=\"error-code\">" + code_str + "</h1>\n"
-        "        <h1>" + message + "</h1>\n"
-        "    </div>\n"
-        "</body>\n"
-        "</html>";
-    
-    return html;
-}
-
 void  Server_data::get_port(std::string _port, std::string filename)
 {
     for (size_t i = 0; i < _port.size(); i++)

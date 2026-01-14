@@ -1,14 +1,6 @@
 #include "../Webserv.hpp"
 #include "sys/stat.h"
 
-bool isdir(std::string path)
-{
-	struct stat statbuf;
-	if (stat(path.c_str(), &statbuf) != 0)
-		return 0;
-	return S_ISDIR(statbuf.st_mode);
-}
-
 Location *Server::check_location(int fd)
 {
 	int &serverfd = client_map[fd].server_fd;
@@ -41,44 +33,110 @@ str get_file_form_uri(str &location, str uri)
 	return filename;
 }
 
+struct File : std::ifstream
+{
+	size_t	size;
+	bool	is_dir = false;
+	bool	is_read = false;
+	bool	is = false;
+	str		filename;
+	void	file_stat();
+};
+
+void File::file_stat()
+{
+	struct stat statbuf;
+
+	if (stat(filename.c_str(), &statbuf) != 0)
+		return ;
+	size = statbuf.st_size;
+	is_dir = S_ISDIR(statbuf.st_mode);
+	is_read = !access(filename.c_str(), R_OK);
+	is = true;
+}
+
 void Server::write_events(int fd)
 {
-	std::ifstream file;
-	str filename;
-	str location;
+	File			file;
+	Location		*l;
+	char			buff[513];
+	size_t			bytes;
+	// ssize_t			offset;
 
 	if (client_map[fd].method == "GET")
 	{
-		Location *l = check_location(fd);
+		l = check_location(fd);
 		if (l && l->is_root)
 		{
-			location = l->root;
-			filename = location + get_file_form_uri(l->path, client_map[fd].path);
-			std::cout << "GET " << filename << std::endl;
-			if (!isdir(filename))
+			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path);
+			std::cout << "GET " << file.filename << std::endl;
+			file.file_stat();
+			if (!file.is_dir && file.is_read)
 			{
-				// not complete
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 16\r\n\r\nWork in progress";
-				send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+				// WIP
+				file.open(file.filename);
+				bzero(buff, 513);
+				file.read(buff, 512);
+				bytes = file.gcount();
+				// offset = file.tellg();
+				// std::cout << bytes << "--" << offset << std::endl;
+				if (bytes < 512 && bytes > 0 && bytes == (size_t)file.size)
+				{
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
+					client_map[fd].write_buffer += std::to_string(bytes);
+					client_map[fd].write_buffer += "\r\n\r\n";
+					client_map[fd].write_buffer.append(buff);
+					send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+				}
+				else if (bytes == 512 && file.size > bytes)
+				{
+					// work in progress (files bigger then 512)
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
+					client_map[fd].write_buffer += std::to_string(file.size);
+					client_map[fd].write_buffer += "\r\n\r\n";
+					client_map[fd].write_buffer.append(buff);
+					send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+					while (bytes > 0)
+					{
+						bzero(buff, 513);
+						file.read(buff, 512);
+						bytes = file.gcount();
+						send(fd, buff, bytes, 0);
+					}
+				}
+				else if (bytes == npos)
+				{
+					// i dont know 
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 16\r\n\r\nWork in progress";
+					send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+				}
 			}
-			else if (isdir(filename) && l->autoindex)
+			else if (file.is_dir && file.is_read)
 			{
-				//autoindex
+				// index and auto-index (WIP)
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 21\r\n\r\nWork in progress(dir)";
+				send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 			}
 		}
 		else if (l && l->is_return)
 		{
-			// redirection
-			client_map[fd].write_buffer = "HTTP/1.1 ";
+			// redirection (WIP)
+			client_map[fd].write_buffer = "HTTP/1.0 ";
 			client_map[fd].write_buffer += std::to_string(l->reder.first);
 			client_map[fd].write_buffer += " Found\r\nLocation: ";
 			client_map[fd].write_buffer += l->reder.second;
 			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
 			send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 		}
-		else
+		if (file.is && !file.is_read)
 		{
-			// 404 not found
+			// 403
+			client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nForbidden";
+			send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+		}
+		else if (!file.is)
+		{
+			// 404 not found (WIP)
 			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nNot Found";
 			send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 		}

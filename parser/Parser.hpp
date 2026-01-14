@@ -63,7 +63,6 @@ class Server_data
         Server_data &operator=(const Server_data &obj);
         void get_port(std::string port, std::string filename);
         void get_host(std::string host, std::string filename);
-        std::string err_page(size_t err_code, std::string message);
 };
 
 class Parser
@@ -94,6 +93,5 @@ void split(std::vector<std::string> &lines, std::string &content, std::string se
 std::string trim(std::string &str);
 bool check_digit(std::string str);
 void split_ws(std::vector<std::string> &lines, std::string &content);
-void check_quotes(std::string str);
 
 #endif

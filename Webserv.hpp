@@ -18,6 +18,32 @@ class Webserv
         // Webserv &operator=(const Webserv &obj);
 };
 
+class File
+{
+	public:
+		File &operator=(const File &obj)
+		{
+			this->file = obj.file;
+			this->filename = obj.filename;
+			this->is = obj.is;
+			this->size = obj.size;
+			this->is_dir = obj.is_read;
+			this->is_dir = obj.is_dir;
+			this->offset = obj.offset;
+			return *this;
+		}
+		std::ifstream *file;
+		size_t	size;
+		size_t	offset = 0;
+		bool	is_dir = false;
+		bool	is_read = false;
+		bool	is = false;
+		str		filename;
+		void	file_stat();
+};
+
+typedef std::map<int, File> ResponseMap;
+
 class Server
 {
     public:
@@ -29,6 +55,7 @@ class Server
         int epoll_fd;
         ClientDataMap client_map;
         ServerMap server_map;
+		ResponseMap pending_responses;
         void add_new_connection(int fd);
         void client_read(int fd, ClientData& client_data);
         void send_error_code(int fd, int error_code);

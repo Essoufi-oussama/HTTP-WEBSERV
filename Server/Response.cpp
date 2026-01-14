@@ -1,15 +1,14 @@
 #include "../Webserv.hpp"
 #include "sys/stat.h"
 
-Location *Server::check_location(int fd)
+Location *Server::check_location(int serverfd , std::string& client_path)
 {
-	int &serverfd = client_map[fd].server_fd;
 	std::map<std::string, Location> &locations = server_map[serverfd].locations;
-	std::string path = client_map[fd].path;
+	std::string path = client_path;
 	std::map<std::string, Location>::iterator it;
 
 	it = locations.find(path);
-	while (it == locations.end() || (it->second.is_return && it->second.path != client_map[fd].path))
+	while (it == locations.end() || (it->second.is_return && it->second.path != path))
 	{
 		std::size_t pos = path.find_last_of('/');
 		if (pos == npos)
@@ -76,7 +75,7 @@ void Server::write_events(int fd)
 			}
 			return ;
 		}
-		l = check_location(fd);
+		l = check_location(client_map[fd].server_fd, client_map[fd].path);
 		if (l && l->is_root)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path);

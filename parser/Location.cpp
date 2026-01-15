@@ -8,28 +8,28 @@ void Location::add_method(std::string method)
     {
         for (size_t i = 0; i < accpeted_methods.size();i++)
         {
-            if (accpeted_methods[i] == GET)
+            if (accpeted_methods[i] == "GET")
                 throw std::runtime_error("Webserv: invalid allowed_methods directive :duplicated methods");
         }
-        accpeted_methods.push_back(GET);
+        accpeted_methods.push_back("GET");
     }
     else if (method == "POST")
     {
         for (size_t i = 0; i < accpeted_methods.size();i++)
         {
-            if (accpeted_methods[i] == POST)
+            if (accpeted_methods[i] == "POST")
                 throw std::runtime_error("Webserv: invalid allowed_methods directive :duplicated methods");
         }
-        accpeted_methods.push_back(POST);
+        accpeted_methods.push_back("POST");
     }
     else if (method == "DELETE")
     {
         for (size_t i = 0; i < accpeted_methods.size();i++)
         {
-            if (accpeted_methods[i] == DELETE)
+            if (accpeted_methods[i] == "DELETE")
                 throw std::runtime_error("Webserv: invalid allowed_methods directive :duplicated methods");
         }
-        accpeted_methods.push_back(DELETE);
+        accpeted_methods.push_back("DELETE");
     }
 }
 

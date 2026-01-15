@@ -38,5 +38,7 @@ void Location::add_path(std::string _path)
     if (_path[0] != '/' || _path.find("//") != npos 
         || _path.find("..") != npos || _path[0] == '.')
         throw std::runtime_error("Webserv: invalid path in location directive");
+    if (*(_path.end() - 1) == '/')
+        _path.erase(_path.end() - 1);
     path = _path;
 }

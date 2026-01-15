@@ -60,6 +60,7 @@ class Server_data
         bool is_cmbs;
         bool is_listen;
         Server_data();
+        Server_data(const Server_data &obj);
         Server_data &operator=(const Server_data &obj);
         void get_port(std::string port, std::string filename);
         void get_host(std::string host, std::string filename);

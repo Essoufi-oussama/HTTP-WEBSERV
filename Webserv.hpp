@@ -21,8 +21,19 @@ class Webserv
 class File
 {
 	public:
-		File &operator=(const File &obj)
-		{
+        File(){};
+        File(const File &obj)
+        {
+            this->file = obj.file;
+			this->filename = obj.filename;
+			this->is = obj.is;
+			this->size = obj.size;
+			this->is_dir = obj.is_read;
+			this->is_dir = obj.is_dir;
+			this->offset = obj.offset;
+        }
+        File &operator=(const File &obj)
+        {
 			this->file = obj.file;
 			this->filename = obj.filename;
 			this->is = obj.is;

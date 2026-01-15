@@ -3,24 +3,11 @@
 void Server::client_read(int fd, ClientData& client_data)
 {
     char buffer[BUFFER_SIZE];
+    ssize_t bytes;
 
-    while (1)
+    while ((bytes = recv(fd, buffer, BUFFER_SIZE, 0)) > 0)
     {
-        int bytes = recv(fd, buffer, BUFFER_SIZE , 0);
-        if (bytes < 0)
-        {
-            safe_close(fd, client_map);
-            std::cout << "Client disconnected fd " << fd << ".\n";
-            return ;
-        }
-        else if (bytes == 0)
-        {
-            safe_close(fd, client_map);
-            std::cout << "Client disconnected fd " << fd << ".\n";
-            return ;
-        }
         client_data.read_buffer.append(buffer, bytes);
-        // std::cout << client << '\n';
         try
         {
             if (!client_data.headers_done && !feed(client_data))
@@ -40,14 +27,7 @@ void Server::client_read(int fd, ClientData& client_data)
                     client_data.upload.bytes_received += bytes;
                 handle_upload(client_data);
                 if (client_data.upload.state != DONE)
-                    continue ;
-            }
-            std::cout << "request type: " << client_data.method << '\n' ;
-            std::cout << "path :" << client_data.path << '\n';
-            std::cout << "----headers---\n";
-            for (auto&x : client_data.headers)
-            {
-                std::cout << x.first << ':' << x.second << '\n';
+                    return ;
             }
             // make client writable
             epoll_event event;
@@ -64,6 +44,21 @@ void Server::client_read(int fd, ClientData& client_data)
             safe_close(fd, client_map);
             return ;
         }
+    }
+    if (bytes == 0)
+    {
+        safe_close(fd, client_map);
+        std::cout << "client disconnected \n";
+        return;
+    }
+    if (bytes < 0)
+        return ;
+    std::cout << "request type: " << client_data.method << '\n' ;
+    std::cout << "path :" << client_data.path << '\n';
+    std::cout << "----headers---\n";
+    for (auto&x : client_data.headers)
+    {
+        std::cout << x.first << ':' << x.second << '\n';
     }
 }
 

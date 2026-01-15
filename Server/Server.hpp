@@ -17,7 +17,7 @@
 #include <algorithm>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
-#define BUFFER_SIZE 512
+#define BUFFER_SIZE 65536
 #define MAX_HEADER_LENGTH 8000
 #define MAX_HEADERS_LENGTH 32000
 #define MAX_CLIENTS_AT_TIME 30
@@ -35,7 +35,7 @@ enum upload_state
 
 struct UploadHandler
 {
-    UploadHandler() : boundary(""), bytes_received(0), curr_file(-1), getbytes(false), break_loop(false) {}
+    UploadHandler() : boundary(""), bytes_received(0), curr_file(-1), getbytes(false) {}
     upload_state state;
     std::string boundary;
     size_t bytes_received;
@@ -45,7 +45,6 @@ struct UploadHandler
     bool first_boundary;
     size_t max_body_size;
     bool getbytes;
-    bool break_loop;
 };
 
 struct ClientData
@@ -70,4 +69,3 @@ struct ClientData
 
 typedef std::map<int, ClientData> ClientDataMap;
 typedef std::map<int, Server_data> ServerMap;
-

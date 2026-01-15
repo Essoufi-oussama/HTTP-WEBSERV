@@ -27,6 +27,7 @@ class Location
         bool upload;
         std::string upload_location;
         std::vector<std::string> accpeted_methods;
+        std::vector<std::string> allowed_exe;
         bool is_index;
         bool is_autoindex;
         bool is_methods;
@@ -35,6 +36,7 @@ class Location
         bool is_cgi;
         bool is_upload;
         bool is_upload_location;
+        bool is_allowed_exe;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);

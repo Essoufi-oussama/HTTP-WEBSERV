@@ -266,7 +266,7 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
                 args++;
             if (!args)
-                throw std::runtime_error("Webserv: invalid upload_location directive (empty index)");
+                throw std::runtime_error("Webserv: invalid upload_location directive (empty upload-location)");
             else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
                 throw std::runtime_error("Webserv:  invalid upload_location directive");
             i++;
@@ -278,6 +278,29 @@ void    Parser::add_location(Server_data& srv, size_t &i)
                 throw std::runtime_error("Webserv:  invalid upload_location directive");
             loc.upload_location = state;
             loc.is_upload_location = true;
+        }
+        else if (tokens[i] == "allowed_exe")
+        {
+            if (loc.is_allowed_exe)
+                throw std::runtime_error("Webserv: dublicated \"allowed_exe\" in \"location\" directive");
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+                args++;
+            if (!args || (args == 1 && tokens[i + args] == ";"))
+                throw std::runtime_error("Webserv: invalid allowed_exe directive (empty allowed_exe)");
+            while (args)
+            {
+                args--;
+                i++;
+                std::string state = tokens[i];
+                size_t simicolon = state.find(";");
+                if (simicolon != npos)
+                    state.erase(state.begin() + simicolon);
+                if (state[0] != '.')
+                    throw std::runtime_error("Webserv: not valid extention in \"allowed_exe\" directive");
+                loc.allowed_exe.push_back(state);
+            }
+            loc.is_allowed_exe = true;
         }
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
@@ -370,7 +393,6 @@ void Parser::server_parse(size_t& i)
                 {
                     srv.get_host(int_port[0], filename);
                     srv.get_port(int_port[1], filename);
-                    std::cout << srv.host << " " << srv.port + "\n";
                 }
             }
             else
@@ -449,7 +471,7 @@ void Parser::server_parse(size_t& i)
                 throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
             i++;
             std::string exe = tokens[i];
-            if (exe != ".php" && exe != ".py" && exe != ".sh")
+            if (exe[0] != '.')
                 throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
             if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
                 throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");
@@ -596,6 +618,18 @@ void print_location_info(const Location& location)
         {
             std:: cout << location.accpeted_methods[i];
             if (i < location.accpeted_methods. size() - 1)
+                std::cout << ", ";
+        }
+    }
+    std:: cout << std::endl;
+    std:: cout << "    Allowed type in cgi:  ";
+    if (location.allowed_exe.empty()) {
+        std::cout << "(none)";
+    } else {
+        for (size_t i = 0; i < location.allowed_exe.size(); i++)
+        {
+            std:: cout << location.allowed_exe[i];
+            if (i < location.allowed_exe. size() - 1)
                 std::cout << ", ";
         }
     }

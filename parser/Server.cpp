@@ -1,8 +1,7 @@
 #include "Parser.hpp"
 
 Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false)
-{
-}
+{}
 
 Server_data::Server_data(const Server_data &obj)
 {
@@ -37,7 +36,7 @@ void  Server_data::get_port(std::string _port, std::string filename)
         if (!isdigit(_port[i]))
             throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
     }
-    long t_p =  std::atol(_port.c_str());
+    long t_p =  std::strtol(_port.c_str(), NULL, 10);
     if (t_p < 0 || t_p > 65535)
         throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
     std::ostringstream ss;
@@ -104,7 +103,7 @@ void Server_data::get_host(std::string _host, std::string filename)
             throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
         else
         {
-            if (check_ip(std::atol(tmp[0].c_str())) || check_ip(std::atol(tmp[1].c_str())) ||check_ip(std::atol(tmp[2].c_str())) ||check_ip(std::atol(tmp[3].c_str())))
+            if (check_ip(std::strtol(tmp[0].c_str(), NULL, 10)) || check_ip(std::strtol(tmp[1].c_str(), NULL, 10)) ||check_ip(std::strtol(tmp[2].c_str(), NULL, 10)) ||check_ip(std::strtol(tmp[3].c_str(), NULL, 10)))
                 throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
             else
             {

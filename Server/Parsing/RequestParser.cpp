@@ -30,7 +30,6 @@ void Server::valid_method(ClientData& data)
     if(std::find(location->accpeted_methods.begin(), location->accpeted_methods.end(), method) == location->accpeted_methods.end())
         throw 400;
     data.is_cgi = location->is_cgi && valid_cgi_extension(data.path);
-
 }
 
 void check_version(const std::string& version)
@@ -79,6 +78,7 @@ size_t extract_content_length(const std::string& content_length)
         if (!std::isdigit((unsigned char)content_length[i]))
             throw 400; //invalid header
     }
+    std::cout << content_length << '\n';
     return std::atol(content_length.c_str());
 }
 
@@ -157,10 +157,14 @@ int  validate_headers(size_t headers_start, ClientData& data)
     StringMap& elements = data.headers;
     if (elements.find("host") == elements.end())
         throw 400;
-    if(data.method == "POST" || data.method == "PUT")
+    if(data.method == "POST" || data.is_cgi)
     {
         if (elements.find("content-length") == elements.end())
+        {
+            if (data.is_cgi && data.method != "POST")
+                return 0;
             throw 411;
+        }
         return (extract_content_length(elements["content-length"]));
     }
     return (0);
@@ -195,8 +199,7 @@ bool Server::feed(ClientData& data)
     valid_request_line(buffer.c_str() + line_start, headers_start, data);
     data.content_length = validate_headers(headers_start, data);
     data.headers_done = true;
-    if (data.content_length > 0)
-        data.read_buffer = data.read_buffer.substr(data.parsed_offset + 4 , data.read_buffer.length() - data.parsed_offset + 4);
+    data.read_buffer.erase(0, data.parsed_offset + 4);
     return true;
 }
 

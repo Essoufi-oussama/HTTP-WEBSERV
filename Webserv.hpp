@@ -92,7 +92,7 @@ class Server
         bool feed(ClientData& data);
         void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data);
         void valid_method(ClientData& data);
-
+        void initialise_post_request(ClientData& client_data);
 };
 
 #endif

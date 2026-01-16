@@ -1,5 +1,50 @@
 #include "../Webserv.hpp"
 
+// enable delete of file
+
+void Server::initialise_post_request(ClientData& client_data)
+{
+    std::cout << client_data.is_cgi << ' ' << client_data.cgi_fd << ' ' << client_data.content_length << '\n';
+    if(client_data.is_cgi && client_data.content_length > 0 && client_data.cgi_fd == -1)
+    {
+        client_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
+        while (access( client_data.cgi_filename.c_str(), F_OK) == 0)
+            client_data.cgi_filename = '_' +  client_data.cgi_filename;
+        client_data.cgi_fd = open( client_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        if (client_data.cgi_fd == -1)
+            throw 500;
+        return ;
+    }
+    else if (client_data.method == "POST" && !client_data.is_upload)
+    {
+        initialise_upload_request(client_data);
+        client_data.upload.max_body_size = server_map[client_data.server_fd].cmbs;
+    }
+    
+}
+
+void write_cgi_body(ClientData &data)
+{
+    size_t max_write = data.content_length - data.bytes_received;
+    size_t bytes_to_write = std::min(data.read_buffer.size(), max_write);
+
+    size_t offset = 0;
+    while (offset < bytes_to_write)
+    {
+        ssize_t n = write(data.cgi_fd, data.read_buffer.data() + offset, bytes_to_write - offset);
+        if (n > 0)
+        {
+            offset += n;
+            data.bytes_received += n;
+        }
+        if (n < 0)
+        {
+            throw 500;
+        }
+    }
+    data.read_buffer.erase(0, offset);
+}
+
 void Server::client_read(int fd, ClientData& client_data)
 {
     char buffer[BUFFER_SIZE];
@@ -16,12 +61,21 @@ void Server::client_read(int fd, ClientData& client_data)
                     break ;
                 continue;
             }
-            if (client_data.method == "POST" && !client_data.is_upload)
+            initialise_post_request(client_data);
+            
+            if (client_data.cgi_fd != -1)
             {
-                initialise_post_request(client_data);
-                client_data.upload.max_body_size = server_map[client_data.server_fd].cmbs;
+                std::cout << client_data.cgi_fd << '\n';
+                write_cgi_body(client_data);
+                if (client_data.bytes_received < client_data.content_length)
+                    return ;
+                else
+                {
+                    close(client_data.cgi_fd);
+                    client_data.cgi_fd = -1;
+                }
             }
-            if (client_data.is_upload)
+            else if (client_data.is_upload)
             {
                 if (client_data.upload.getbytes)
                     client_data.upload.bytes_received += bytes;

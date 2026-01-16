@@ -63,7 +63,7 @@ void Server::write_events(int fd)
 			file.file->read(file.buff, 512);
 			bytes = file.file->gcount();
 			send_ret = send(fd, file.buff, bytes, 0);
-			if (bytes < 512)
+			if (send_ret == -1 || bytes == 0)
 			{
 				file.file->close();
 				delete file.file;
@@ -92,7 +92,7 @@ void Server::write_events(int fd)
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(bytes);
 					client_map[fd].write_buffer += "\r\n\r\n";
-					client_map[fd].write_buffer.append(file.buff);
+					client_map[fd].write_buffer.append(file.buff, bytes);
 					send_ret = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 					file.file->close();
 					delete file.file;
@@ -103,8 +103,15 @@ void Server::write_events(int fd)
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(file.size);
 					client_map[fd].write_buffer += "\r\n\r\n";
-					client_map[fd].write_buffer.append(file.buff);
+					client_map[fd].write_buffer.append(file.buff, bytes);
 					send_ret = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+					if (send_ret == -1)
+					{
+						file.file->close();
+						delete file.file;
+						safe_close(fd, client_map);
+						return ;
+					}
 					pending_responses.insert(std::make_pair(fd, file));
 					return ;
 				}

@@ -30,7 +30,11 @@ class File
 			this->size = obj.size;
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
-			this->offset = obj.offset;
+			this->bytes_sent = obj.bytes_sent;
+			for (int i = 0; i < 513; i++)
+			{
+				this->buff[i] = obj.buff[i];
+			}
         }
         File &operator=(const File &obj)
         {
@@ -41,15 +45,20 @@ class File
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
+			for (int i = 0; i < 513; i++)
+			{
+				this->buff[i] = obj.buff[i];
+			}
 			return *this;
 		}
+		char	buff[513];
+		str		filename;
 		std::ifstream *file;
 		size_t	size;
-		size_t	bytes_sent;
+		size_t	bytes_sent = 0;
 		bool	is_dir = false;
 		bool	is_read = false;
 		bool	is = false;
-		str		filename;
 		void	file_stat();
 };
 

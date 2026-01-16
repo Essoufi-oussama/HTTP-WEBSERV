@@ -188,7 +188,7 @@ void handle_upload(ClientData& data)
 
 }
 
-void initialise_post_request(ClientData& data)
+void initialise_upload_request(ClientData& data)
 {
     if(data.headers.find("content-type") == data.headers.end())
     {

@@ -45,6 +45,8 @@ void Parser::syntax_check()
         tmp_str = lines[i];
         if (!tmp_str.empty())
         {
+            if (tmp_str.find(";;") != npos)
+                throw std::runtime_error("Webserv: unexpected end of line, expecting \";\" in " + filename);
             if (tmp_str.find("{;") != npos || tmp_str.find("};") != npos || tmp_str.find(";{") != npos)
                 for (size_t j = 0; j < tmp_str.size(); j++)
                 {
@@ -335,14 +337,14 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             throw std::runtime_error("Webserv : unknown directive \"" + tokens[i] + "\" in " + filename);
         i++;
     }
+    if (loc.is_return && (loc.is_autoindex || loc.is_cgi || loc.is_index || loc.is_methods || loc.is_root || loc.is_upload || loc.is_upload_location))
+        throw std::runtime_error("Webserv: invalid return in \"location\" directive");
     if (loc.index.size() == 0)
         loc.index.push_back("/");
     if (loc.accpeted_methods.size() == 0)
         loc.accpeted_methods.push_back("GET");
-    if (loc.root.empty() && !loc.is_return)
+    if (loc.root.empty())
         throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
-    if (loc.is_return && (loc.is_autoindex || loc.is_cgi || loc.is_index || loc.is_methods || loc.is_root || loc.is_upload || loc.is_upload_location))
-        throw std::runtime_error("Webserv: invalid return in \"location\" directive");
     srv.locations[loc.path] = loc;
 }
 
@@ -358,8 +360,8 @@ void    Parser::check_size(Server_data& srv, std::string size)
         tmp.erase(tmp.end() - 1);
         if (!check_digit(tmp))
             throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
-        long t_cmbs = std::atol(tmp.c_str());
-        if (t_cmbs <= 0 || t_cmbs >= 1073741824000)
+        long t_cmbs = std::strtol(tmp.c_str(), NULL, 10);
+        if (t_cmbs <= 0 || errno == ERANGE)
             throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
         if (last_char == 'k' || last_char == 'K')
             srv.cmbs = t_cmbs * 1024;
@@ -404,10 +406,7 @@ void  Parser::listen(Server_data &srv, size_t &i)
         }
     }
     else
-    {
         srv.get_port(state, filename);
-        std::cout << srv.host << " " << srv.port + "\n";
-    }
     srv.is_listen = true;
 }
 
@@ -431,8 +430,9 @@ void    Parser::cmbs(Server_data &srv, size_t &i)
         check_size(srv, state);
     else
     {
-        long t_cmbs = std::atol(state.c_str());
-        if (t_cmbs <= 0)
+        errno = 0;
+        long t_cmbs = std::strtol(state.c_str(), NULL, 10);
+        if (t_cmbs <= 0 || errno == ERANGE)
             throw std::runtime_error("Webserv: invalid value in \"client_max_body_size\" directive");
         srv.cmbs = t_cmbs;
     }
@@ -531,6 +531,12 @@ void Parser::server_parse(size_t& i)
             i++;
     }
     host_port.insert(srv.host + ":" + srv.port);
+    if (srv.cgi_exe_path.find(".py") == srv.cgi_exe_path.end())
+        srv.cgi_exe_path[".py"] = "/bin/python3";
+    if (srv.cgi_exe_path.find(".sh") == srv.cgi_exe_path.end())
+        srv.cgi_exe_path[".sh"] = "/bin/bash";
+    if (srv.cgi_exe_path.find(".php") == srv.cgi_exe_path.end())
+        srv.cgi_exe_path[".php"] = "/bin/php";
     servers.push_back(srv);
     if (srv.host_port.size())
     {

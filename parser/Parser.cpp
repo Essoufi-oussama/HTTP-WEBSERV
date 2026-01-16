@@ -69,6 +69,220 @@ void Parser::syntax_check()
         throw std::runtime_error("Webserv: unexpected end of file, expecting \"}\" in " + filename);
 }
 
+void Parser::autoindex(Location& loc, size_t& i)
+{
+     if (loc.is_autoindex)
+        throw std::runtime_error("Webserv: dublicated \"autoindex\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid autoindex directive (expected: on or off)");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state != "on" && state != "off")
+        throw std::runtime_error("Webserv:  invalid autoindex directive '" + state + "' (expected: on or off)");
+    loc.autoindex = (state == "on");
+    loc.is_autoindex = true;
+}
+
+void Parser::allowed_m(Location& loc, size_t &i)
+{
+     if (loc.is_methods)
+        throw std::runtime_error("Webserv: dublicated \"allowed_methods\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if ((args < 1 || args > 3) && (args == 4 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv: invalid allowed_methods directive (expected: GET, POST, DELETE)");
+    i++;
+    if (tokens[i] == ";")
+        throw std::runtime_error("Webserv: empty allowed_methods directive (expected: GET, POST, DELETE)");
+    while (args)
+    {
+        if (tokens[i][0] == ';' && tokens[i].size() != 1)
+            break;
+        std::string state = tokens[i];
+        size_t simicolon = state.find(";");
+        if (simicolon != npos)
+            state.erase(state.begin() + simicolon);
+        if (state == "GET" || state == "POST" || state == "DELETE")
+            loc.add_method(state);
+        else if (state.empty())
+            ;
+        else
+            throw std::runtime_error("Webserv:  invalid allowed_methods directive (expected: GET POST DELETE)");
+        i++;
+        args--;
+    }
+    loc.is_methods = true;
+    i--;
+}
+
+void Parser::index(Location& loc, size_t& i)
+{
+     if (loc.is_index)
+        throw std::runtime_error("Webserv: dublicated \"index\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args || (args == 1 && tokens[i + args] == ";"))
+        throw std::runtime_error("Webserv: invalid index directive (empty index)");
+    while (args)
+    {
+        args--;
+        i++;
+        std::string state = tokens[i];
+        size_t simicolon = state.find(";");
+        if (simicolon != npos)
+            state.erase(state.begin() + simicolon);
+        loc.index.push_back(state);
+    }
+    loc.is_index = true;
+}
+
+void Parser::root(Location& loc, size_t &i)
+{
+    if (loc.is_root)
+        throw std::runtime_error("Webserv: dublicated \"root\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args)
+        throw std::runtime_error("Webserv: invalid root directive (empty root)");
+    else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv: invalid root directive");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state[0] != '/' || state.find("//") != npos)
+        throw std::runtime_error("Webserv: invalid root directive");
+    loc.root = state;
+    loc.is_root = true;
+}
+
+void Parser::return_d(Location& loc, size_t &i)
+{
+    if (loc.is_return)
+        throw std::runtime_error("Webserv: dublicated \"return\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args < 2 || args > 4)
+        throw std::runtime_error("Webserv:  invalid \"return\" directive");
+    if (args == 4 && tokens[args + i][0] != ';')
+        throw std::runtime_error("Webserv:  invalid \"return\" directive");
+    i++;
+    if (!check_digit(tokens[i]))
+        throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
+    else
+    {
+        long redr_code = std::atol(tokens[i].c_str());
+        i++;
+        std::string state = tokens[i];
+        size_t simicolon = state.find(";");
+        if (simicolon != npos)
+            state.erase(state.begin() + simicolon);
+        if (redr_code != 301 && redr_code != 302)
+            throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
+        if (state.find("//") != npos)
+            throw std::runtime_error("Webserv: invalid path in return directive");
+        loc.reder = std::make_pair(redr_code, state);
+        loc.is_return = true;
+    }
+}
+
+void Parser::cgi(Location& loc, size_t &i)
+{
+     if (loc.is_cgi)
+        throw std::runtime_error("Webserv: dublicated \"cgi\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid cgi directive (expected: on or off)");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state != "on" && state != "off")
+        throw std::runtime_error("Webserv:  invalid cgi directive '" + state + "' (expected: on or off)");
+    loc.cgi = (state == "on");
+    loc.is_cgi = true;
+}
+
+void Parser::upload(Location& loc, size_t &i)
+{
+    if (loc.is_upload)
+        throw std::runtime_error("Webserv: dublicated \"upload\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid upload directive (expected: on or off)");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state != "on" && state != "off")
+        throw std::runtime_error("Webserv:  invalid upload directive '" + state + "' (expected: on or off)");
+    loc.upload = (state == "on");
+    loc.is_upload = true;
+}
+
+void Parser::upload_location(Location& loc, size_t &i)
+{
+    if (loc.is_upload_location)
+        throw std::runtime_error("Webserv: dublicated \"upload_location\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args)
+        throw std::runtime_error("Webserv: invalid upload_location directive (empty upload-location)");
+    else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid upload_location directive");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state[0] != '/' || state.find("//") != npos)
+        throw std::runtime_error("Webserv:  invalid upload_location directive");
+    loc.upload_location = state;
+    loc.is_upload_location = true;
+}
+
+void Parser::allowed_exe(Location& loc, size_t &i)
+{
+    if (loc.is_allowed_exe)
+        throw std::runtime_error("Webserv: dublicated \"allowed_exe\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args || (args == 1 && tokens[i + args] == ";"))
+        throw std::runtime_error("Webserv: invalid allowed_exe directive (empty allowed_exe)");
+    while (args)
+    {
+        args--;
+        i++;
+        std::string state = tokens[i];
+        size_t simicolon = state.find(";");
+        if (simicolon != npos)
+            state.erase(state.begin() + simicolon);
+        if (state[0] != '.')
+            throw std::runtime_error("Webserv: not valid extention in \"allowed_exe\" directive");
+        loc.allowed_exe.push_back(state);
+    }
+    loc.is_allowed_exe = true;
+}
+
 void    Parser::add_location(Server_data& srv, size_t &i)
 {
     Location loc;
@@ -98,210 +312,23 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         if (tokens[i][0] == ';' && tokens[i].size() != 1)
             tokens[i].erase(tokens[i].begin());
         if (tokens[i] == "autoindex")
-        {
-            if (loc.is_autoindex)
-                throw std::runtime_error("Webserv: dublicated \"autoindex\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid autoindex directive (expected: on or off)");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state != "on" && state != "off")
-                throw std::runtime_error("Webserv:  invalid autoindex directive '" + state + "' (expected: on or off)");
-            loc.autoindex = (state == "on");
-            loc.is_autoindex = true;
-        }
+            autoindex(loc, i);
         else if (tokens[i] == "allowed_methods")
-        {
-            if (loc.is_methods)
-                throw std::runtime_error("Webserv: dublicated \"allowed_methods\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if ((args < 1 || args > 3) && (args == 4 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv: invalid allowed_methods directive (expected: GET, POST, DELETE)");
-            i++;
-            if (tokens[i] == ";")
-                throw std::runtime_error("Webserv: empty allowed_methods directive (expected: GET, POST, DELETE)");
-            while (args)
-            {
-                if (tokens[i][0] == ';' && tokens[i].size() != 1)
-                    break;
-                std::string state = tokens[i];
-                size_t simicolon = state.find(";");
-                if (simicolon != npos)
-                    state.erase(state.begin() + simicolon);
-                if (state == "GET" || state == "POST" || state == "DELETE")
-                    loc.add_method(state);
-                else if (state.empty())
-                    ;
-                else
-                    throw std::runtime_error("Webserv:  invalid allowed_methods directive (expected: GET POST DELETE)");
-                i++;
-                args--;
-            }
-            loc.is_methods = true;
-            i--;
-        }
+            allowed_m(loc, i);
         else if (tokens[i] == "index")
-        {
-            if (loc.is_index)
-                throw std::runtime_error("Webserv: dublicated \"index\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args || (args == 1 && tokens[i + args] == ";"))
-                throw std::runtime_error("Webserv: invalid index directive (empty index)");
-            while (args)
-            {
-                args--;
-                i++;
-                std::string state = tokens[i];
-                size_t simicolon = state.find(";");
-                if (simicolon != npos)
-                    state.erase(state.begin() + simicolon);
-                loc.index.push_back(state);
-            }
-            loc.is_index = true;
-        }
+            index(loc, i);
         else if (tokens[i] == "root")
-        {
-            if (loc.is_root)
-                throw std::runtime_error("Webserv: dublicated \"root\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args)
-                throw std::runtime_error("Webserv: invalid root directive (empty root)");
-            else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv: invalid root directive");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state[0] != '/' || state.find("//") != npos)
-                throw std::runtime_error("Webserv: invalid root directive");
-            loc.root = state;
-            loc.is_root = true;
-        }
+            root(loc, i);
         else if (tokens[i] == "return")
-        {
-            if (loc.is_return)
-                throw std::runtime_error("Webserv: dublicated \"return\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (args < 2 || args > 4)
-                throw std::runtime_error("Webserv:  invalid \"return\" directive");
-            if (args == 4 && tokens[args + i][0] != ';')
-                throw std::runtime_error("Webserv:  invalid \"return\" directive");
-            i++;
-            if (!check_digit(tokens[i]))
-                throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
-            else
-            {
-                long redr_code = std::atol(tokens[i].c_str());
-                i++;
-                std::string state = tokens[i];
-                size_t simicolon = state.find(";");
-                if (simicolon != npos)
-                    state.erase(state.begin() + simicolon);
-                if (redr_code != 301 && redr_code != 302)
-                    throw std::runtime_error("Webserv: invalid error code in \"return\" directive");
-                if (state.find("//") != npos)
-                    throw std::runtime_error("Webserv: invalid path in return directive");
-                loc.reder = std::make_pair(redr_code, state);
-                loc.is_return = true;
-            }
-        }
+            return_d(loc, i);
         else if (tokens[i] == "cgi")
-        {
-            if (loc.is_cgi)
-                throw std::runtime_error("Webserv: dublicated \"cgi\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid cgi directive (expected: on or off)");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state != "on" && state != "off")
-                throw std::runtime_error("Webserv:  invalid cgi directive '" + state + "' (expected: on or off)");
-            loc.cgi = (state == "on");
-            loc.is_cgi = true;
-        }
+            cgi(loc, i);
         else if (tokens[i] == "upload")
-        {
-            if (loc.is_upload)
-                throw std::runtime_error("Webserv: dublicated \"upload\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid upload directive (expected: on or off)");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state != "on" && state != "off")
-                throw std::runtime_error("Webserv:  invalid upload directive '" + state + "' (expected: on or off)");
-            loc.upload = (state == "on");
-            loc.is_upload = true;
-        }
+            upload(loc, i);
         else if (tokens[i] == "upload_location")
-        {
-            if (loc.is_upload_location)
-                throw std::runtime_error("Webserv: dublicated \"upload_location\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args)
-                throw std::runtime_error("Webserv: invalid upload_location directive (empty upload-location)");
-            else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid upload_location directive");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state[0] != '/' || state.find("//") != npos)
-                throw std::runtime_error("Webserv:  invalid upload_location directive");
-            loc.upload_location = state;
-            loc.is_upload_location = true;
-        }
+            upload_location(loc, i);
         else if (tokens[i] == "allowed_exe")
-        {
-            if (loc.is_allowed_exe)
-                throw std::runtime_error("Webserv: dublicated \"allowed_exe\" in \"location\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args || (args == 1 && tokens[i + args] == ";"))
-                throw std::runtime_error("Webserv: invalid allowed_exe directive (empty allowed_exe)");
-            while (args)
-            {
-                args--;
-                i++;
-                std::string state = tokens[i];
-                size_t simicolon = state.find(";");
-                if (simicolon != npos)
-                    state.erase(state.begin() + simicolon);
-                if (state[0] != '.')
-                    throw std::runtime_error("Webserv: not valid extention in \"allowed_exe\" directive");
-                loc.allowed_exe.push_back(state);
-            }
-            loc.is_allowed_exe = true;
-        }
+            allowed_exe(loc, i);
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -345,6 +372,124 @@ void    Parser::check_size(Server_data& srv, std::string size)
     }
 }
 
+void  Parser::listen(Server_data &srv, size_t &i)
+{
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args != 1 && (args == 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    size_t colon = state.find(":");
+    if (srv.is_listen)
+        srv.host_port.push_back(state);
+    else if (colon != npos)
+    {
+        if (*state.begin() == ':' || *(state.end() - 1) == ':')
+            throw std::runtime_error("Webserv:  invalid listen directive '" + state + "' (expected format: host:port)");
+        if (state.find(":", colon + 1) != npos)
+            throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
+        std::vector<std::string> int_port;
+        split(int_port, state, ":");
+        if (int_port.size() > 2)
+            throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
+        else
+        {
+            srv.get_host(int_port[0], filename);
+            srv.get_port(int_port[1], filename);
+        }
+    }
+    else
+    {
+        srv.get_port(state, filename);
+        std::cout << srv.host << " " << srv.port + "\n";
+    }
+    srv.is_listen = true;
+}
+
+void    Parser::cmbs(Server_data &srv, size_t &i)
+{
+    if (srv.is_cmbs)
+        throw std::runtime_error("Webserv: dublicated \"client_max_body_size\" in \"server\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args)
+        throw std::runtime_error("Webserv: invalid client_max_body_size directive");
+    else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (!check_digit(state))
+        check_size(srv, state);
+    else
+    {
+        long t_cmbs = std::atol(state.c_str());
+        if (t_cmbs <= 0)
+            throw std::runtime_error("Webserv: invalid value in \"client_max_body_size\" directive");
+        srv.cmbs = t_cmbs;
+    }
+    srv.is_cmbs = true;
+}
+
+void Parser::err_p(Server_data &srv, size_t &i)
+{
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args)
+        throw std::runtime_error("Webserv: invalid \"error_page\" directive");
+    else if (args != 2 && (args != 3 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid \"error_page\" directive");
+    i++;
+    if (!check_digit(tokens[i]))
+        throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
+    else
+    {
+        long err_code = std::atol(tokens[i].c_str());
+        if ((err_code < 400 || err_code > 405) && err_code != 408 && err_code != 413 && err_code != 500)
+            throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
+        i++;
+        std::string state = tokens[i];
+        size_t simicolon = state.find(";");
+        if (simicolon != npos)
+            state.erase(state.begin() + simicolon);
+        srv.err_pages[err_code] = state;
+    }
+}
+
+void Parser::cgi_exe_path(Server_data &srv, size_t &i)
+{
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args < 2 || args > 4)
+        throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
+    if (args == 4 && tokens[args + i][0] != ';')
+        throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
+    i++;
+    std::string exe = tokens[i];
+    if (exe[0] != '.')
+        throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
+    if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
+        throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state.find('"') == npos && state.find("//") != npos)
+        throw std::runtime_error("Webserv: invalid path in \"cgi_exe_path\" directive");
+    srv.cgi_exe_path[exe] = state;
+}
+
 void Parser::server_parse(size_t& i)
 {
     Server_data srv;
@@ -365,43 +510,7 @@ void Parser::server_parse(size_t& i)
         if (tokens[i][0] == ';' && tokens[i].size() != 1)
             tokens[i].erase(tokens[i].begin());
         if (tokens[i] == "listen")
-        {
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (args != 1 && (args == 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            size_t colon = state.find(":");
-            if (srv.is_listen)
-                srv.host_port.push_back(state);
-            else if (colon != npos)
-            {
-                if (*state.begin() == ':' || *(state.end() - 1) == ':')
-                    throw std::runtime_error("Webserv:  invalid listen directive '" + state + "' (expected format: host:port)");
-                if (state.find(":", colon + 1) != npos)
-                    throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
-                std::vector<std::string> int_port;
-                split(int_port, state, ":");
-                if (int_port.size() > 2)
-                    throw std::runtime_error("Webserv:  invalid listen directive (expected format: host:port)");
-                else
-                {
-                    srv.get_host(int_port[0], filename);
-                    srv.get_port(int_port[1], filename);
-                }
-            }
-            else
-            {
-                srv.get_port(state, filename);
-                std::cout << srv.host << " " << srv.port + "\n";
-            }
-            srv.is_listen = true;
-        }
+            listen(srv, i);
         else if (tokens[i] == "location")
         {
             if (tokens[i] != "location" && tokens[i] != "location{")
@@ -409,82 +518,13 @@ void Parser::server_parse(size_t& i)
             add_location(srv, i);
         }
         else if (tokens[i] == "client_max_body_size")
-        {
-            if (srv.is_cmbs)
-                throw std::runtime_error("Webserv: dublicated \"client_max_body_size\" in \"server\" directive");
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args)
-                throw std::runtime_error("Webserv: invalid client_max_body_size directive");
-            else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (!check_digit(state))
-                check_size(srv, state);
-            else
-            {
-                long t_cmbs = std::atol(state.c_str());
-                if (t_cmbs <= 0)
-                    throw std::runtime_error("Webserv: invalid value in \"client_max_body_size\" directive");
-                srv.cmbs = t_cmbs;
-            }
-            srv.is_cmbs = true;
-        }
+            cmbs(srv, i);
         else if (tokens[i] == "error_page")
-        {
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (!args)
-                throw std::runtime_error("Webserv: invalid \"error_page\" directive");
-            else if (args != 2 && (args != 3 && tokens[args + i][0] != ';'))
-                throw std::runtime_error("Webserv:  invalid \"error_page\" directive");
-            i++;
-            if (!check_digit(tokens[i]))
-                throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
-            else
-            {
-                long err_code = std::atol(tokens[i].c_str());
-                if ((err_code < 400 || err_code > 405) && err_code != 408 && err_code != 413 && err_code != 500)
-                    throw std::runtime_error("Webserv: invalid error code in \"error_page\" directive");
-                i++;
-                std::string state = tokens[i];
-                size_t simicolon = state.find(";");
-                if (simicolon != npos)
-                    state.erase(state.begin() + simicolon);
-                srv.err_pages[err_code] = state;
-            }
-        }
+            err_p(srv, i);
         else if (tokens[i] == "cgi_exe_path")
-        {
-            size_t args = 0;
-            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-                args++;
-            if (args < 2 || args > 4)
-                throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
-            if (args == 4 && tokens[args + i][0] != ';')
-                throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
-            i++;
-            std::string exe = tokens[i];
-            if (exe[0] != '.')
-                throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
-            if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
-                throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");
-            i++;
-            std::string state = tokens[i];
-            size_t simicolon = state.find(";");
-            if (simicolon != npos)
-                state.erase(state.begin() + simicolon);
-            if (state.find('"') == npos && state.find("//") != npos)
-                throw std::runtime_error("Webserv: invalid path in \"cgi_exe_path\" directive");
-            srv.cgi_exe_path[exe] = state;
-        }
-        else if (tokens[i] == ";");
+            cgi_exe_path(srv, i);
+        else if (tokens[i] == ";")
+            ;
         else
             throw std::runtime_error("Webserv : unknown directive \"" + tokens[i] + "\" in " + filename);
         if (!(tokens[i][0] == ';' && tokens[i].size() != 1))

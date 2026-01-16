@@ -76,6 +76,20 @@ class Parser
         std::vector<std::string> tokens;
         void add_location(Server_data &srv,size_t& i);
         void check_size(Server_data& srv, std::string);
+        void listen(Server_data &srv, size_t &i);
+        void cmbs(Server_data &srv, size_t &i);
+        void err_p(Server_data &srv, size_t &i);
+        void cgi_exe_path(Server_data &srv, size_t &i);
+        void autoindex(Location& loc, size_t &i);
+        void allowed_m(Location& loc, size_t &i);
+        void index(Location& loc, size_t &i);
+        void root(Location& loc, size_t &i);
+        void return_d(Location& loc, size_t &i);
+        void cgi(Location& loc, size_t &i);
+        void upload(Location& loc, size_t &i);
+        void upload_location(Location& loc, size_t &i);
+        void allowed_exe(Location& loc, size_t &i);
+
     public:
         std::vector<Server_data> servers;
         Parser(int ac, char **argv);

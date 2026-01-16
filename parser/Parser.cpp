@@ -343,7 +343,7 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         loc.index.push_back("/");
     if (loc.accpeted_methods.size() == 0)
         loc.accpeted_methods.push_back("GET");
-    if (loc.root.empty())
+    if (loc.root.empty() && !loc.is_return)
         throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
     srv.locations[loc.path] = loc;
 }

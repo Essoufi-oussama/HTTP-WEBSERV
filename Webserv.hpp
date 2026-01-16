@@ -31,6 +31,7 @@ class File
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
+			this->bytes_to_send = obj.bytes_to_send;
 			for (int i = 0; i < 513; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -45,6 +46,7 @@ class File
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
+			this->bytes_to_send = obj.bytes_to_send;
 			for (int i = 0; i < 513; i++)
 			{
 				this->buff[i] = obj.buff[i];

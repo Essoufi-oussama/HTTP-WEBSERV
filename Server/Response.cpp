@@ -53,23 +53,28 @@ void Server::write_events(int fd)
 	if (pending_responses.find(fd) != pending_responses.end())
 	{
 		file = pending_responses[fd];
-		while (file.bytes_sent != file.bytes_to_send)
+		if (file.bytes_sent < file.bytes_to_send)
 		{
-			file.bytes_sent += send(fd, file.buff + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
+			while (file.bytes_sent < file.bytes_to_send)
+			{
+				file.bytes_sent += send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
+			}
+			return ;
 		}
 	}
 	if (client_map[fd].method == "GET")
 	{
 		if (pending_responses.find(fd) != pending_responses.end())
 		{
-			bzero(file.buff, 513);
 			file.file->read(file.buff, 512);
 			bytes = file.file->gcount();
-			file.bytes_to_send = bytes;
-			file.bytes_sent = send(fd, file.buff, bytes, 0);
+			client_map[fd].write_buffer = "";
+			client_map[fd].write_buffer.append(file.buff, bytes);
+			file.bytes_to_send = client_map[fd].write_buffer.length();
+			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 			if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
 				return ;
-			if (file.bytes_sent == -1 || bytes == 0)
+			if (bytes == 0 || file.bytes_sent == -1)
 			{
 				file.file->close();
 				delete file.file;
@@ -90,7 +95,6 @@ void Server::write_events(int fd)
 				// WIP
 				file.file = new std::ifstream;
 				file.file->open(file.filename);
-				bzero(file.buff, 513);
 				file.file->read(file.buff, 512);
 				bytes = file.file->gcount();
 				if ((bytes < 512 && bytes > 0 ) || bytes == (size_t)file.size)
@@ -101,10 +105,19 @@ void Server::write_events(int fd)
 					client_map[fd].write_buffer.append(file.buff, bytes);
 					file.bytes_to_send = client_map[fd].write_buffer.length();
 					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+					if (file.bytes_sent == -1)
+					{
+						file.file->close();
+						delete file.file;
+						safe_close(fd, client_map);
+						return ;
+					}
 					file.file->close();
 					delete file.file;
 					if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
-						return ;
+					{
+						pending_responses.insert(std::make_pair(fd, file));
+					}
 				}
 				else if (bytes == 512 && file.size > bytes)
 				{
@@ -115,8 +128,6 @@ void Server::write_events(int fd)
 					client_map[fd].write_buffer.append(file.buff, bytes);
 					file.bytes_to_send = client_map[fd].write_buffer.length();
 					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-					if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
-						return ;
 					if (file.bytes_sent == -1)
 					{
 						file.file->close();
@@ -133,8 +144,15 @@ void Server::write_events(int fd)
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 16\r\n\r\nWork in progress";
 					file.bytes_to_send = client_map[fd].write_buffer.length();
 					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-					if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
+					if (file.bytes_sent == -1)
+					{
+						file.file->close();
+						delete file.file;
+						safe_close(fd, client_map);
 						return ;
+					}
+					if (file.bytes_sent < file.bytes_to_send)
+						pending_responses.insert(std::make_pair(fd, file));
 				}
 			}
 			else if (file.is_dir && file.is_read)
@@ -143,8 +161,15 @@ void Server::write_events(int fd)
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 21\r\n\r\nWork in progress(dir)";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
-				if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
+				if (file.bytes_sent == -1)
+				{
+					file.file->close();
+					delete file.file;
+					safe_close(fd, client_map);
 					return ;
+				}
+				if (file.bytes_sent < file.bytes_to_send)
+					pending_responses.insert(std::make_pair(fd, file));
 			}
 		}
 		else if (l && l->is_return)
@@ -157,8 +182,15 @@ void Server::write_events(int fd)
 			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
+			if (file.bytes_sent == -1)
+			{
+				file.file->close();
+				delete file.file;
+				safe_close(fd, client_map);
 				return ;
+			}
+			if (file.bytes_sent < file.bytes_to_send)
+				pending_responses.insert(std::make_pair(fd, file));
 		}
 		if (file.is && !file.is_read)
 		{
@@ -166,8 +198,15 @@ void Server::write_events(int fd)
 			client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nForbidden";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
+			if (file.bytes_sent == -1)
+			{
+				file.file->close();
+				delete file.file;
+				safe_close(fd, client_map);
 				return ;
+			}
+			if (file.bytes_sent < file.bytes_to_send)
+				pending_responses.insert(std::make_pair(fd, file));
 		}
 		else if (!file.is)
 		{
@@ -175,8 +214,15 @@ void Server::write_events(int fd)
 			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nNot Found";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent < file.bytes_to_send && file.bytes_sent != -1)
+			if (file.bytes_sent == -1)
+			{
+				file.file->close();
+				delete file.file;
+				safe_close(fd, client_map);
 				return ;
+			}
+			if (file.bytes_sent < file.bytes_to_send)
+				pending_responses.insert(std::make_pair(fd, file));
 		}
 	}
 	safe_close(fd, client_map);

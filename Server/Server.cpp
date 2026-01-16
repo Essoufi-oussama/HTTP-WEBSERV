@@ -36,9 +36,13 @@ Server::Server(std::vector<Server_data>& server_configs)
 
     for (size_t i = 0; i < server_configs.size(); i++)
     {
+        res = NULL;
         Server_data &data = server_configs[i];
         if (getaddrinfo(data.host.c_str(), data.port.c_str(), &hints, &res) == -1)
-            throw std::runtime_error("couldn't resolve " + data.host + " in port " + data.port +'\n');
+        {
+            perror("getaddinfo");
+            throw std::runtime_error("critical failure\n");
+        }
         int server_socket;
         for(p = res; p != NULL; p = p->ai_next)
         {
@@ -49,7 +53,7 @@ Server::Server(std::vector<Server_data>& server_configs)
             {
                 close(sockfd);
                 perror("setosockopt");
-                throw std::runtime_error("setsockopt failed");
+                throw std::runtime_error("setsockopt failed\n");
             }
             if (bind(sockfd, p->ai_addr, p->ai_addrlen) == -1)
             {

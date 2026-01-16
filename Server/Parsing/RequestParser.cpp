@@ -1,14 +1,36 @@
 #include "Parser.hpp"
-
-bool valid_method(const std::string& method, size_t method_end)
+#include "../../Webserv.hpp"
+bool    valid_cgi_extension(std::string& path)
 {
-    const char* valid[6] = {"GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"};
-    for(int i = 0; i < 6 ; i++)
+    std::vector<std::string> allowed_extensions = {".php", ".py"};
+
+    size_t dot_location = path.find_last_of('.');
+    if (dot_location == npos)
+        return false;
+    std::string extension = path.substr(dot_location);
+    if(std::find(allowed_extensions.begin(), allowed_extensions.end(), extension) == allowed_extensions.end())
+        return false;
+    return true;
+}
+
+void Server::valid_method(ClientData& data)
+{
+    std::string& method = data.method;
+    std::vector<std::string> valid = {"GET", "POST", "DELETE"};
+    if(std::find(valid.begin(), valid.end(), method) == valid.end())
     {
-        if (method.compare(0, method_end, valid[i]) == 0)
-            return true;
+        throw 400;
     }
-    return false;
+    
+    Location* location = check_location(data.server_fd, data.path);
+    if (location == NULL)
+    {
+        throw 400;
+    }
+    if(std::find(location->accpeted_methods.begin(), location->accpeted_methods.end(), method) == location->accpeted_methods.end())
+        throw 400;
+    data.is_cgi = location->is_cgi && valid_cgi_extension(data.path);
+
 }
 
 void check_version(const std::string& version)
@@ -28,25 +50,23 @@ void check_version(const std::string& version)
             return;
         }
     }
-
     throw 505; 
 }
 
-void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data)
+void Server::valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data)
 {
     std::string::size_type method_end = buffer.find(' ');
-    if (method_end == std::string::npos)
+    if (method_end == npos)
             throw 400;
-    if (!valid_method(buffer, method_end))
-        throw 400;
     std::string::size_type path_pos = buffer.find(' ', method_end + 1);
-    if (path_pos == std::string::npos)
+    if (path_pos == npos)
         throw 400;
     int version_end = buffer.find("\r\n", path_pos + 1) ;
-    check_version(buffer.c_str() + path_pos + 1);
     headers_start = version_end + 2;
     data.method = buffer.substr(0, method_end); 
     data.path = buffer.substr(method_end + 1, path_pos - method_end - 1);
+    valid_method(data);
+    check_version(buffer.c_str() + path_pos + 1);
 }
 
 size_t extract_content_length(const std::string& content_length)
@@ -91,7 +111,7 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
         throw 400;
 
     size_t semicolon_pos = header.find(':');
-    if (semicolon_pos == 0 || semicolon_pos == std::string::npos || semicolon_pos > line_end)
+    if (semicolon_pos == 0 || semicolon_pos == npos || semicolon_pos > line_end)
         throw 400;
     // check-validity
     for (size_t i = 0; i < semicolon_pos; i++)
@@ -128,7 +148,7 @@ int  validate_headers(size_t headers_start, ClientData& data)
     {
         size_t previous = line_end;
         line_end = headers.find("\r\n", previous);
-        if (line_end == std::string::npos)
+        if (line_end == npos)
             break;
         check_header(headers.c_str() + previous, headers_length, data.headers);
         line_end += 2;
@@ -146,7 +166,7 @@ int  validate_headers(size_t headers_start, ClientData& data)
     return (0);
 }
 
-bool feed(ClientData& data)
+bool Server::feed(ClientData& data)
 {
     if (data.headers_done) // just added check later
         return true ;
@@ -155,7 +175,7 @@ bool feed(ClientData& data)
     {
         size_t start_index = (data.parsed_offset > 3) ? data.parsed_offset - 3 : 0;//maybe crlf is split between
         size_t tmp = buffer.find("\r\n\r\n", start_index);
-        if (tmp == std::string::npos)
+        if (tmp == npos)
         {
             if (buffer.size() > MAX_HEADERS_LENGTH)
                 throw 431 ;
@@ -173,7 +193,7 @@ bool feed(ClientData& data)
         line_start = 2;
     size_t headers_start;
     valid_request_line(buffer.c_str() + line_start, headers_start, data);
-    data.content_length = validate_headers(headers_start, data );
+    data.content_length = validate_headers(headers_start, data);
     data.headers_done = true;
     if (data.content_length > 0)
         data.read_buffer = data.read_buffer.substr(data.parsed_offset + 4 , data.read_buffer.length() - data.parsed_offset + 4);

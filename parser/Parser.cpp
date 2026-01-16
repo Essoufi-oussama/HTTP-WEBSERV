@@ -266,7 +266,7 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
                 args++;
             if (!args)
-                throw std::runtime_error("Webserv: invalid upload_location directive (empty index)");
+                throw std::runtime_error("Webserv: invalid upload_location directive (empty upload-location)");
             else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
                 throw std::runtime_error("Webserv:  invalid upload_location directive");
             i++;
@@ -279,6 +279,29 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             loc.upload_location = state;
             loc.is_upload_location = true;
         }
+        else if (tokens[i] == "allowed_exe")
+        {
+            if (loc.is_allowed_exe)
+                throw std::runtime_error("Webserv: dublicated \"allowed_exe\" in \"location\" directive");
+            size_t args = 0;
+            while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+                args++;
+            if (!args || (args == 1 && tokens[i + args] == ";"))
+                throw std::runtime_error("Webserv: invalid allowed_exe directive (empty allowed_exe)");
+            while (args)
+            {
+                args--;
+                i++;
+                std::string state = tokens[i];
+                size_t simicolon = state.find(";");
+                if (simicolon != npos)
+                    state.erase(state.begin() + simicolon);
+                if (state[0] != '.')
+                    throw std::runtime_error("Webserv: not valid extention in \"allowed_exe\" directive");
+                loc.allowed_exe.push_back(state);
+            }
+            loc.is_allowed_exe = true;
+        }
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -288,7 +311,7 @@ void    Parser::add_location(Server_data& srv, size_t &i)
     if (loc.index.size() == 0)
         loc.index.push_back("/");
     if (loc.accpeted_methods.size() == 0)
-        loc.accpeted_methods.push_back(GET);
+        loc.accpeted_methods.push_back("GET");
     if (loc.root.empty() && !loc.is_return)
         throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
     if (loc.is_return && (loc.is_autoindex || loc.is_cgi || loc.is_index || loc.is_methods || loc.is_root || loc.is_upload || loc.is_upload_location))
@@ -309,7 +332,7 @@ void    Parser::check_size(Server_data& srv, std::string size)
         if (!check_digit(tmp))
             throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
         long t_cmbs = std::atol(tmp.c_str());
-        if (t_cmbs <= 0)
+        if (t_cmbs <= 0 || t_cmbs >= 1073741824000)
             throw std::runtime_error("Webserv:  invalid value in \"client_max_body_size\" directive");
         if (last_char == 'k' || last_char == 'K')
             srv.cmbs = t_cmbs * 1024;
@@ -373,7 +396,10 @@ void Parser::server_parse(size_t& i)
                 }
             }
             else
+            {
                 srv.get_port(state, filename);
+                std::cout << srv.host << " " << srv.port + "\n";
+            }
             srv.is_listen = true;
         }
         else if (tokens[i] == "location")
@@ -445,7 +471,7 @@ void Parser::server_parse(size_t& i)
                 throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
             i++;
             std::string exe = tokens[i];
-            if (exe != ".php" && exe != ".py" && exe != ".sh")
+            if (exe[0] != '.')
                 throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
             if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
                 throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");
@@ -468,10 +494,9 @@ void Parser::server_parse(size_t& i)
     servers.push_back(srv);
     if (srv.host_port.size())
     {
-        for (size_t i = 0; i < srv.host_port.size();i++)
+        for (size_t i = 0; i < srv.host_port.size(); i++)
         {
-            Server_data tmp;
-            tmp = srv;
+            Server_data tmp(srv);
             size_t colon = srv.host_port[i].find(":");
             if (colon != npos)
             {
@@ -518,22 +543,6 @@ void  Parser::parsing()
     }
     if (host_port.size() != servers.size())
         throw std::runtime_error("Webserv: two or more servers have the same host:port");
-}
-
-// Helper function to convert enum to string
-std::string method_to_string(methods method)
-{
-    switch (method)
-    {
-        case GET:   
-            return "GET";
-        case POST:  
-            return "POST";
-        case DELETE:  
-            return "DELETE";
-        default:  
-            return "UNKNOWN";
-    }
 }
 
 // Helper to format bytes nicely
@@ -607,8 +616,20 @@ void print_location_info(const Location& location)
     } else {
         for (size_t i = 0; i < location.accpeted_methods.size(); i++)
         {
-            std:: cout << method_to_string(location.accpeted_methods[i]);
+            std:: cout << location.accpeted_methods[i];
             if (i < location.accpeted_methods. size() - 1)
+                std::cout << ", ";
+        }
+    }
+    std:: cout << std::endl;
+    std:: cout << "    Allowed type in cgi:  ";
+    if (location.allowed_exe.empty()) {
+        std::cout << "(none)";
+    } else {
+        for (size_t i = 0; i < location.allowed_exe.size(); i++)
+        {
+            std:: cout << location.allowed_exe[i];
+            if (i < location.allowed_exe. size() - 1)
                 std::cout << ", ";
         }
     }

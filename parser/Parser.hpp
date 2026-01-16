@@ -15,13 +15,6 @@
 
 #define npos std::string::npos
 
-enum methods
-{
-    GET,
-    POST,
-    DELETE
-};
-
 class Location
 {
     public:
@@ -33,7 +26,8 @@ class Location
         bool cgi;
         bool upload;
         std::string upload_location;
-        std::vector<methods> accpeted_methods;
+        std::vector<std::string> accpeted_methods;
+        std::vector<std::string> allowed_exe;
         bool is_index;
         bool is_autoindex;
         bool is_methods;
@@ -42,6 +36,7 @@ class Location
         bool is_cgi;
         bool is_upload;
         bool is_upload_location;
+        bool is_allowed_exe;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);
@@ -60,6 +55,7 @@ class Server_data
         bool is_cmbs;
         bool is_listen;
         Server_data();
+        Server_data(const Server_data &obj);
         Server_data &operator=(const Server_data &obj);
         void get_port(std::string port, std::string filename);
         void get_host(std::string host, std::string filename);

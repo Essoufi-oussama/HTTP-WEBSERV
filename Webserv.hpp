@@ -21,8 +21,19 @@ class Webserv
 class File
 {
 	public:
-		File &operator=(const File &obj)
-		{
+        File(){};
+        File(const File &obj)
+        {
+            this->file = obj.file;
+			this->filename = obj.filename;
+			this->is = obj.is;
+			this->size = obj.size;
+			this->is_dir = obj.is_read;
+			this->is_dir = obj.is_dir;
+			this->offset = obj.offset;
+        }
+        File &operator=(const File &obj)
+        {
 			this->file = obj.file;
 			this->filename = obj.filename;
 			this->is = obj.is;
@@ -65,6 +76,11 @@ class Server
         Location *check_location(int serverfd , std::string& client_path);
 		void disconnect_events(int fd);
         int cgi(int fd);
+
+        bool feed(ClientData& data);
+        void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data);
+        void valid_method(ClientData& data);
+
 };
 
 #endif

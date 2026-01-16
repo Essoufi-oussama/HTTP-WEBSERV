@@ -92,4 +92,3 @@ void Server::read_events(int fd)
     else if (client_map.find(fd) != client_map.end())
         client_read(fd, client_map[fd]);
 }
-

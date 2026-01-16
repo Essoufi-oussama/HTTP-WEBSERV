@@ -55,7 +55,8 @@ class File
 		str		filename;
 		std::ifstream *file;
 		size_t	size;
-		size_t	bytes_sent = 0;
+		ssize_t	bytes_sent = 0;
+		ssize_t	bytes_to_send = 0;
 		bool	is_dir = false;
 		bool	is_read = false;
 		bool	is = false;

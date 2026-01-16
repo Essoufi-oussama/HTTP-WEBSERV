@@ -50,7 +50,6 @@ void Server::write_events(int fd)
 	Location		*l;
 	char			buff[513];
 	size_t			bytes;
-	// ssize_t			offset;
 
 	if (pending_responses.find(fd) != pending_responses.end())
 	{
@@ -63,7 +62,6 @@ void Server::write_events(int fd)
 			bzero(buff, 513);
 			file.file->read(buff, 512);
 			bytes = file.file->gcount();
-			file.offset += bytes;
 			send(fd, buff, bytes, 0);
 			if (bytes < 512)
 			{
@@ -89,9 +87,6 @@ void Server::write_events(int fd)
 				bzero(buff, 513);
 				file.file->read(buff, 512);
 				bytes = file.file->gcount();
-				file.offset += bytes;
-				// offset = file.tellg();
-				// std::cout << bytes << "--" << offset << std::endl;
 				if ((bytes < 512 && bytes > 0 ) || bytes == (size_t)file.size)
 				{
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";

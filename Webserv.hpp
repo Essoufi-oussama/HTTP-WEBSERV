@@ -29,12 +29,12 @@ class File
 			this->size = obj.size;
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
-			this->offset = obj.offset;
+			this->bytes_sent = obj.bytes_sent;
 			return *this;
 		}
 		std::ifstream *file;
 		size_t	size;
-		size_t	offset = 0;
+		size_t	bytes_sent;
 		bool	is_dir = false;
 		bool	is_read = false;
 		bool	is = false;

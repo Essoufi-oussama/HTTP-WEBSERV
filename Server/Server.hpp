@@ -47,9 +47,10 @@ struct UploadHandler
     bool getbytes;
 };
 
+
 struct ClientData
 {
-    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
+    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), bytes_received(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
     int server_fd;
     std::string read_buffer;
     std::string write_buffer;
@@ -58,8 +59,10 @@ struct ClientData
     StringMap headers;
     UploadHandler upload;
     size_t bytes_sent;
+    size_t bytes_received;
     size_t parsed_offset;
     size_t content_length;
+    int cgi_fd;
     bool end_headers_found;
     bool headers_done;
     bool keep_alive;

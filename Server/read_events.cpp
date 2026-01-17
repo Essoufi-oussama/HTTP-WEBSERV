@@ -4,12 +4,13 @@
 
 void Server::initialise_post_request(ClientData& client_data)
 {
+    std::cout << client_data.is_cgi << ' ' << client_data.cgi_fd << ' ' << client_data.content_length << '\n';
     if(client_data.is_cgi && client_data.content_length > 0 && client_data.cgi_fd == -1)
     {
-        std::string  filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
-        while (access(filename.c_str(), F_OK) == 0)
-            filename = '_' + filename;
-        client_data.cgi_fd = open(filename.c_str(), O_CREAT | O_RDWR | O_TRUNC);
+        client_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
+        while (access( client_data.cgi_filename.c_str(), F_OK) == 0)
+            client_data.cgi_filename = '_' +  client_data.cgi_filename;
+        client_data.cgi_fd = open( client_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
         if (client_data.cgi_fd == -1)
             throw 500;
         return ;
@@ -36,8 +37,10 @@ void write_cgi_body(ClientData &data)
             offset += n;
             data.bytes_received += n;
         }
-        if (n <= 0)
+        if (n < 0)
+        {
             throw 500;
+        }
     }
     data.read_buffer.erase(0, offset);
 }
@@ -59,11 +62,18 @@ void Server::client_read(int fd, ClientData& client_data)
                 continue;
             }
             initialise_post_request(client_data);
+            
             if (client_data.cgi_fd != -1)
             {
+                std::cout << client_data.cgi_fd << '\n';
                 write_cgi_body(client_data);
                 if (client_data.bytes_received < client_data.content_length)
                     return ;
+                else
+                {
+                    close(client_data.cgi_fd);
+                    client_data.cgi_fd = -1;
+                }
             }
             else if (client_data.is_upload)
             {

@@ -31,6 +31,7 @@ class File
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
+			this->bytes_to_send = obj.bytes_to_send;
 			for (int i = 0; i < 513; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -45,6 +46,7 @@ class File
 			this->is_dir = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
+			this->bytes_to_send = obj.bytes_to_send;
 			for (int i = 0; i < 513; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -55,7 +57,8 @@ class File
 		str		filename;
 		std::ifstream *file;
 		size_t	size;
-		size_t	bytes_sent = 0;
+		ssize_t	bytes_sent = 0;
+		ssize_t	bytes_to_send = 0;
 		bool	is_dir = false;
 		bool	is_read = false;
 		bool	is = false;

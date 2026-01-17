@@ -6,17 +6,23 @@ Location *Server::check_location(int serverfd , std::string& client_path)
 	std::map<std::string, Location> &locations = server_map[serverfd].locations;
 	std::string path = client_path;
 	std::map<std::string, Location>::iterator it;
+	bool	first = true;
 
 	it = locations.find(path);
 	while (it == locations.end() || (it->second.is_return && it->second.path != path))
 	{
 		std::size_t pos = path.find_last_of('/');
-		if (pos == npos)
-			break;
-		else
+		if (pos == npos && !first)
 		{
-			path = path.substr(0, pos);
+			it = locations.end();
+			break;
 		}
+		else if (pos == npos && first)
+		{
+			first = false;
+			path.append("/");
+		}
+		path = path.substr(0, pos);
 		it = locations.find(path);
 	}
 	if (it == locations.end())
@@ -28,7 +34,7 @@ str get_file_form_uri(str &location, str uri)
 {
 	str filename;
 
-	filename = uri.substr(location.length());
+	filename = uri.substr(location.length() - 1); // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 	return filename;
 }
 
@@ -84,6 +90,7 @@ void Server::write_events(int fd)
 			}
 			return ;
 		}
+		std::cout << "CHECK " << client_map[fd].path << std::endl;
 		l = check_location(client_map[fd].server_fd, client_map[fd].path);
 		if (l && l->is_root)
 		{
@@ -171,6 +178,38 @@ void Server::write_events(int fd)
 				if (file.bytes_sent < file.bytes_to_send)
 					pending_responses.insert(std::make_pair(fd, file));
 			}
+			else if (file.is && !file.is_read)
+			{
+				// 403
+				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nForbidden";
+				file.bytes_to_send = client_map[fd].write_buffer.length();
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+				if (file.bytes_sent == -1)
+				{
+					file.file->close();
+					delete file.file;
+					safe_close(fd, client_map);
+					return ;
+				}
+				if (file.bytes_sent < file.bytes_to_send)
+					pending_responses.insert(std::make_pair(fd, file));
+			}
+			else
+			{
+				// 404 not found (WIP)
+				client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nNot Found";
+				file.bytes_to_send = client_map[fd].write_buffer.length();
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+				if (file.bytes_sent == -1)
+				{
+					file.file->close();
+					delete file.file;
+					safe_close(fd, client_map);
+						return ;
+				}
+				if (file.bytes_sent < file.bytes_to_send)
+					pending_responses.insert(std::make_pair(fd, file));
+			}
 		}
 		else if (l && l->is_return)
 		{
@@ -192,23 +231,7 @@ void Server::write_events(int fd)
 			if (file.bytes_sent < file.bytes_to_send)
 				pending_responses.insert(std::make_pair(fd, file));
 		}
-		if (file.is && !file.is_read)
-		{
-			// 403
-			client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nForbidden";
-			file.bytes_to_send = client_map[fd].write_buffer.length();
-			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent == -1)
-			{
-				file.file->close();
-				delete file.file;
-				safe_close(fd, client_map);
-				return ;
-			}
-			if (file.bytes_sent < file.bytes_to_send)
-				pending_responses.insert(std::make_pair(fd, file));
-		}
-		else if (!file.is)
+		else
 		{
 			// 404 not found (WIP)
 			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nNot Found";

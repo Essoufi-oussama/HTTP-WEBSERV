@@ -66,7 +66,7 @@ void Server::write_events(int fd)
 	{
 		if (pending_responses.find(fd) != pending_responses.end())
 		{
-			file.file->read(file.buff, 512);
+			file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 			bytes = file.file->gcount();
 			client_map[fd].write_buffer = "";
 			client_map[fd].write_buffer.append(file.buff, bytes);
@@ -95,9 +95,9 @@ void Server::write_events(int fd)
 				// WIP
 				file.file = new std::ifstream;
 				file.file->open(file.filename);
-				file.file->read(file.buff, 512);
+				file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 				bytes = file.file->gcount();
-				if ((bytes < 512 && bytes > 0 ) || bytes == (size_t)file.size)
+				if ((bytes < RESPONSE_BUFFER_SIZE && bytes > 0 ) || bytes == (size_t)file.size)
 				{
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(bytes);
@@ -119,9 +119,9 @@ void Server::write_events(int fd)
 						pending_responses.insert(std::make_pair(fd, file));
 					}
 				}
-				else if (bytes == 512 && file.size > bytes)
+				else if (bytes == RESPONSE_BUFFER_SIZE && file.size > bytes)
 				{
-					// work in progress (files bigger then 512)
+					// work in progress (files bigger then RESPONSE_BUFFER_SIZE)
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(file.size);
 					client_map[fd].write_buffer += "\r\n\r\n";

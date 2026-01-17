@@ -5,6 +5,8 @@
 #include "Server/Parsing/Parser.hpp"
 #include "Server/Server.hpp"
 
+
+std::string err_page(size_t err_code, std::string message);
 typedef std::string str;
 
 class Webserv
@@ -17,6 +19,8 @@ class Webserv
         // Webserv(const Webserv &obj);
         // Webserv &operator=(const Webserv &obj);
 };
+
+#define RESPONSE_BUFFER_SIZE 1024
 
 class File
 {
@@ -32,7 +36,7 @@ class File
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
-			for (int i = 0; i < 513; i++)
+			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
 			}
@@ -47,13 +51,13 @@ class File
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
-			for (int i = 0; i < 513; i++)
+			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
 			}
 			return *this;
 		}
-		char	buff[513];
+		char	buff[RESPONSE_BUFFER_SIZE];
 		str		filename;
 		std::ifstream *file;
 		size_t	size;

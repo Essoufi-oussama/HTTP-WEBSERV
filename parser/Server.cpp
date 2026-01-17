@@ -37,8 +37,12 @@ void  Server_data::get_port(std::string _port, std::string filename)
             throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
     }
     long t_p =  std::strtol(_port.c_str(), NULL, 10);
-    if (t_p < 0 || t_p > 65535)
+    if (t_p < 1024 || t_p > 65535)
+    {
+        if (t_p < 1024)
+            throw std::runtime_error("Webserv: Config file specifies a privileged port ("+ _port +") in " + filename);
         throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
+    }
     std::ostringstream ss;
     ss << t_p;
     port = ss.str();
@@ -103,11 +107,17 @@ void Server_data::get_host(std::string _host, std::string filename)
             throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
         else
         {
-            if (check_ip(std::strtol(tmp[0].c_str(), NULL, 10)) || check_ip(std::strtol(tmp[1].c_str(), NULL, 10)) ||check_ip(std::strtol(tmp[2].c_str(), NULL, 10)) ||check_ip(std::strtol(tmp[3].c_str(), NULL, 10)))
+            size_t n1 = std::strtol(tmp[0].c_str(), NULL, 10);
+            size_t n2 = std::strtol(tmp[1].c_str(), NULL, 10);
+            size_t n3 = std::strtol(tmp[2].c_str(), NULL, 10);
+            size_t n4 = std::strtol(tmp[3].c_str(), NULL, 10);
+            if (check_ip(n1) || check_ip(n2) || check_ip(n3) || check_ip(n4))
                 throw std::runtime_error("Webserv:  invalid host in '" + _host + "' of the \"listen\" directive in " + filename);
             else
             {
-                host = _host;
+                std::ostringstream ss;
+                ss << n1 << "." << n2 << "." << n3 << "." << n4;
+                host = ss.str();
                 return;
             }
         }

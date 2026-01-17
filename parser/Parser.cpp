@@ -281,7 +281,7 @@ void Parser::allowed_exe(Location& loc, size_t &i)
             size_t simicolon = state.find(";");
             if (simicolon != npos)
                 state.erase(state.begin() + simicolon);
-            if (state[0] != '.')
+            if (state[0] != '.' || state.find(".", 1) != npos || state == ".")
                 throw std::runtime_error("Webserv: not valid extention in \"allowed_exe\" directive");
             loc.allowed_exe.push_back(state);
         }
@@ -489,7 +489,7 @@ void Parser::cgi_exe_path(Server_data &srv, size_t &i)
         throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
     i++;
     std::string exe = tokens[i];
-    if (exe[0] != '.')
+    if (exe[0] != '.' || exe == "." || exe.find(".", 1) != npos)
         throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
     if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
         throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");

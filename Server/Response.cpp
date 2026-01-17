@@ -8,6 +8,7 @@ Location *Server::check_location(int serverfd , std::string& client_path)
 	std::map<std::string, Location>::iterator it;
 	bool	first = true;
 
+	std::cout << path << std::endl;
 	it = locations.find(path);
 	while (it == locations.end() || (it->second.is_return && it->second.path != path))
 	{
@@ -23,10 +24,15 @@ Location *Server::check_location(int serverfd , std::string& client_path)
 			path.append("/");
 		}
 		path = path.substr(0, pos);
+		std::cout << path << std::endl;
 		it = locations.find(path);
 	}
 	if (it == locations.end())
+	{
+		std::cout << "LOCATION NOT FOUND" << std::endl;
 		return NULL;
+	}
+	std::cout << "return: " << it->second.path << std::endl;
 	return &it->second;
 }
 
@@ -34,7 +40,7 @@ str get_file_form_uri(str &location, str uri)
 {
 	str filename;
 
-	filename = uri.substr(location.length() - 1); // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	filename = uri.substr(location.length() - 1); // /location/file = /file | /location/ = / | /location = ""
 	return filename;
 }
 

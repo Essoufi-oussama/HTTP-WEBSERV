@@ -27,9 +27,11 @@ void Server::valid_method(ClientData& data)
     {
         throw 400;
     }
+	data.is_cgi = location->is_cgi && valid_cgi_extension(data.path);
+	if(location->is_return)
+		return ;
     if(std::find(location->accpeted_methods.begin(), location->accpeted_methods.end(), method) == location->accpeted_methods.end())
         throw 400;
-    data.is_cgi = location->is_cgi && valid_cgi_extension(data.path);
 }
 
 void check_version(const std::string& version)

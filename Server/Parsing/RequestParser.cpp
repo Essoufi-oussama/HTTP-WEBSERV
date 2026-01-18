@@ -16,12 +16,22 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     size_t dot_location = path.find_last_of('.');
     if (dot_location == npos)
         return false;
-    std::string extension = path.substr(dot_location);
-    if(std::find(allowed_extensions.begin(), allowed_extensions.end(), extension) == allowed_extensions.end())
-        return false;
+    std::string extension;
     size_t query_loc = path.find('?');
+    size_t slash = path.find_last_of('/');
+    while (query_loc != npos && query_loc < slash)
+        query_loc = path.find('?', query_loc + 1);
+    if (query_loc == npos)
+        extension = path.substr(dot_location);
+    else
+        extension = path.substr(dot_location, query_loc - dot_location);
+    if (std::find(allowed_extensions.begin(), allowed_extensions.end(), extension) == allowed_extensions.end())
+        return false;
     if (query_loc != npos)
-        client.query = path.substr(query_loc);
+    {
+        client.query = path.substr(query_loc + 1);
+        path.erase(query_loc, client.query.size() + 1);
+    }
     return true;
 }
 

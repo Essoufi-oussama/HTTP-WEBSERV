@@ -37,7 +37,9 @@ str get_file_form_uri(str &location, str &uri, str &root)
 	str filename;
 	int offset = 0;
 
-	if (root[root.length() - 1] == '/')
+	if (location.length() == 1 && root[root.length() - 1] != '/')
+		offset = -1;
+	else if (root[root.length() - 1] == '/' && location.length() != 1)
 		offset = 1;
 	filename = uri.substr(location.length() + offset);
 	/*

@@ -5,9 +5,10 @@
 #include "Server/Parsing/Parser.hpp"
 #include "Server/Server.hpp"
 
-
-std::string err_page(size_t err_code, std::string message);
 typedef std::string str;
+
+str itostring(int number);
+std::string err_page(size_t err_code, std::string message);
 
 class Webserv
 {
@@ -25,7 +26,14 @@ class Webserv
 class File
 {
 	public:
-        File(){};
+        File()
+		{
+			bytes_sent = 0;
+			bytes_to_send = 0;
+			is_dir = false;
+			is_read = false;
+			is = false;
+		}
         File(const File &obj)
         {
             this->file = obj.file;
@@ -61,11 +69,11 @@ class File
 		str		filename;
 		std::ifstream *file;
 		size_t	size;
-		ssize_t	bytes_sent = 0;
-		ssize_t	bytes_to_send = 0;
-		bool	is_dir = false;
-		bool	is_read = false;
-		bool	is = false;
+		ssize_t	bytes_sent;
+		ssize_t	bytes_to_send;
+		bool	is_dir;
+		bool	is_read;
+		bool	is;
 		void	file_stat();
 };
 

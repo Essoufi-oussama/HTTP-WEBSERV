@@ -1,10 +1,15 @@
 #include "Webserv.hpp"
 
-std::string err_page(size_t err_code, std::string message)
+str itostring(int number)
 {
-    std::ostringstream ss;
-    ss << err_code;
-    std::string code_str = ss.str();
+	std::ostringstream ss;
+    ss << number;
+	return ss.str();
+}
+
+str err_page(size_t err_code, std::string message)
+{
+    std::string code_str = itostring(err_code);
     
     std::string html = "<!DOCTYPE html>\n"
         "<html lang=\"en\">\n"

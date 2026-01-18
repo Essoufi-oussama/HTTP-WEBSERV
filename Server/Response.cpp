@@ -32,11 +32,21 @@ Location *Server::check_location(int serverfd , std::string& client_path)
 	return &it->second;
 }
 
-str get_file_form_uri(str &location, str uri)
+str get_file_form_uri(str &location, str &uri, str &root)
 {
 	str filename;
+	int offset = 0;
 
-	filename = uri.substr(location.length()); // /location/file = /file | /location/ = / | /location = ""
+	if (root[root.length() - 1] == '/')
+		offset = 1;
+	filename = uri.substr(location.length() + offset);
+	/*
+		notice:
+			location never ends with /
+			if root ends with / copy file name without /
+			else copy with /
+			ez
+	*/
 	return filename;
 }
 
@@ -96,7 +106,7 @@ void Server::write_events(int fd)
 		l = check_location(client_map[fd].server_fd, client_map[fd].path);
 		if (l && l->is_root)
 		{
-			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path);
+			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			std::cout << "GET " << file.filename << std::endl;
 			file.file_stat();
 			if (!file.is_dir && file.is_read)

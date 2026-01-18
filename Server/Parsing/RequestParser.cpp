@@ -19,7 +19,7 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     std::string extension = path.substr(dot_location);
     if(std::find(allowed_extensions.begin(), allowed_extensions.end(), extension) == allowed_extensions.end())
         return false;
-    size_t query_loc = path.find("?");
+    size_t query_loc = path.find('?');
     if (query_loc != npos)
         client.query = path.substr(query_loc);
     return true;

@@ -56,6 +56,7 @@ struct ClientData
     std::string write_buffer;
     std::string path;
     std::string method;
+    std::string query;
     StringMap headers;
     UploadHandler upload;
     size_t bytes_sent;

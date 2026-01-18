@@ -1,8 +1,17 @@
 #include "Parser.hpp"
 #include "../../Webserv.hpp"
-bool    valid_cgi_extension(std::string& path)
+
+bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, ClientData& client)
 {
-    std::vector<std::string> allowed_extensions = {".php", ".py"};
+    std::vector<std::string> allowed_extensions;
+
+    if (loc->allowed_exe.empty())
+    {
+        for (std::map<str, str>::iterator it = srv.cgi_exe_path.begin(); it != srv.cgi_exe_path.end(); it++)
+            allowed_extensions.push_back(it->first);
+    }
+    else
+        allowed_extensions = loc->allowed_exe;
 
     size_t dot_location = path.find_last_of('.');
     if (dot_location == npos)
@@ -10,6 +19,9 @@ bool    valid_cgi_extension(std::string& path)
     std::string extension = path.substr(dot_location);
     if(std::find(allowed_extensions.begin(), allowed_extensions.end(), extension) == allowed_extensions.end())
         return false;
+    size_t query_loc = path.find("?");
+    if (query_loc != npos)
+        client.query = path.substr(query_loc);
     return true;
 }
 
@@ -27,7 +39,7 @@ void Server::valid_method(ClientData& data)
     {
         throw 400;
     }
-	data.is_cgi = location->is_cgi && valid_cgi_extension(data.path);
+	data.is_cgi = location->is_cgi && valid_cgi_extension(data.path, location, server_map[data.server_fd], data);
 	if(location->is_return)
 		return ;
     if(std::find(location->accpeted_methods.begin(), location->accpeted_methods.end(), method) == location->accpeted_methods.end())

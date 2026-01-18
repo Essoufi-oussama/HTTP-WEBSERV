@@ -45,7 +45,8 @@ str get_file_form_uri(str &location, str &uri, str &root)
 	/*
 		notice:
 			location never ends with /
-			if root ends with / copy file name without /
+			if location == / && root doesnt end with / include the / 
+			else if root ends with / copy file name without /
 			else copy with /
 			ez
 	*/

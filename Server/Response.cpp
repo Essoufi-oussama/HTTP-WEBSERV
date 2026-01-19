@@ -85,6 +85,14 @@ void Server::write_events(int fd)
 			}
 			return ;
 		}
+		if (file.is_error)
+		{
+			file.file->close();
+			delete file.file;
+			pending_responses.erase(fd);
+			safe_close(fd, client_map);
+			return ;
+		}
 	}
 	if (client_map[fd].method == "GET")
 	{
@@ -143,8 +151,6 @@ void Server::write_events(int fd)
                         }
                         if (file.bytes_sent < file.bytes_to_send)
                             pending_responses.insert(std::make_pair(fd, file));
-                        else
-                            safe_close(fd, client_map);
                         return;
                     }
                     return ;

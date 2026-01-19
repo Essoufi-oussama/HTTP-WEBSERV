@@ -35,6 +35,7 @@ class File
 			is_dir = false;
 			is_read = false;
 			is = false;
+			is_error = false;
 		}
         File(const File &obj)
         {
@@ -76,6 +77,7 @@ class File
 		bool	is_dir;
 		bool	is_read;
 		bool	is;
+		bool	is_error;
 		void	file_stat();
 };
 

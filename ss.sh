@@ -1,7 +1,7 @@
 #!/bin/bash
 
-echo "Content-Type: text/html"
-echo ""
+echo -e "Content-Type: text/html\r\n"
+echo -e  "\r\n\r\n"
 
 # Generate large HTML content
 cat << 'EOF'

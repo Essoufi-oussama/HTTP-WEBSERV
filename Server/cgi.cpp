@@ -45,6 +45,14 @@ int Server::cgi(int fd)
     int p_fd[2];
     char buff[4096];
     std::string content;
+    int in_fd = -1;
+    if (!client_map[fd].cgi_filename.empty())
+    {
+        in_fd = open(client_map[fd].cgi_filename.c_str(), O_RDONLY);
+        if (in_fd == -1)
+            throw 500;
+        unlink(client_map[fd].cgi_filename.c_str());
+    }
     char **env = create_env(client_map[fd]);
     std::string filename = client_map[fd].req_cgi_file;
     size_t p = filename.find_last_of('.');
@@ -64,6 +72,12 @@ int Server::cgi(int fd)
     }
     else if (pid == 0)
     {
+        if (in_fd != -1)
+        {
+            if (dup2(in_fd , STDIN_FILENO) == -1)
+                exit(1);
+            close(in_fd);
+        }
         close(p_fd[0]);
         if (dup2(p_fd[1], STDOUT_FILENO) == -1)
             exit(1);
@@ -74,11 +88,14 @@ int Server::cgi(int fd)
     else
     {
         int status;
-        close(p_fd[1]);
-        while (read(p_fd[0], buff, 4096) > 0)
-            content += buff;
-        close(p_fd[0]);
+        size_t len;
+        while ((len = read(p_fd[0], buff, 4096)) > 0)
+            content.append(buff, len);
         wait(&status);
+        close(p_fd[0]);
+        close(p_fd[1]);
+        if (in_fd != -1)
+            close(in_fd);
         if (WEXITSTATUS(status) != 0)
             throw 500;
         std::cout << "----cgi_body----\n" << content << std::endl;

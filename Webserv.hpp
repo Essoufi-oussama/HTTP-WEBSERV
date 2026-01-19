@@ -10,6 +10,7 @@ typedef std::string str;
 
 str itostring(int number);
 std::string err_page(size_t err_code, std::string message);
+const char *http_status_text(int code);
 
 class Webserv
 {

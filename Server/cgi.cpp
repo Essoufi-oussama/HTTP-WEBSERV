@@ -42,7 +42,10 @@ char **create_env(ClientData& client)
 
 int Server::cgi(int fd)
 {
-    char** env = create_env(client_map[fd]);
+    int p_fd[2];
+    char buff[4096];
+    std::string content;
+    char **env = create_env(client_map[fd]);
     std::string filename = client_map[fd].req_cgi_file;
     size_t p = filename.find_last_of('.');
     if (p == npos)
@@ -50,20 +53,36 @@ int Server::cgi(int fd)
     std::string exet = filename.substr(p);
     std::string executable = server_map[client_map[fd].server_fd].cgi_exe_path[exet];
     char *arg[] = {(char *)executable.c_str(), (char *)filename.c_str(), NULL};
+    if (pipe(p_fd) != 0)
+        throw 500;
     int pid = fork();
     if (pid == -1)
+    {
+        close(p_fd[1]);
+        close(p_fd[0]);
         throw 500;
+    }
     else if (pid == 0)
     {
-        if (execve(executable.c_str(), arg, env) == -1)
-        {
-            perror("execve");
+        close(p_fd[0]);
+        if (dup2(p_fd[1], STDOUT_FILENO) == -1)
             exit(1);
-        }
+        close(p_fd[1]);
+        execve(executable.c_str(), arg, env);
+        exit(1);
     }
     else
     {
-        wait(NULL);
+        int status;
+        wait(&status);
+        if (WEXITSTATUS(status) != 0)
+            throw 500;
+        close(p_fd[1]);
+        while (read(p_fd[0], buff, 4096) > 0)
+            content += buff;
+        close(p_fd[0]);
+        std::cout << "----cgi_body----\n" << content << std::endl;
+        safe_close(fd, client_map);
     }
     return 0;
 }

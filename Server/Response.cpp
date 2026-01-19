@@ -118,16 +118,17 @@ void Server::write_events(int fd)
 			if (!file.is_dir && file.is_read)
 			{
 				// WIP
-				file.file = new std::ifstream;
-				file.file->open(file.filename);
-				file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
-				bytes = file.file->gcount();
                 if (client_map[fd].is_cgi)
                 {
                     client_map[fd].req_cgi_file = file.filename;
                     cgi(fd);
+					return ;
                 }
-                else if ((bytes < RESPONSE_BUFFER_SIZE && bytes > 0 ) || bytes == (size_t)file.size)
+				file.file = new std::ifstream;
+				file.file->open(file.filename);
+				file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
+				bytes = file.file->gcount();
+                if ((bytes < RESPONSE_BUFFER_SIZE && bytes > 0 ) || bytes == (size_t)file.size)
 				{
 					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(bytes);

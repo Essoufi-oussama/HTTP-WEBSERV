@@ -1,6 +1,7 @@
 #ifndef WEBSERV_HPP
 #define WEBSERV_HPP
 
+#include <dirent.h>
 #include "parser/Parser.hpp"
 #include "Server/Parsing/Parser.hpp"
 #include "Server/Server.hpp"

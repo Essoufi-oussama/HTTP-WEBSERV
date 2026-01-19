@@ -45,15 +45,61 @@ str get_file_form_uri(str &location, str &uri, str &root)
 	return filename;
 }
 
-void list_dir(str &path)
+str list_dir(str &path)
 {
-	std::cout << "\n\nLIST DIRS:" << std::endl;
+	str links;
+	str link;
 	DIR *d = opendir(path.c_str());
 	dirent *rent;
-	while ((rent  = readdir(d)) != NULL)
+	while ((rent = readdir(d)) != NULL)
 	{
-		std::cout << rent->d_name << std::endl;
+		link = "<a href='";
+		link.append(rent->d_name);
+		link  += "'>";
+		link.append(rent->d_name);
+		link += "</a>\n";
+		links += link;
 	}
+	str html = "<!DOCTYPE html>\n"
+	"<html lang=\"en\">\n"
+	"<head>\n"
+	"    <meta charset=\"UTF-8\">\n"
+	"    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
+	"    <title>" + path + " - Error</title>\n"
+	"    <style>\n"
+	"        * {\n"
+	"            margin: 0;\n"
+	"            padding: 0;\n"
+	"        }\n"
+	"        body {\n"
+	"            min-height:  100vh;\n"
+	"            background-color: #222831;\n"
+	"            display: flex;\n"
+	"            justify-content: center;\n"
+	"            align-items: center;\n"
+	"            overflow: hidden;\n"
+	"        }\n"
+	"        .container {\n"
+	"            text-align: center;\n"
+	"        }\n"
+	"        h1 {\n"
+	"            font-family: 'Courier New', Courier, monospace;\n"
+	"            font-size: 72px;\n"
+	"            color: aliceblue;\n"
+	"            margin: 10px 0;\n"
+	"        }\n"
+	"        .error-code {\n"
+	"            font-size: 120px;\n"
+	"        }\n"
+	"    </style>\n"
+	"</head>\n"
+	"<body>\n"
+	"    <div class=\"container\">\n"
+	"		" + links + "\n"
+	"    </div>\n"
+	"</body>\n"
+	"</html>";
+	return html;
 }
 
 void File::file_stat()
@@ -87,8 +133,6 @@ void Server::write_events(int fd)
 		}
 		if (file.is_error)
 		{
-			file.file->close();
-			delete file.file;
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
 			return ;
@@ -108,8 +152,11 @@ void Server::write_events(int fd)
 				return ;
 			if (bytes == 0 || file.bytes_sent == -1)
 			{
-				file.file->close();
-				delete file.file;
+				if (!client_map[fd].is_cgi)
+				{
+					file.file->close();
+					delete file.file;
+				}
 				pending_responses.erase(fd);
 				safe_close(fd, client_map);
 				return ;
@@ -123,38 +170,38 @@ void Server::write_events(int fd)
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			std::cout << "GET " << file.filename << std::endl;
 			file.file_stat();
+			if (client_map[fd].is_cgi)
+			{
+				try{
+
+					client_map[fd].req_cgi_file = file.filename;
+					cgi(fd);
+				}
+				catch (int err)
+				{
+					file.is_error = true;
+					str error_page = err_page(err, http_status_text(err));
+					client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err); + " " + http_status_text(err) +"\r\nContent-Type: text/html\r\nContent-Length: ";
+					client_map[fd].write_buffer += itostring(error_page.length());
+					client_map[fd].write_buffer += "\r\n\r\n";
+					client_map[fd].write_buffer += error_page;
+					file.bytes_to_send = client_map[fd].write_buffer.length();
+					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+					if (file.bytes_sent == -1)
+					{
+						pending_responses.erase(fd);
+						safe_close(fd, client_map);
+						return;
+					}
+					if (file.bytes_sent < file.bytes_to_send)
+						pending_responses.insert(std::make_pair(fd, file));
+					return;
+				}
+				return ;
+			}
 			if (!file.is_dir && file.is_read)
 			{
 				// WIP
-                if (client_map[fd].is_cgi)
-                {
-                    try{
-
-                        client_map[fd].req_cgi_file = file.filename;
-                        cgi(fd);
-                    }
-                    catch (int err)
-                    {
-                        str error_page = err_page(err, http_status_text(err));
-                        client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err); + " " + http_status_text(err) +"\r\nContent-Type: text/html\r\nContent-Length: ";
-                        client_map[fd].write_buffer += itostring(error_page.length());
-                        client_map[fd].write_buffer += "\r\n\r\n";
-                        client_map[fd].write_buffer += error_page;
-                        file.bytes_to_send = client_map[fd].write_buffer.length();
-                        file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-                        if (file.bytes_sent == -1)
-                        {
-                            file.file->close();
-                            delete file.file;
-                            safe_close(fd, client_map);
-                            return;
-                        }
-                        if (file.bytes_sent < file.bytes_to_send)
-                            pending_responses.insert(std::make_pair(fd, file));
-                        return;
-                    }
-                    return ;
-                }
 				file.file = new std::ifstream;
 				file.file->open(file.filename);
 				file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
@@ -220,7 +267,7 @@ void Server::write_events(int fd)
 			else if (file.is_dir && file.is_read)
 			{
 				// index and auto-index (WIP)
-				list_dir(file.filename);
+				std::cout << list_dir(file.filename) << std::endl;
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 21\r\n\r\nWork in progress(dir)";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);

@@ -15,6 +15,7 @@
 #include <sys/epoll.h>
 #include <ctype.h>
 #include <algorithm>
+#include <sys/wait.h>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536
@@ -57,6 +58,7 @@ struct ClientData
     std::string path;
     std::string method;
     std::string query;
+    std::string req_cgi_file;
     StringMap headers;
     UploadHandler upload;
     size_t bytes_sent;

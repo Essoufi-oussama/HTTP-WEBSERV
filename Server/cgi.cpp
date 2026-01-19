@@ -25,20 +25,25 @@ char	*ft_strdup(std::string str)
 	return (dup);
 }
 
-std::vector<char *> create_env(ClientData& client)
+char **create_env(ClientData& client)
 {
-    std::vector<char *> arr;
-    for (StringMap::iterator it = client.headers.begin(); it != client.headers.end(); it++)
-        arr.push_back(ft_strdup(it->first + "=" + trim(it->second))); //delete
-    arr.push_back(ft_strdup("query=" + client.query));
-    return arr;
+    char **env = new char*[client.headers.size() + 2];
+    size_t i = 0;
+    StringMap::iterator it = client.headers.begin();
+    while (i < client.headers.size())
+    {
+        env[i++] = ft_strdup(it->first + "=" + trim(it->second));
+        it++;
+    }
+    env[i] = ft_strdup("query=" + client.query);
+    env[i + 1] = NULL;
+    return env;
 }
 
 int Server::cgi(int fd)
 {
-    std::vector<char *> env = create_env(client_map[fd]);
-    char** argv = env.empty() ? NULL : &env[0];
-    std::string filename = client_map[fd].cgi_filename;
+    char** env = create_env(client_map[fd]);
+    std::string filename = client_map[fd].req_cgi_file;
     size_t p = filename.find_last_of('.');
     if (p == npos)
         throw 500;
@@ -50,7 +55,15 @@ int Server::cgi(int fd)
         throw 500;
     else if (pid == 0)
     {
-        execve(executable.c_str(), arg, argv);
+        if (execve(executable.c_str(), arg, env) == -1)
+        {
+            perror("execve");
+            exit(1);
+        }
+    }
+    else
+    {
+        wait(NULL);
     }
     return 0;
 }

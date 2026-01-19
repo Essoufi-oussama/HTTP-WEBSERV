@@ -42,15 +42,18 @@ str get_file_form_uri(str &location, str &uri, str &root)
 	else if (root[root.length() - 1] == '/' && location.length() != 1)
 		offset = 1;
 	filename = uri.substr(location.length() + offset);
-	/*
-		notice:
-			location never ends with /
-			if location == / && root doesnt end with / include the / 
-			else if root ends with / copy file name without /
-			else copy with /
-			ez
-	*/
 	return filename;
+}
+
+void list_dir(str &path)
+{
+	std::cout << "\n\nLIST DIRS:" << std::endl;
+	DIR *d = opendir(path.c_str());
+	dirent *rent;
+	while ((rent  = readdir(d)) != NULL)
+	{
+		std::cout << rent->d_name << std::endl;
+	}
 }
 
 void File::file_stat()
@@ -185,6 +188,7 @@ void Server::write_events(int fd)
 			else if (file.is_dir && file.is_read)
 			{
 				// index and auto-index (WIP)
+				list_dir(file.filename);
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 21\r\n\r\nWork in progress(dir)";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);

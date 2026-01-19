@@ -94,9 +94,7 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
         throw 400;
     filename_pos += 10;
     closing_quote = val.find('\"', filename_pos);
-    if (closing_quote == std::string::npos)
-        throw 400;
-    return val.substr(filename_pos, closing_quote - filename_pos);
+    if (closing_quote == std::string::npos)conte- filename_pos);
 }
 
 void parse_upload_headers(ClientData& data)

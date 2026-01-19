@@ -4,23 +4,18 @@
 
 void Server::initialise_post_request(ClientData& client_data)
 {
-    std::cout << client_data.is_cgi << ' ' << client_data.cgi_fd << ' ' << client_data.content_length << '\n';
     if(client_data.is_cgi && client_data.content_length > 0 && client_data.cgi_fd == -1)
     {
         client_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
         while (access( client_data.cgi_filename.c_str(), F_OK) == 0)
-            client_data.cgi_filename = '_' +  client_data.cgi_filename;
+            client_data.cgi_filename +=  "_";
         client_data.cgi_fd = open( client_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
         if (client_data.cgi_fd == -1)
             throw 500;
         return ;
     }
     else if (client_data.method == "POST" && !client_data.is_upload)
-    {
         initialise_upload_request(client_data);
-        client_data.upload.max_body_size = server_map[client_data.server_fd].cmbs;
-    }
-    
 }
 
 void write_cgi_body(ClientData &data)
@@ -37,7 +32,7 @@ void write_cgi_body(ClientData &data)
             offset += n;
             data.bytes_received += n;
         }
-        if (n < 0)
+        if (n <= 0)
         {
             throw 500;
         }
@@ -131,6 +126,7 @@ void Server::add_new_connection(int server_fd)
         fcntl(client_fd, F_SETFL, O_NONBLOCK);
         ClientData client_data;
         client_data.server_fd = server_fd;
+        client_data.max_body_size = server_data.cmbs;
         client_map.insert(std::make_pair(client_fd, client_data));
         struct   epoll_event server_events;
         server_events.data.fd = client_fd;

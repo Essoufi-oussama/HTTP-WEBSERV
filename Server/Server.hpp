@@ -44,7 +44,6 @@ struct UploadHandler
     std::vector <std::string> filenames;
     StringMap headers;
     bool first_boundary;
-    size_t max_body_size;
     bool getbytes;
 };
 
@@ -65,6 +64,7 @@ struct ClientData
     size_t bytes_received;
     size_t parsed_offset;
     size_t content_length;
+    size_t max_body_size;
     int cgi_fd;
     std::string cgi_filename;
     bool end_headers_found;

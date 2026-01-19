@@ -222,8 +222,11 @@ bool Server::feed(ClientData& data)
     size_t headers_start;
     valid_request_line(buffer.c_str() + line_start, headers_start, data);
     data.content_length = validate_headers(headers_start, data);
+    if (data.content_length > data.max_body_size)
+        throw 400;
     data.headers_done = true;
     data.read_buffer.erase(0, data.parsed_offset + 4);
+    data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("Keep-Alive") != npos ;
     return true;
 }
 

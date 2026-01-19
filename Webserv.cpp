@@ -7,7 +7,7 @@ str itostring(int number)
 	return ss.str();
 }
 
-const char* http_status_text(int code)
+std::string http_status_text(int code)
 {
     switch(code) {
         case 200: return "OK";

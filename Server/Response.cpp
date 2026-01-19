@@ -128,7 +128,7 @@ void Server::write_events(int fd)
                     catch (int err)
                     {
                         str error_page = err_page(err, http_status_text(err));
-                        client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
+                        client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err); + " " + http_status_text(err) +"\r\nContent-Type: text/html\r\nContent-Length: ";
                         client_map[fd].write_buffer += itostring(error_page.length());
                         client_map[fd].write_buffer += "\r\n\r\n";
                         client_map[fd].write_buffer += error_page;
@@ -139,7 +139,7 @@ void Server::write_events(int fd)
                             file.file->close();
                             delete file.file;
                             safe_close(fd, client_map);
-                            return ;
+                            return;
                         }
                         if (file.bytes_sent < file.bytes_to_send)
                             pending_responses.insert(std::make_pair(fd, file));

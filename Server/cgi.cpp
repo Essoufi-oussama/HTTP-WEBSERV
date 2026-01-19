@@ -74,13 +74,13 @@ int Server::cgi(int fd)
     else
     {
         int status;
-        wait(&status);
-        if (WEXITSTATUS(status) != 0)
-            throw 500;
         close(p_fd[1]);
         while (read(p_fd[0], buff, 4096) > 0)
             content += buff;
         close(p_fd[0]);
+        wait(&status);
+        if (WEXITSTATUS(status) != 0)
+            throw 500;
         std::cout << "----cgi_body----\n" << content << std::endl;
         safe_close(fd, client_map);
     }

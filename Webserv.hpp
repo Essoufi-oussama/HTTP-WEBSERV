@@ -37,18 +37,31 @@ class File
 			is = false;
 			is_error = false;
 			is_exec = false;
+			is_error_page = false;
+			is_cgi = false;
+			is_autoindex = false;
+			is_index = false;
+			is_exec = false;
+			d = NULL;
 		}
         File(const File &obj)
         {
             this->file = obj.file;
 			this->filename = obj.filename;
+			this->path = obj.path;
 			this->is = obj.is;
 			this->size = obj.size;
-			this->is_dir = obj.is_read;
+			this->is_read = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
 			this->is_exec = obj.is_exec;
+			this->is_error_page = obj.is_error_page;
+			this->is_cgi = obj.is_cgi;
+			this->is_autoindex = obj.is_autoindex;
+			this->is_index = obj.is_index;
+			this->is_exec = obj.is_exec;
+			this->d = obj.d;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -58,13 +71,20 @@ class File
         {
 			this->file = obj.file;
 			this->filename = obj.filename;
+			this->path = obj.path;
 			this->is = obj.is;
 			this->size = obj.size;
-			this->is_dir = obj.is_read;
+			this->is_read = obj.is_read;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
 			this->is_exec = obj.is_exec;
+			this->is_error_page = obj.is_error_page;
+			this->is_cgi = obj.is_cgi;
+			this->is_autoindex = obj.is_autoindex;
+			this->is_index = obj.is_index;
+			this->is_exec = obj.is_exec;
+			this->d = obj.d;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -73,14 +93,20 @@ class File
 		}
 		char	buff[RESPONSE_BUFFER_SIZE];
 		str		filename;
+		str		path;
 		std::ifstream *file;
 		size_t	size;
 		ssize_t	bytes_sent;
 		ssize_t	bytes_to_send;
+		DIR		*d;
 		bool	is_dir;
 		bool	is_read;
 		bool	is;
 		bool	is_error;
+		bool	is_error_page;
+		bool	is_cgi;
+		bool	is_autoindex;
+		bool	is_index;
 		bool	is_exec;
 		void	file_stat();
 };

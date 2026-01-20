@@ -25,7 +25,7 @@ void Server::disconnect_events(int fd)
 
 Server::Server(std::vector<Server_data>& server_configs)
 {
-    epoll_fd = epoll_create1(0);
+    epoll_fd = epoll_create(69);
     if (epoll_fd == -1)
         throw std::runtime_error("epoll_create");
     int yes = 1;
@@ -102,9 +102,7 @@ void Server::run()
             if (events[i].events & EPOLLOUT)
                 write_events(fd);
             if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
-            {
                 disconnect_events(fd);
-            }
        }
     }
 }

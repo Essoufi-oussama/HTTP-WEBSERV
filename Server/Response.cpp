@@ -54,10 +54,10 @@ str	size_of_all_links_in_autoindex(str &path, str root)
 	root.append("/");
 	while ((rent = readdir(d)) != NULL)
 	{
-		s += (strlen(rent->d_name) * 2) + (root.length()) + 17; // 17 for "<a href=''></a>\n"
+		s += (strlen(rent->d_name) * 2) + (root.length()) + 16; // 16 for "<a href=''></a>\n"
 	}
 	closedir(d);
-	return itostring(s + 854);
+	return itostring(s + 853); // 853 size of the index template
 }
 
 bool list_dir(str &path, ClientData &client, str root, File &response)
@@ -73,7 +73,7 @@ bool list_dir(str &path, ClientData &client, str root, File &response)
 		"<head>\n"
 		"    <meta charset=\"UTF-8\">\n"
 		"    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
-		"    <title>" + path + " - Error</title>\n"
+		"    <title> autoindex</title>\n"
 		"    <style>\n"
 		"        * {\n"
 		"            margin: 0;\n"
@@ -121,7 +121,7 @@ bool list_dir(str &path, ClientData &client, str root, File &response)
 		return 0;
 	client.write_buffer += "    </div>\n"
 	"</body>\n"
-	"</html>"; // 854
+	"</html>"; // 838
 	closedir(response.d);
 	response.d = NULL;
 	return 1;

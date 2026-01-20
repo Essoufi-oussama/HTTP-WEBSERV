@@ -111,6 +111,7 @@ void File::file_stat()
 	size = statbuf.st_size;
 	is_dir = S_ISDIR(statbuf.st_mode);
 	is_read = !access(filename.c_str(), R_OK);
+	is_exec = !access(filename.c_str(), X_OK);
 	is = true;
 }
 
@@ -170,7 +171,7 @@ void Server::write_events(int fd)
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			std::cout << "GET " << file.filename << std::endl;
 			file.file_stat();
-			if (client_map[fd].is_cgi)
+			if (!file.is_dir && file.is_exec && client_map[fd].is_cgi)
 			{
 				try{
 

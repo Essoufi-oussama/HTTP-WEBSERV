@@ -36,6 +36,7 @@ class File
 			is_read = false;
 			is = false;
 			is_error = false;
+			is_exec = false;
 		}
         File(const File &obj)
         {
@@ -47,6 +48,7 @@ class File
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
+			this->is_exec = obj.is_exec;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -62,6 +64,7 @@ class File
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
+			this->is_exec = obj.is_exec;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -78,6 +81,7 @@ class File
 		bool	is_read;
 		bool	is;
 		bool	is_error;
+		bool	is_exec;
 		void	file_stat();
 };
 

@@ -216,11 +216,8 @@ bool Server::feed(ClientData& data)
             data.end_headers_found = true;
         }
     }
-    size_t line_start (0);
-    if ( buffer.size() >= 2 && buffer[0] == '\r' && buffer[1] == '\n')
-        line_start = 2;
     size_t headers_start;
-    valid_request_line(buffer.c_str() + line_start, headers_start, data);
+    valid_request_line(buffer.c_str() , headers_start, data);
     data.content_length = validate_headers(headers_start, data);
     if (data.content_length > data.max_body_size)
         throw 400;

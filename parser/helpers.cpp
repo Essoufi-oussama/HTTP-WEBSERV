@@ -43,6 +43,25 @@ void    split_ws(std::vector<std::string>& lines, std::string &content)
     }
 }
 
+void    classic_split(std::vector<std::string>& lines, std::string &content, std::string sep)
+{
+    size_t start = 0, i = 0;
+    std::string tmp;
+
+    while (i < content.size())
+    {
+        while ((i < content.size()) && sep.find(content[i]) != npos)
+            i++;
+        start = i;
+        while ((i < content.size()) && sep.find(content[i]) == npos)
+            i++;
+        tmp = content.substr(start, (i - start));
+        if (!tmp.empty())
+            lines.push_back(tmp);
+        i++;
+    }
+}
+
 std::string trim(std::string& str)
 {
 	size_t	start;

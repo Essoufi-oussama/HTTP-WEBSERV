@@ -1,5 +1,17 @@
 #include "../Webserv.hpp"
 
+
+// Script file exists? 
+// ├─ NO  → 404 Not Found
+// └─ YES → Is executable?
+        //    ├─ NO  → 403 Forbidden
+        //    └─ YES → Can execute? 
+                    //   ├─ NO (fork/exec failed) → 500 Internal Server Error
+                    //   └─ YES → Script runs? 
+                                //  ├─ Times out → 504 Gateway Timeout
+                                //  ├─ Crashes/exits non-zero → 500 Internal Server Error
+                                //  ├─ Invalid output → 502 Bad Gateway
+                                //  └─ Success → Return script's output
 char	*ft_strdup(std::string str)
 {
 	char	*dup;
@@ -43,33 +55,49 @@ char **create_env(ClientData& client)
 std::vector<std::string> parse_headers(const std::string& headers)
 {
     size_t line_end = headers.find("\r\n", 0);
+    size_t last = 0;
     std::vector<std::string> arr_header;
     while(line_end != npos)
     {
-        if (line_end > MAX_HEADER_LENGTH)
-            throw 400;
+        if (line_end - last > MAX_HEADER_LENGTH)
+            throw 500;
     
         size_t semicolon_pos = headers.find(':');
         if (semicolon_pos == 0 || semicolon_pos == npos || semicolon_pos > line_end)
-            throw 400;
+            throw 500;
         for (size_t i = 0; i < semicolon_pos; i++)
         {
             if (std::isspace(headers[i]))
-                throw 400;
+                throw 500;
         }
         for (size_t i = semicolon_pos; i < line_end; i++)
         {
             if ((headers[i] < 32 && headers[i] != 9) || headers[i] == 127)
-                throw 400;
+                throw 500;
         }
         std::string tmp = headers.substr(line_end);
         arr_header.push_back(tmp);
+        last = line_end;
         line_end = headers.find("\r\n", line_end + 1);
     }
     return arr_header;
 }
 
-int Server::cgi(int fd)
+static bool check_nph(std::string file)
+{
+    size_t pos = file.find("-");
+    if (pos != npos)
+    {
+        std::string tmp = file.substr(0, pos);
+        if (tmp == "nph")
+            return true;
+        else
+            return false;
+    }
+    return false;
+}
+
+int Server::cgi(int fd, File file)
 {
     int p_fd[2];
     char buff[4096];
@@ -84,6 +112,7 @@ int Server::cgi(int fd)
     }
     char **env = create_env(client_map[fd]);
     std::string filename = client_map[fd].req_cgi_file;
+    bool nph = check_nph(filename);
     size_t p = filename.find_last_of('.');
     if (p == npos)
         throw 500;
@@ -112,6 +141,9 @@ int Server::cgi(int fd)
             exit(1);
         close(p_fd[1]);
         execve(executable.c_str(), arg, env);
+        for (int i = 0; env[i]; i++)
+            delete[] env[i];
+        delete[] env;
         exit(1);
     }
     else
@@ -121,32 +153,30 @@ int Server::cgi(int fd)
         std::vector<std::string> arr_header;
         close(p_fd[1]);
         while ((len = read(p_fd[0], buff, 4096)) > 0)
-            content.append(buff, len);
-        wait(&status);
+            client_map[fd].write_buffer.append(buff, len);
+        waitpid(pid, &status, 0);
+        for (int i = 0; env[i]; i++)
+            delete[] env[i];
+        delete[] env;
         close(p_fd[0]);
         if (in_fd != -1)
             close(in_fd);
-        if (WEXITSTATUS(status) != 0)
+        if (WEXITSTATUS(status))
             throw 500;
-        size_t bon = content.find("\r\n\r\n");
-        if (bon != npos)
+        // if (!nph)
+        //     parse_header()
+        file.bytes_to_send = client_map[fd].write_buffer.length();
+        file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+        if (file.bytes_sent == -1)
         {
-            std::string headers = content.substr(0, bon);
-            arr_header = parse_headers(headers);
-            content.erase(content.begin(), content.begin() + bon);
+            pending_responses.erase(fd);
+            safe_close(fd, client_map);
+            throw 500;
         }
-        if (bon == npos || !arr_header.size())
-        {
-            arr_header.push_back("Content-Length: " + itostring(content.size()) + "\r\n");
-            arr_header.push_back("Content -Type : text/html\r\n");
-            arr_header.push_back("HTTP/1.0 200 OK\r\n");
-        }
-        std::cout << "----cgi_headers----\n" << std::endl;
-        for(auto &it : arr_header)
-            std::cout << it << std::endl;
-        std::cout << std::endl;
-        // std::cout << "----cgi_body----\n"<< content << std::endl;
-        safe_close(fd, client_map);
+        if (file.bytes_sent < file.bytes_to_send)
+            pending_responses.insert(std::make_pair(fd, file));
+        else
+            safe_close(fd, client_map);
     }
     return 0;
 }

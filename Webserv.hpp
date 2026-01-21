@@ -133,7 +133,7 @@ class Server
         void write_events(int fd);
         Location *check_location(int serverfd , std::string& client_path);
 		void disconnect_events(int fd);
-        int cgi(int fd);
+        int cgi(int fd, File file);
 
         bool feed(ClientData& data);
         void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data);

@@ -41,6 +41,8 @@ str get_file_form_uri(str &location, str &uri, str &root)
 		offset = -1;
 	else if (root[root.length() - 1] == '/' && location.length() != 1)
 		offset = 1;
+	if (location.length() + offset > uri.length())
+		return filename;
 	filename = uri.substr(location.length() + offset);
 	return filename;
 }
@@ -184,6 +186,33 @@ str content_type(str &file)
 		return "application/octet-stream";
 }
 
+bool valid_index(Location *l, ClientData &client, File &file)
+{
+	int fd;
+	str index_filename;
+	str	root;
+
+	root = l->root;
+	if (l->root[l->root.length() -1] != '/')
+		root += '/';
+	if (client.path == l->path && l->is_index)
+	{
+		std::vector <str>::iterator i;
+		for (i = l->index.begin(); i != l->index.end(); i++)
+		{
+			index_filename = root + *i;
+			fd = open(index_filename.c_str(), O_RDONLY);
+			if (fd >= 0)
+			{
+				close(fd);
+				file.filename = index_filename;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 void Server::write_events(int fd)
 {
 	File			file;
@@ -298,7 +327,7 @@ void Server::write_events(int fd)
 				}
 				return ;
 			}
-			else if (!file.is_dir && file.is_read)
+			else if ((!file.is_dir && file.is_read) || valid_index(l, client_map[fd], file))
 			{
 				// WIP
 				file.file = new std::ifstream;
@@ -353,20 +382,6 @@ void Server::write_events(int fd)
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 				if (file.bytes_sent == -1 || (file.d == NULL && file.bytes_to_send == file.bytes_sent))
-				{
-					safe_close(fd, client_map);
-					return ;
-				}
-				pending_responses.insert(std::make_pair(fd, file));
-				return ;
-			}
-			else if (client_map[fd].path == l->path && l->is_index)
-			{
-				file.is_index = true;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 10\r\n\r\nIndex(WIP)";
-				file.bytes_to_send = client_map[fd].write_buffer.length();
-				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-				if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 				{
 					safe_close(fd, client_map);
 					return ;

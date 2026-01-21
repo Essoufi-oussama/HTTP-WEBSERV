@@ -55,7 +55,7 @@ str	size_of_all_links_in_autoindex(str &path, str client_path)
 		client_path.append("/");
 	while ((rent = readdir(d)) != NULL)
 	{
-		s += (strlen(rent->d_name) * 2) + (client_path.length()) + 16; // 16 for "<a href=''></a>\n"
+		s += (strlen(rent->d_name) * 2) + (client_path.length()) + 20; // 20 for "<a href=''></a><br>\n"
 	}
 	closedir(d);
 	return itostring(s + 853); // 853 size of the index template
@@ -118,7 +118,7 @@ bool list_dir(str &path, ClientData &client, File &response)
 		client.write_buffer.append(rent->d_name);
 		client.write_buffer  += "'>";
 		client.write_buffer.append(rent->d_name);
-		client.write_buffer += "</a>\n";
+		client.write_buffer += "</a><br>\n";
 	}
 	if (client.write_buffer.length() > RESPONSE_BUFFER_SIZE)
 		return 0;
@@ -178,18 +178,23 @@ void Server::write_events(int fd)
 			}
 			return;
 		}
-	}
-	if (client_map[fd].method == "GET")
-	{
-		if (pending_responses.find(fd) != pending_responses.end() && file.is_read && !file.is_dir)
+		else if (file.is_read && !file.is_dir)
 		{
 			file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 			bytes = file.file->gcount();
+			if (bytes == 0)
+			{
+				file.file->close();
+				delete file.file;
+				pending_responses.erase(fd);
+				safe_close(fd, client_map);
+				return ;
+			}
 			client_map[fd].write_buffer.clear();
 			client_map[fd].write_buffer.append(file.buff, bytes);
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
-			if (bytes == 0 || file.bytes_sent == -1)
+			if (file.bytes_sent == -1)
 			{
 				file.file->close();
 				delete file.file;
@@ -199,7 +204,10 @@ void Server::write_events(int fd)
 			}
 			return ;
 		}
-		std::cout << "CHECK " << client_map[fd].path << std::endl;
+	}
+	if (client_map[fd].method == "GET")
+	{
+		std::cout << "GET " << client_map[fd].path << std::endl;
 		l = check_location(client_map[fd].server_fd, client_map[fd].path);
 		file.path = l->path;
 		if (l && l->is_root)
@@ -218,7 +226,7 @@ void Server::write_events(int fd)
                     file.is_error = true;
                     file.is_cgi = false;
 					str error_page = err_page(err, http_status_text(err));
-					client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err) + " " + http_status_text(err) +"\r\nContent-Type: text/html\r\nContent-Length: ";
+					client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err) + " " + http_status_text(err) +"\r\nContent-Length: ";
 					client_map[fd].write_buffer += itostring(error_page.length());
 					client_map[fd].write_buffer += "\r\n\r\n";
 					client_map[fd].write_buffer += error_page;
@@ -226,14 +234,10 @@ void Server::write_events(int fd)
 					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 					if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 					{
-
 						safe_close(fd, client_map);
 						return;
 					}
-					if (file.bytes_sent < file.bytes_to_send)
-						pending_responses.insert(std::make_pair(fd, file));
-                    else
-                        safe_close(fd, client_map);
+					pending_responses.insert(std::make_pair(fd, file));
 				}
 				return ;
 			}
@@ -246,24 +250,26 @@ void Server::write_events(int fd)
 				bytes = file.file->gcount();
                 if ((bytes < RESPONSE_BUFFER_SIZE && bytes > 0 ) || bytes == (size_t)file.size)
 				{
-					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(bytes);
 					client_map[fd].write_buffer += "\r\n\r\n";
 					client_map[fd].write_buffer.append(file.buff, bytes);
 					file.bytes_to_send = client_map[fd].write_buffer.length();
 					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-                    if (file.bytes_sent == -1)
+                    if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
                     {
-                        safe_close(fd, client_map);
-                        return ;
+                        file.file->close();
+						delete file.file;
+						safe_close(fd, client_map);
+						return ;
                     }
-                    if (file.bytes_sent < file.bytes_to_send)
-                        pending_responses.insert(std::make_pair(fd, file));
+                    pending_responses.insert(std::make_pair(fd, file));
+					return ;
 				}
-				else if (bytes == RESPONSE_BUFFER_SIZE && file.size > bytes)
+				else if (bytes == RESPONSE_BUFFER_SIZE)
 				{
 					// work in progress (files bigger then RESPONSE_BUFFER_SIZE)
-					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ";
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(file.size);
 					client_map[fd].write_buffer += "\r\n\r\n";
 					client_map[fd].write_buffer.append(file.buff, bytes);
@@ -279,28 +285,12 @@ void Server::write_events(int fd)
 					pending_responses.insert(std::make_pair(fd, file));
 					return ;
 				}
-				else if (bytes == npos)
-				{
-					// i dont know 
-					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 16\r\n\r\nWork in progress";
-					file.bytes_to_send = client_map[fd].write_buffer.length();
-					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-					if (file.bytes_sent == -1)
-					{
-						file.file->close();
-						delete file.file;
-						safe_close(fd, client_map);
-						return ;
-					}
-					if (file.bytes_sent < file.bytes_to_send)
-						pending_responses.insert(std::make_pair(fd, file));
-				}
 			}
-			else if (file.is_dir && file.is_read)
+			else if (file.is_dir && file.is_read && l->is_autoindex)
 			{
 				// index and auto-index (WIP)
 				file.is_autoindex = true;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
 				list_dir(file.filename, client_map[fd], file);
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
@@ -315,7 +305,7 @@ void Server::write_events(int fd)
 			else if (file.is && !file.is_read)
 			{
 				// 403
-				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nForbidden";
+				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Length: 9\r\n\r\nForbidden";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
@@ -329,8 +319,9 @@ void Server::write_events(int fd)
 			else
 			{
 				// 404 not found (WIP)
+				file.is_error = true;
 				str error_page = err_page(404, "404 Page not found");
-				client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
+				client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Length: ";
 				client_map[fd].write_buffer += itostring(error_page.length());
 				client_map[fd].write_buffer += "\r\n\r\n";
 				client_map[fd].write_buffer += error_page;
@@ -369,7 +360,7 @@ void Server::write_events(int fd)
 		{
 			// 404 not found (WIP)
 			str error_page = err_page(404, "404 Page not found");
-			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
+			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Length: ";
 			client_map[fd].write_buffer += itostring(error_page.length());
 			client_map[fd].write_buffer += "\r\n\r\n";
 			client_map[fd].write_buffer += error_page;

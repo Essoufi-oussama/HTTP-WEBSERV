@@ -45,26 +45,29 @@ str get_file_form_uri(str &location, str &uri, str &root)
 	return filename;
 }
 
-str	size_of_all_links_in_autoindex(str &path, str root)
+str	size_of_all_links_in_autoindex(str &path, str client_path)
 {
 	DIR *d = opendir(path.c_str());
 	dirent *rent;
 	size_t s = 0;
 	
-	root.append("/");
+	if (client_path[client_path.length() - 1] != '/')
+		client_path.append("/");
 	while ((rent = readdir(d)) != NULL)
 	{
-		s += (strlen(rent->d_name) * 2) + (root.length()) + 16; // 16 for "<a href=''></a>\n"
+		s += (strlen(rent->d_name) * 2) + (client_path.length()) + 16; // 16 for "<a href=''></a>\n"
 	}
 	closedir(d);
 	return itostring(s + 853); // 853 size of the index template
 }
 
-bool list_dir(str &path, ClientData &client, str root, File &response)
+bool list_dir(str &path, ClientData &client, File &response)
 {
 	dirent *rent;
-	
-	root.append("/");
+	str	client_path = client.path;
+
+	if (client_path[client_path.length() - 1] != '/')
+		client_path.append("/");
 	if (response.d == NULL)
 	{
 		response.d = opendir(path.c_str());
@@ -111,7 +114,7 @@ bool list_dir(str &path, ClientData &client, str root, File &response)
 	while (client.write_buffer.length() < RESPONSE_BUFFER_SIZE && (rent = readdir(response.d)) != NULL)
 	{
 		client.write_buffer += "<a href='";
-		client.write_buffer += root;
+		client.write_buffer += client_path;
 		client.write_buffer.append(rent->d_name);
 		client.write_buffer  += "'>";
 		client.write_buffer.append(rent->d_name);
@@ -165,7 +168,7 @@ void Server::write_events(int fd)
 		}
 		else if (file.is_autoindex)
 		{
-			list_dir(file.filename, client_map[fd], file.path, file);
+			list_dir(file.filename, client_map[fd], file);
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 			if (file.bytes_sent == -1 || file.d == NULL)
@@ -221,20 +224,20 @@ void Server::write_events(int fd)
 					client_map[fd].write_buffer += error_page;
 					file.bytes_to_send = client_map[fd].write_buffer.length();
 					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-					if (file.bytes_sent == -1)
+					if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 					{
-                        pending_responses.erase(fd);
-                        safe_close(fd, client_map);
+
+						safe_close(fd, client_map);
 						return;
 					}
 					if (file.bytes_sent < file.bytes_to_send)
 						pending_responses.insert(std::make_pair(fd, file));
                     else
                         safe_close(fd, client_map);
-                }
-                return;
-            }
-            else if (!file.is_dir && file.is_read)
+				}
+				return ;
+			}
+			else if (!file.is_dir && file.is_read)
 			{
 				// WIP
 				file.file = new std::ifstream;
@@ -297,8 +300,8 @@ void Server::write_events(int fd)
 			{
 				// index and auto-index (WIP)
 				file.is_autoindex = true;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, l->path) + "\r\n\r\n";
-				list_dir(file.filename, client_map[fd], l->path, file);
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
+				list_dir(file.filename, client_map[fd], file);
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 				if (file.bytes_sent == -1 || file.d == NULL)

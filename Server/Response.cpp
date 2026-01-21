@@ -157,7 +157,7 @@ void Server::write_events(int fd)
 			}
 			return ;
 		}
-		if (file.is_error)
+		if (file.is_error || file.is_cgi)
 		{
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
@@ -205,14 +205,15 @@ void Server::write_events(int fd)
 			file.file_stat();
 			if (!file.is_dir && file.is_exec && client_map[fd].is_cgi)
 			{
+				file.is_cgi = true;
 				try{
-
 					client_map[fd].req_cgi_file = file.filename;
 					cgi(fd);
 				}
 				catch (int err)
 				{
 					file.is_error = true;
+					file.is_cgi = false;
 					str error_page = err_page(err, http_status_text(err));
 					client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err); + " " + http_status_text(err) +"\r\nContent-Type: text/html\r\nContent-Length: ";
 					client_map[fd].write_buffer += itostring(error_page.length());

@@ -103,5 +103,6 @@ void split(std::vector<std::string> &lines, std::string &content, std::string se
 std::string trim(std::string &str);
 bool check_digit(std::string str);
 void split_ws(std::vector<std::string> &lines, std::string &content);
+void classic_split(std::vector<std::string> &lines, std::string &content, std::string sep);
 
 #endif

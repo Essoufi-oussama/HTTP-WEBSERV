@@ -143,11 +143,52 @@ void File::file_stat()
 	is = true;
 }
 
+/*
+	image/gif
+	image/jpeg
+	image/png
+	video/mp4
+	text/css
+	text/html
+	text/javascript
+	text/plain
+	application/octet-stream
+*/
+
+str content_type(str &file)
+{
+	size_t pos = file.find_last_of('.');
+	str ext;
+	if (pos != npos)
+	{
+		ext = file.substr(pos + 1);
+	}
+	if (ext == "gif")
+		return "image/gif";
+	else if (ext == "jpeg")
+		return "image/jpeg";
+	else if (ext == "png")
+		return "image/png";
+	else if (ext == "mp4")
+		return "video/mp4";
+	else if (ext == "css")
+		return "text/css";
+	else if (ext == "html")
+		return "text/html";
+	else if (ext == "js")
+		return "text/javascript";
+	else if (ext == "txt")
+		return "text/plain";
+	else
+		return "application/octet-stream";
+}
+
 void Server::write_events(int fd)
 {
 	File			file;
 	Location		*l;
 	size_t			bytes;
+	ssize_t			tmp;
 
 	if (pending_responses.find(fd) != pending_responses.end())
 	{
@@ -156,7 +197,21 @@ void Server::write_events(int fd)
 		{
 			while (file.bytes_sent < file.bytes_to_send)
 			{
-				file.bytes_sent += send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
+				tmp = send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
+				if (tmp == -1)
+				{
+					if (file.is_reg)
+					{
+						file.file->close();
+						delete file.file;
+					}
+					pending_responses.erase(fd);
+					safe_close(fd, client_map);
+					return ;
+				}
+				else if (tmp == 0)
+					break ;
+				file.bytes_sent += tmp;
 			}
 			return ;
 		}
@@ -226,7 +281,7 @@ void Server::write_events(int fd)
                     file.is_error = true;
                     file.is_cgi = false;
 					str error_page = err_page(err, http_status_text(err));
-					client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err) + " " + http_status_text(err) +"\r\nContent-Length: ";
+					client_map[fd].write_buffer = "HTTP/1.0 " + itostring(err) + " " + http_status_text(err) +"\r\nContent-Type: text/html\r\nContent-Length: ";
 					client_map[fd].write_buffer += itostring(error_page.length());
 					client_map[fd].write_buffer += "\r\n\r\n";
 					client_map[fd].write_buffer += error_page;
@@ -248,9 +303,10 @@ void Server::write_events(int fd)
 				file.file->open(file.filename);
 				file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 				bytes = file.file->gcount();
+				file.is_reg = true;
                 if ((bytes < RESPONSE_BUFFER_SIZE && bytes > 0 ) || bytes == (size_t)file.size)
 				{
-					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Length: ";
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: "+ content_type(file.filename) +"\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(bytes);
 					client_map[fd].write_buffer += "\r\n\r\n";
 					client_map[fd].write_buffer.append(file.buff, bytes);
@@ -269,7 +325,7 @@ void Server::write_events(int fd)
 				else if (bytes == RESPONSE_BUFFER_SIZE)
 				{
 					// work in progress (files bigger then RESPONSE_BUFFER_SIZE)
-					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Length: ";
+					client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: "+ content_type(file.filename) +"\r\nContent-Length: ";
 					client_map[fd].write_buffer += std::to_string(file.size);
 					client_map[fd].write_buffer += "\r\n\r\n";
 					client_map[fd].write_buffer.append(file.buff, bytes);
@@ -290,7 +346,7 @@ void Server::write_events(int fd)
 			{
 				// index and auto-index (WIP)
 				file.is_autoindex = true;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
 				list_dir(file.filename, client_map[fd], file);
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
@@ -305,7 +361,8 @@ void Server::write_events(int fd)
 			else if (file.is && !file.is_read)
 			{
 				// 403
-				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Length: 9\r\n\r\nForbidden";
+				file.is_error = true;
+				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/html\r\nContent-Length: 9\r\n\r\nForbidden";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
@@ -321,7 +378,7 @@ void Server::write_events(int fd)
 				// 404 not found (WIP)
 				file.is_error = true;
 				str error_page = err_page(404, "404 Page not found");
-				client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Length: ";
+				client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
 				client_map[fd].write_buffer += itostring(error_page.length());
 				client_map[fd].write_buffer += "\r\n\r\n";
 				client_map[fd].write_buffer += error_page;
@@ -359,8 +416,9 @@ void Server::write_events(int fd)
 		else
 		{
 			// 404 not found (WIP)
+			file.is_error = true;
 			str error_page = err_page(404, "404 Page not found");
-			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Length: ";
+			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
 			client_map[fd].write_buffer += itostring(error_page.length());
 			client_map[fd].write_buffer += "\r\n\r\n";
 			client_map[fd].write_buffer += error_page;

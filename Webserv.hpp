@@ -42,6 +42,7 @@ class File
 			is_autoindex = false;
 			is_index = false;
 			is_exec = false;
+			is_reg = false;
 			d = NULL;
 		}
         File(const File &obj)
@@ -61,6 +62,7 @@ class File
 			this->is_autoindex = obj.is_autoindex;
 			this->is_index = obj.is_index;
 			this->is_exec = obj.is_exec;
+			this->is_reg = obj.is_reg;
 			this->d = obj.d;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
@@ -84,6 +86,7 @@ class File
 			this->is_autoindex = obj.is_autoindex;
 			this->is_index = obj.is_index;
 			this->is_exec = obj.is_exec;
+			this->is_reg = obj.is_reg;
 			this->d = obj.d;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
@@ -108,6 +111,7 @@ class File
 		bool	is_autoindex;
 		bool	is_index;
 		bool	is_exec;
+		bool	is_reg;
 		void	file_stat();
 };
 

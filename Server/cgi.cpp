@@ -165,6 +165,7 @@ int Server::cgi(int fd, File file)
             throw 500;
         // if (!nph)
         //     parse_header()
+        (void)nph;
         file.bytes_to_send = client_map[fd].write_buffer.length();
         file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
         if (file.bytes_sent == -1)

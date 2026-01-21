@@ -159,6 +159,7 @@ str content_type(str &file)
 {
 	size_t pos = file.find_last_of('.');
 	str ext;
+
 	if (pos != npos)
 	{
 		ext = file.substr(pos + 1);
@@ -215,7 +216,7 @@ void Server::write_events(int fd)
 			}
 			return ;
 		}
-		if (file.is_error || file.is_cgi)
+		if (file.is_error || file.is_cgi || file.is_index)
 		{
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
@@ -268,6 +269,7 @@ void Server::write_events(int fd)
 		if (l && l->is_root)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
+			std::cout << "RETURN " << file.filename << std::endl;
 			file.file_stat();
 			if (!file.is_dir && file.is_exec && client_map[fd].is_cgi)
 			{
@@ -342,7 +344,7 @@ void Server::write_events(int fd)
 					return ;
 				}
 			}
-			else if (file.is_dir && file.is_read && l->is_autoindex)
+			else if (file.is_dir && file.is_read && l->autoindex)
 			{
 				// index and auto-index (WIP)
 				file.is_autoindex = true;
@@ -350,7 +352,21 @@ void Server::write_events(int fd)
 				list_dir(file.filename, client_map[fd], file);
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
-				if (file.bytes_sent == -1 || file.d == NULL)
+				if (file.bytes_sent == -1 || (file.d == NULL && file.bytes_to_send == file.bytes_sent))
+				{
+					safe_close(fd, client_map);
+					return ;
+				}
+				pending_responses.insert(std::make_pair(fd, file));
+				return ;
+			}
+			else if (client_map[fd].path == l->path && l->is_index)
+			{
+				file.is_index = true;
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 10\r\n\r\nIndex(WIP)";
+				file.bytes_to_send = client_map[fd].write_buffer.length();
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+				if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 				{
 					safe_close(fd, client_map);
 					return ;
@@ -365,13 +381,13 @@ void Server::write_events(int fd)
 				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/html\r\nContent-Length: 9\r\n\r\nForbidden";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-				if (file.bytes_sent == -1)
+				if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 				{
 					safe_close(fd, client_map);
 					return ;
 				}
-				if (file.bytes_sent < file.bytes_to_send)
-					pending_responses.insert(std::make_pair(fd, file));
+				pending_responses.insert(std::make_pair(fd, file));
+				return ;
 			}
 			else
 			{
@@ -384,13 +400,13 @@ void Server::write_events(int fd)
 				client_map[fd].write_buffer += error_page;
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-				if (file.bytes_sent == -1)
+				if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 				{
 					safe_close(fd, client_map);
 					return ;
 				}
-				if (file.bytes_sent < file.bytes_to_send)
-					pending_responses.insert(std::make_pair(fd, file));
+				pending_responses.insert(std::make_pair(fd, file));
+				return ;
 			}
 		}
 		else if (l && l->is_return)
@@ -403,15 +419,15 @@ void Server::write_events(int fd)
 			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent == -1)
+			if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 			{
 				file.file->close();
 				delete file.file;
 				safe_close(fd, client_map);
 				return ;
 			}
-			if (file.bytes_sent < file.bytes_to_send)
-				pending_responses.insert(std::make_pair(fd, file));
+			pending_responses.insert(std::make_pair(fd, file));
+			return ;
 		}
 		else
 		{
@@ -424,15 +440,15 @@ void Server::write_events(int fd)
 			client_map[fd].write_buffer += error_page;
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent == -1)
+			if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
 			{
 				file.file->close();
 				delete file.file;
 				safe_close(fd, client_map);
 				return ;
 			}
-			if (file.bytes_sent < file.bytes_to_send)
-				pending_responses.insert(std::make_pair(fd, file));
+			pending_responses.insert(std::make_pair(fd, file));
+			return ;
 		}
 	}
 	safe_close(fd, client_map);

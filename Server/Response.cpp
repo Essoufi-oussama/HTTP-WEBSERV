@@ -429,7 +429,10 @@ void Server::write_events(int fd)
 			// redirection (WIP)
 			client_map[fd].write_buffer = "HTTP/1.0 ";
 			client_map[fd].write_buffer += itostring(l->reder.first);
-			client_map[fd].write_buffer += " Found\r\nLocation: ";
+			if (l->reder.first == 302)
+				client_map[fd].write_buffer += " Found\r\nLocation: ";
+			else
+				client_map[fd].write_buffer += " Moved Permanently\r\nLocation: ";
 			client_map[fd].write_buffer += l->reder.second;
 			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();

@@ -213,83 +213,84 @@ bool valid_index(Location *l, ClientData &client, File &file)
 	return false;
 }
 
+void Server::pending_response(int fd)
+{
+	ssize_t			tmp;
+	File			file;
+	size_t			bytes;
+
+	file = pending_responses[fd];
+	if (file.bytes_sent < file.bytes_to_send)
+	{
+		while (file.bytes_sent < file.bytes_to_send)
+		{
+			tmp = send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
+			if (tmp == -1)
+			{
+				if (file.is_reg)
+				{
+					file.file->close();
+					delete file.file;
+				}
+				pending_responses.erase(fd);
+				safe_close(fd, client_map);
+				return ;
+			}
+			else if (tmp == 0)
+				break ;
+			file.bytes_sent += tmp;
+		}
+		return ;
+	}
+	if (file.is_error || file.is_cgi || file.is_index)
+	{
+		pending_responses.erase(fd);
+		safe_close(fd, client_map);
+	}
+	else if (file.is_autoindex)
+	{
+		list_dir(file.filename, client_map[fd], file);
+		file.bytes_to_send = client_map[fd].write_buffer.length();
+		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+		if (file.bytes_sent == -1 || file.d == NULL)
+		{
+			pending_responses.erase(fd);
+			safe_close(fd, client_map);
+		}
+	}
+	else if (file.is_read && !file.is_dir)
+	{
+		file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
+		bytes = file.file->gcount();
+		if (bytes == 0)
+		{
+			file.file->close();
+			delete file.file;
+			pending_responses.erase(fd);
+			safe_close(fd, client_map);
+			return ;
+		}
+		client_map[fd].write_buffer.clear();
+		client_map[fd].write_buffer.append(file.buff, bytes);
+		file.bytes_to_send = client_map[fd].write_buffer.length();
+		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+		if (file.bytes_sent == -1)
+		{
+			file.file->close();
+			delete file.file;
+			pending_responses.erase(fd);
+			safe_close(fd, client_map);
+			return ;
+		}
+	}
+}
+
 void Server::write_events(int fd)
 {
 	File			file;
 	Location		*l;
 	size_t			bytes;
-	ssize_t			tmp;
 
-	if (pending_responses.find(fd) != pending_responses.end())
-	{
-		file = pending_responses[fd];
-		if (file.bytes_sent < file.bytes_to_send)
-		{
-			while (file.bytes_sent < file.bytes_to_send)
-			{
-				tmp = send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
-				if (tmp == -1)
-				{
-					if (file.is_reg)
-					{
-						file.file->close();
-						delete file.file;
-					}
-					pending_responses.erase(fd);
-					safe_close(fd, client_map);
-					return ;
-				}
-				else if (tmp == 0)
-					break ;
-				file.bytes_sent += tmp;
-			}
-			return ;
-		}
-		if (file.is_error || file.is_cgi || file.is_index)
-		{
-			pending_responses.erase(fd);
-			safe_close(fd, client_map);
-			return ;
-		}
-		else if (file.is_autoindex)
-		{
-			list_dir(file.filename, client_map[fd], file);
-			file.bytes_to_send = client_map[fd].write_buffer.length();
-			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
-			if (file.bytes_sent == -1 || file.d == NULL)
-			{
-				pending_responses.erase(fd);
-				safe_close(fd, client_map);
-			}
-			return;
-		}
-		else if (file.is_read && !file.is_dir)
-		{
-			file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
-			bytes = file.file->gcount();
-			if (bytes == 0)
-			{
-				file.file->close();
-				delete file.file;
-				pending_responses.erase(fd);
-				safe_close(fd, client_map);
-				return ;
-			}
-			client_map[fd].write_buffer.clear();
-			client_map[fd].write_buffer.append(file.buff, bytes);
-			file.bytes_to_send = client_map[fd].write_buffer.length();
-			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
-			if (file.bytes_sent == -1)
-			{
-				file.file->close();
-				delete file.file;
-				pending_responses.erase(fd);
-				safe_close(fd, client_map);
-				return ;
-			}
-			return ;
-		}
-	}
 	if (client_map[fd].method == "GET")
 	{
 		std::cout << "GET " << client_map[fd].path << std::endl;
@@ -364,37 +365,11 @@ void Server::write_events(int fd)
 			}
 			else if (file.is && !file.is_read)
 			{
-				// 403
-				file.is_error = true;
-				client_map[fd].write_buffer = "HTTP/1.0 403 Forbidden\r\nContent-Type: text/html\r\nContent-Length: 9\r\n\r\nForbidden";
-				file.bytes_to_send = client_map[fd].write_buffer.length();
-				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-				if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
-				{
-					safe_close(fd, client_map);
-					return ;
-				}
-				pending_responses.insert(std::make_pair(fd, file));
-				return ;
+				throw 403;
 			}
 			else
 			{
-				// 404 not found (WIP)
-				file.is_error = true;
-				str error_page = err_page(404, "404 Page not found");
-				client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
-				client_map[fd].write_buffer += itostring(error_page.length());
-				client_map[fd].write_buffer += "\r\n\r\n";
-				client_map[fd].write_buffer += error_page;
-				file.bytes_to_send = client_map[fd].write_buffer.length();
-				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-				if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
-				{
-					safe_close(fd, client_map);
-					return ;
-				}
-				pending_responses.insert(std::make_pair(fd, file));
-				return ;
+				throw 404;
 			}
 		}
 		else if (l && l->is_return)
@@ -422,24 +397,7 @@ void Server::write_events(int fd)
 		}
 		else
 		{
-			// 404 not found (WIP)
-			file.is_error = true;
-			str error_page = err_page(404, "404 Page not found");
-			client_map[fd].write_buffer = "HTTP/1.0 404 Not Found\r\nContent-Type: text/html\r\nContent-Length: ";
-			client_map[fd].write_buffer += itostring(error_page.length());
-			client_map[fd].write_buffer += "\r\n\r\n";
-			client_map[fd].write_buffer += error_page;
-			file.bytes_to_send = client_map[fd].write_buffer.length();
-			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-			if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
-			{
-				file.file->close();
-				delete file.file;
-				safe_close(fd, client_map);
-				return ;
-			}
-			pending_responses.insert(std::make_pair(fd, file));
-			return ;
+			throw 404;
 		}
 	}
 	safe_close(fd, client_map);

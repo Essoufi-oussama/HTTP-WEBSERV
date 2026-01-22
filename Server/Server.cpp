@@ -101,7 +101,34 @@ void Server::run()
                 read_events(fd);
             if (events[i].events & EPOLLOUT)
             {
-                write_events(fd);
+				try
+				{
+					if (pending_responses.find(fd) != pending_responses.end())
+						pending_response(fd);
+					else
+						write_events(fd);
+				}
+				catch(int code)
+				{
+					File file;
+					file.is_error = true;
+					str error_page = err_page(code, http_status_text(code));
+					client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) + " "+ http_status_text(code) +"\r\nContent-Type: text/html\r\nContent-Length: ";
+					client_map[fd].write_buffer += itostring(error_page.length());
+					client_map[fd].write_buffer += "\r\n\r\n";
+					client_map[fd].write_buffer += error_page;
+					file.bytes_to_send = client_map[fd].write_buffer.length();
+					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+					if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+					{
+						safe_close(fd, client_map);
+						continue ;
+					}
+					pending_responses.insert(std::make_pair(fd, file));
+					continue ;
+				}
+				
+                // write_events(fd);
                 // if (!client_map[fd].is_cgi)
                 // else
                 //     cgi(fd);

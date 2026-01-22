@@ -134,6 +134,7 @@ class Server
         void send_error_code(int fd, int error_code);
         void safe_close(int fd, ClientDataMap& map);
         void read_events(int fd);
+		void pending_response(int fd);
         void write_events(int fd);
         Location *check_location(int serverfd , std::string& client_path);
 		void disconnect_events(int fd);

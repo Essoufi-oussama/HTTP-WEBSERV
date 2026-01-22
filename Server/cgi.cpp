@@ -52,97 +52,26 @@ char **create_env(ClientData& client)
     return env;
 }
 
-std::vector<std::string> parse_headers(const std::string& headers)
-{
-    size_t line_end = headers.find("\r\n", 0);
-    size_t last = 0;
-    std::vector<std::string> arr_header;
-    while(line_end != npos)
-    {
-        if (line_end - last > MAX_HEADER_LENGTH)
-            throw 500;
-    
-        size_t semicolon_pos = headers.find(':');
-        if (semicolon_pos == 0 || semicolon_pos == npos || semicolon_pos > line_end)
-            throw 500;
-        for (size_t i = 0; i < semicolon_pos; i++)
-        {
-            if (std::isspace(headers[i]))
-                throw 500;
-        }
-        for (size_t i = semicolon_pos; i < line_end; i++)
-        {
-            if ((headers[i] < 32 && headers[i] != 9) || headers[i] == 127)
-                throw 500;
-        }
-        std::string tmp = headers.substr(line_end);
-        arr_header.push_back(tmp);
-        last = line_end;
-        line_end = headers.find("\r\n", line_end + 1);
-    }
-    return arr_header;
-}
+// static bool check_nph(std::string file)
+// {
+//     size_t pos = file.find("_");
+//     if (pos != npos)
+//     {
+//         std::string tmp = file.substr(0, pos);
+//         std::cout << tmp << std::endl;
+//         if (tmp == "nph")
+//             return true;
+//         else
+//             return false;
+//     }
+//     return false;
+// }
 
-static bool check_nph(std::string file)
-{
-    size_t pos = file.find("-");
-    if (pos != npos)
-    {
-        std::string tmp = file.substr(0, pos);
-        if (tmp == "nph")
-            return true;
-        else
-            return false;
-    }
-    return false;
-}
 
-static void handle_headers(std::string& buff)
-{
-    size_t pos = buff.find("\n\n");
-    std::vector<std::string> arr_headers;
-    if (pos == npos)
-        pos = buff.find("\r\n\r\n");
-    if (pos != npos)
-    {
-        std::string headers = buff.substr(0, pos);
-        classic_split(arr_headers, headers, "\r\n");
-        for (size_t i = 0; i < arr_headers.size(); i++)
-        {
-            std::vector<std::string> tmp;
-            split(tmp, arr_headers[i], ":");
-            if (tmp.size() != 2)
-            {
-                std::cout << arr_headers[i] + "\n";
-                    throw 502;
-            }
-            else
-            {
-                if (tmp[0] == "status")
-                {
-                    arr_headers[i] = "http/1.0 " + tmp[1];
-                }
-            }
-        }
-    }
-    std::string body = buff.substr(pos);
-    arr_headers.push_back("Content-length: " + itostring(body.size()));
-    buff.clear();
-    for (size_t i = 0; i < arr_headers.size(); i++)
-    {
-        buff += arr_headers[i];
-        buff += "\r\n";
-    }
-    buff += "\r\n";
-    buff += body;
-    std::cout << buff << std::endl;
-}
-
-int Server::cgi(int fd, File& file)
+int Server::cgi(int fd)
 {
     int p_fd[2];
-    char buff[4096];
-    std::string content;
+    // char buff[4096];
     int in_fd = -1;
     if (!client_map[fd].cgi_filename.empty())
     {
@@ -152,15 +81,15 @@ int Server::cgi(int fd, File& file)
         unlink(client_map[fd].cgi_filename.c_str());
     }
     char **env = create_env(client_map[fd]);
-    std::string filename = client_map[fd].req_cgi_file;
-    bool nph = check_nph(filename);
+    std::string path = client_map[fd].req_cgi_file;
+    // bool nph = check_nph(path);
     std::string executable;
-    size_t p = filename.find_last_of('.');
+    size_t p = path.find_last_of('.');
     if (p == npos)
         throw 500;
-    std::string exet = filename.substr(p);
+    std::string exet = path.substr(p);
     executable = server_map[client_map[fd].server_fd].cgi_exe_path[exet];
-    char *arg[] = {(char *)executable.c_str(), (char *)filename.c_str(), NULL};
+    char *arg[] = {(char *)executable.c_str(), (char *)path.c_str(), NULL};
     if (pipe(p_fd) != 0)
         throw 500;
     int pid = fork();
@@ -189,36 +118,6 @@ int Server::cgi(int fd, File& file)
         exit(1);
     }
     else
-    {
-        int status;
-        int len;
-        std::vector<std::string> arr_header;
-        close(p_fd[1]);
-        while ((len = read(p_fd[0], buff, 4096)) > 0)
-            client_map[fd].write_buffer.append(buff, len);
-        waitpid(pid, &status, 0);
-        for (int i = 0; env[i]; i++)
-            delete[] env[i];
-        delete[] env;
-        close(p_fd[0]);
-        if (in_fd != -1)
-            close(in_fd);
-        if (WEXITSTATUS(status))
-            throw 500;
-        if (!nph)
-            handle_headers(client_map[fd].write_buffer);
-        file.bytes_to_send = client_map[fd].write_buffer.length();
-        file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-        if (file.bytes_sent == -1)
-        {
-            pending_responses.erase(fd);
-            safe_close(fd, client_map);
-            throw 500;
-        }
-        if (file.bytes_sent < file.bytes_to_send)
-            pending_responses.insert(std::make_pair(fd, file));
-        else
-            safe_close(fd, client_map);
-    }
+    {}
     return 0;
 }

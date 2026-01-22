@@ -478,31 +478,6 @@ void Parser::err_p(Server_data &srv, size_t &i)
     }
 }
 
-void Parser::cgi_exe_path(Server_data &srv, size_t &i)
-{
-    size_t args = 0;
-    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-        args++;
-    if (args < 2 || args > 4)
-        throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
-    if (args == 4 && tokens[args + i][0] != ';')
-        throw std::runtime_error("Webserv:  invalid \"cgi_exe_path\" directive");
-    i++;
-    std::string exe = tokens[i];
-    if (exe[0] != '.' || exe == "." || exe.find(".", 1) != npos)
-        throw std::runtime_error("Webserv: invalid \"cgi_exe_path\" extention : " + exe);
-    if (srv.cgi_exe_path.find(exe) != srv.cgi_exe_path.end())
-        throw std::runtime_error("Webserv: two or more \"cgi_exe_path\" directive with the same extention");
-    i++;
-    std::string state = tokens[i];
-    size_t simicolon = state.find(";");
-    if (simicolon != npos)
-        state.erase(state.begin() + simicolon);
-    if (state.find("//") != npos || state.empty())
-        throw std::runtime_error("Webserv: invalid path in \"cgi_exe_path\" directive");
-    srv.cgi_exe_path[exe] = state;
-}
-
 void Parser::server_parse(size_t& i)
 {
     Server_data srv;
@@ -534,8 +509,6 @@ void Parser::server_parse(size_t& i)
             cmbs(srv, i);
         else if (tokens[i] == "error_page")
             err_p(srv, i);
-        else if (tokens[i] == "cgi_exe_path")
-            cgi_exe_path(srv, i);
         else if (tokens[i] == ";")
             ;
         else

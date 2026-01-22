@@ -48,16 +48,27 @@ struct UploadHandler
 };
 
 
+struct cgiData
+{
+    cgiData() : pid(-1), read_fd(-1), cgi_fd(-1), cgi_run(false), cgi_filename(""){}
+    std::string req_cgi_file;
+    std::string query;
+    int pid;
+    int read_fd;
+    int cgi_fd;
+    bool cgi_run;
+    std::string cgi_filename;
+};
+
 struct ClientData
 {
-    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), bytes_received(0), parsed_offset (0), content_length(0), cgi_fd(-1), cgi_filename(""),end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
+    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), bytes_received(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
     int server_fd;
     std::string read_buffer;
     std::string write_buffer;
     std::string path;
     std::string method;
-    std::string query;
-    std::string req_cgi_file;
+    cgiData cgi_data;
     StringMap headers;
     UploadHandler upload;
     size_t bytes_sent;
@@ -65,8 +76,6 @@ struct ClientData
     size_t parsed_offset;
     size_t content_length;
     size_t max_body_size;
-    int cgi_fd;
-    std::string cgi_filename;
     bool end_headers_found;
     bool headers_done;
     bool keep_alive;

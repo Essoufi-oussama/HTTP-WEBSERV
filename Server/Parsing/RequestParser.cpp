@@ -29,8 +29,8 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
         return false;
     if (query_loc != npos)
     {
-        client.query = path.substr(query_loc + 1);
-        path.erase(query_loc, client.query.size() + 1);
+        client.cgi_data.query = path.substr(query_loc + 1);
+        path.erase(query_loc, client.cgi_data.query.size() + 1);
     }
     return true;
 }

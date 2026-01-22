@@ -106,7 +106,12 @@ void Server::run()
 					if (pending_responses.find(fd) != pending_responses.end())
 						pending_response(fd);
 					else
-						write_events(fd);
+                    {
+                        if (client_map[fd].is_cgi)
+                            cgi(fd);
+                        else
+                            write_events(fd);
+                    }
 				}
 				catch(int code)
 				{

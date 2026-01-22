@@ -47,42 +47,77 @@ char **create_env(ClientData& client)
         env[i++] = ft_strdup(it->first + "=" + trim(it->second));
         it++;
     }
-    env[i] = ft_strdup("query=" + client.query);
+    env[i] = ft_strdup("query=" + client.cgi_data.query);
     env[i + 1] = NULL;
     return env;
 }
 
-// static bool check_nph(std::string file)
-// {
-//     size_t pos = file.find("_");
-//     if (pos != npos)
-//     {
-//         std::string tmp = file.substr(0, pos);
-//         std::cout << tmp << std::endl;
-//         if (tmp == "nph")
-//             return true;
-//         else
-//             return false;
-//     }
-//     return false;
-// }
+static bool check_nph(std::string file)
+{
+    size_t slash = file.find_last_of("/");
+    if (slash != npos)
+        file = file.substr(slash);
+    size_t pos = file.find("_");
+    if (pos != npos)
+    {
+        std::string tmp = file.substr(0, pos);
+        std::cout << tmp << std::endl;
+        if (tmp == "nph")
+            return true;
+        else
+            return false;
+    }
+    return false;
+}
 
+void Server::cgi_response(int fd)
+{
+    char buff[32000];
+    int status;
+    int len = read(client_map[fd].cgi_data.read_fd, buff, 32000);
+    if (len == 0)
+    {
+        close(client_map[fd].cgi_data.read_fd);
+        waitpid(client_map[fd].cgi_data.pid, &status, NULL);
+        alarm(0);
+        safe_close(fd, client_map);
+    }
+    else if (len == -1)
+    {
+        close(client_map[fd].cgi_data.read_fd);
+        throw 500;
+    }
+    else
+        client_map[fd].write_buffer.append(buff, len);
+    if (check_nph(client_map[fd].cgi_data.req_cgi_file))
+    {
+        File file;
+        file.bytes_to_send = client_map[fd].write_buffer.length();
+        file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+        if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+            return ;
+        pending_responses.insert(std::make_pair(fd, file));
+    }
+}
 
 int Server::cgi(int fd)
 {
-    int p_fd[2];
-    // char buff[4096];
-    int in_fd = -1;
-    if (!client_map[fd].cgi_filename.empty())
+    if (client_map[fd].cgi_data.cgi_run)
     {
-        in_fd = open(client_map[fd].cgi_filename.c_str(), O_RDONLY);
+        cgi_response(fd);
+        return;
+    }
+    int p_fd[2];
+    int in_fd = -1;
+    if (!client_map[fd].cgi_data.cgi_filename.empty())
+    {
+        in_fd = open(client_map[fd].cgi_data.cgi_filename.c_str(), O_RDONLY);
         if (in_fd == -1)
             throw 500;
-        unlink(client_map[fd].cgi_filename.c_str());
+        std::remove(client_map[fd].cgi_data.cgi_filename.c_str());
     }
     char **env = create_env(client_map[fd]);
-    std::string path = client_map[fd].req_cgi_file;
-    // bool nph = check_nph(path);
+    std::string path = client_map[fd].cgi_data.req_cgi_file;
     std::string executable;
     size_t p = path.find_last_of('.');
     if (p == npos)
@@ -92,14 +127,14 @@ int Server::cgi(int fd)
     char *arg[] = {(char *)executable.c_str(), (char *)path.c_str(), NULL};
     if (pipe(p_fd) != 0)
         throw 500;
-    int pid = fork();
-    if (pid == -1)
+    client_map[fd].cgi_data.pid = fork();
+    if (client_map[fd].cgi_data.pid == -1)
     {
         close(p_fd[1]);
         close(p_fd[0]);
         throw 500;
     }
-    else if (pid == 0)
+    else if (client_map[fd].cgi_data.pid == 0)
     {
         if (in_fd != -1)
         {
@@ -118,6 +153,13 @@ int Server::cgi(int fd)
         exit(1);
     }
     else
-    {}
+    {
+        close(p_fd[0]);
+        if(in_fd != -1)
+            close(in_fd);
+        client_map[fd].cgi_data.read_fd = p_fd[1];
+        // alam(30);
+        client_map[fd].cgi_data.cgi_run = true;
+    }
     return 0;
 }

@@ -4,13 +4,13 @@
 
 void Server::initialise_post_request(ClientData& client_data)
 {
-    if(client_data.is_cgi && client_data.content_length > 0 && client_data.cgi_fd == -1)
+    if(client_data.is_cgi && client_data.content_length > 0 && client_data.cgi_data.cgi_fd == -1)
     {
-        client_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
-        while (access( client_data.cgi_filename.c_str(), F_OK) == 0)
-            client_data.cgi_filename +=  "_";
-        client_data.cgi_fd = open( client_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
-        if (client_data.cgi_fd == -1)
+        client_data.cgi_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
+        while (access( client_data.cgi_data.cgi_filename.c_str(), F_OK) == 0)
+            client_data.cgi_data.cgi_filename +=  "_";
+        client_data.cgi_data.cgi_fd = open( client_data.cgi_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        if (client_data.cgi_data.cgi_fd == -1)
             throw 500;
         return ;
     }
@@ -26,7 +26,7 @@ void write_cgi_body(ClientData &data)
     size_t offset = 0;
     while (offset < bytes_to_write)
     {
-        ssize_t n = write(data.cgi_fd, data.read_buffer.data() + offset, bytes_to_write - offset);
+        ssize_t n = write(data.cgi_data.cgi_fd, data.read_buffer.data() + offset, bytes_to_write - offset);
         if (n > 0)
         {
             offset += n;
@@ -58,16 +58,16 @@ void Server::client_read(int fd, ClientData& client_data)
             }
             initialise_post_request(client_data);
             
-            if (client_data.cgi_fd != -1)
+            if (client_data.cgi_data.cgi_fd != -1)
             {
-                std::cout << client_data.cgi_fd << '\n';
+                std::cout << client_data.cgi_data.cgi_fd << '\n';
                 write_cgi_body(client_data);
                 if (client_data.bytes_received < client_data.content_length)
                     return ;
                 else
                 {
-                    close(client_data.cgi_fd);
-                    client_data.cgi_fd = -1;
+                    close(client_data.cgi_data.cgi_fd);
+                    client_data.cgi_data.cgi_fd = -1;
                 }
             }
             else if (client_data.is_upload)
@@ -123,7 +123,7 @@ void Server::client_read(int fd, ClientData& client_data)
     // std::cout << "request type: " << client_data.method << '\n' ;
     // std::cout << "path :" << client_data.path << '\n';
     // std::cout << "----headers---\n";
-    // std::cout << "query :" << client_data.query << std::endl;
+    // std::cout << "query :" << client_data.cgi_data.query << std::endl;
     // std::cout << "is_cgi :" << client_data.is_cgi << std::endl;
     // for (auto &x : client_data.headers)
     // {

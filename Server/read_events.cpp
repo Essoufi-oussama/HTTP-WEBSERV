@@ -89,6 +89,12 @@ void Server::client_read(int fd, ClientData& client_data)
         catch(int error_code)
         {
             File file;
+			if (server_map[fd].err_pages.find(error_code) != server_map[fd].err_pages.end())
+			{
+				file.filename = server_map[fd].err_pages[error_code];
+				start_sending_file(fd, file);
+				continue ;
+			}
 			file.is_error = true;
 			str error_page = err_page(error_code, http_status_text(error_code));
 			client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(error_code) +" "+ http_status_text(error_code) +"\r\nContent-Type: text/html\r\nContent-Length: ";

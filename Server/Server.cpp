@@ -111,6 +111,12 @@ void Server::run()
 				catch(int code)
 				{
 					File file;
+					if (server_map[fd].err_pages.find(code) != server_map[fd].err_pages.end())
+					{
+						file.filename = server_map[fd].err_pages[code];
+						start_sending_file(fd, file);
+						continue ;
+					}
 					file.is_error = true;
 					str error_page = err_page(code, http_status_text(code));
 					client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) + " "+ http_status_text(code) +"\r\nContent-Type: text/html\r\nContent-Length: ";

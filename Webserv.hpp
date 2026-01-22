@@ -136,6 +136,7 @@ class Server
         void read_events(int fd);
 		void pending_response(int fd);
         void write_events(int fd);
+		void start_sending_file(int fd, File &file);
         Location *check_location(int serverfd , std::string& client_path);
 		void disconnect_events(int fd);
         int cgi(int fd);

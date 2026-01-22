@@ -107,10 +107,10 @@ void Server::run()
 						pending_response(fd);
 					else
                     {
-                        if (client_map[fd].is_cgi)
-                            cgi(fd);
-                        else
-                            write_events(fd);
+                        // if (client_map[fd].is_cgi)
+                        //     cgi(fd);
+                        // else
+                        write_events(fd);
                     }
 				}
 				catch(int code)

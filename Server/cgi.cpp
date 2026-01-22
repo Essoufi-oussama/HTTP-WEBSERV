@@ -78,9 +78,10 @@ void Server::cgi_response(int fd)
     if (len == 0)
     {
         close(client_map[fd].cgi_data.read_fd);
-        waitpid(client_map[fd].cgi_data.pid, &status, NULL);
+        waitpid(client_map[fd].cgi_data.pid, &status, 0);
         alarm(0);
         safe_close(fd, client_map);
+        return;
     }
     else if (len == -1)
     {
@@ -100,7 +101,7 @@ void Server::cgi_response(int fd)
     }
 }
 
-int Server::cgi(int fd)
+void Server::cgi(int fd)
 {
     if (client_map[fd].cgi_data.cgi_run)
     {
@@ -161,5 +162,4 @@ int Server::cgi(int fd)
         // alam(30);
         client_map[fd].cgi_data.cgi_run = true;
     }
-    return 0;
 }

@@ -139,7 +139,7 @@ class Server
 		void start_sending_file(int fd, File &file);
         Location *check_location(int serverfd , std::string& client_path);
 		void disconnect_events(int fd);
-        int cgi(int fd);
+        void cgi(int fd);
         void cgi_response(int fd);
 
         bool feed(ClientData& data);

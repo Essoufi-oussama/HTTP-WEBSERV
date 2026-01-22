@@ -88,9 +88,21 @@ void Server::client_read(int fd, ClientData& client_data)
         }
         catch(int error_code)
         {
-            // send_error_code(fd, error_code);
-            std::cout << "caught error code " << error_code << '\n';
-            safe_close(fd, client_map);
+            File file;
+			file.is_error = true;
+			str error_page = err_page(error_code, http_status_text(error_code));
+			client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(error_code) +" "+ http_status_text(error_code) +"\r\nContent-Type: text/html\r\nContent-Length: ";
+			client_map[fd].write_buffer += itostring(error_page.length());
+			client_map[fd].write_buffer += "\r\n\r\n";
+			client_map[fd].write_buffer += error_page;
+			file.bytes_to_send = client_map[fd].write_buffer.length();
+			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+			if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+			{
+				safe_close(fd, client_map);
+				return ;
+			}
+			pending_responses.insert(std::make_pair(fd, file));
             return ;
         }
     }

@@ -54,7 +54,6 @@ void Server::client_read(int fd, ClientData& client_data)
     char buffer[BUFFER_SIZE];
 
     ssize_t bytes = recv(fd, buffer, BUFFER_SIZE, 0);
-    client_data.read_buffer.append(buffer, bytes);
     if (bytes == 0)
     {
         safe_close(fd, client_map);
@@ -67,6 +66,7 @@ void Server::client_read(int fd, ClientData& client_data)
         std::cout  << "client  read  error\n";
         return;
     }
+    client_data.read_buffer.append(buffer, bytes);
     try
     {
         if (!client_data.headers_done && !feed(client_data))

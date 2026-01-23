@@ -102,7 +102,6 @@ size_t extract_content_length(const std::string& content_length)
         if (!std::isdigit((unsigned char)content_length[i]))
             throw 400; //invalid header
     }
-    std::cout << content_length << '\n';
     return std::atol(content_length.c_str());
 }
 

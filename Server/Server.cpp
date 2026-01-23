@@ -93,14 +93,14 @@ void Server::run()
 
     while(1)
     {
-       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);
+       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);\
        for (int i = 0; i < n ; i++)
        {
             int fd = events[i].data.fd;
             try
             {
                 if (events[i].events & EPOLLIN)
-                read_events(fd);
+                    read_events(fd);
                 if (events[i].events & EPOLLOUT)
                 {
 
@@ -114,16 +114,19 @@ void Server::run()
                         write_events(fd);
                     }
                 }
+                else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
+                    disconnect_events(fd);
             }
             catch(int code)
             {
                 File file;
-                if (server_map[fd].err_pages.find(code) != server_map[fd].err_pages.end())
+                if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
                 {
-                    file.filename = server_map[fd].err_pages[code];
+                    file.filename = server_map[client_map[fd].server_fd].err_pages[code];
                     start_sending_file(fd, file);
                 }
                 else
+    
                 {
                     file.is_error = true;
                     str error_page = err_page(code, http_status_text(code));
@@ -132,15 +135,17 @@ void Server::run()
                     client_map[fd].write_buffer += "\r\n\r\n";
                     client_map[fd].write_buffer += error_page;
                     file.bytes_to_send = client_map[fd].write_buffer.length();
-                    file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-                    if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+                    file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+                   if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
                         safe_close(fd, client_map);
                     else
+                    {
+                        std::cout << "HERE" << std::endl;
                         pending_responses.insert(std::make_pair(fd, file));
+                    }
                 }
             }
-            if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
-                disconnect_events(fd);
+           
        }
     }
 }

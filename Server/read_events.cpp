@@ -109,6 +109,7 @@ void Server::client_read(int fd, ClientData& client_data)
 				else
 					pending_responses.insert(std::make_pair(fd, file));
 			}
+			return ;
 		}
     }
     if (bytes == 0)

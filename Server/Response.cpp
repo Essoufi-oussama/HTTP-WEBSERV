@@ -141,6 +141,7 @@ void File::file_stat()
 	size = statbuf.st_size;
 	is_dir = S_ISDIR(statbuf.st_mode);
 	is_read = !access(filename.c_str(), R_OK);
+	is_write = !access(filename.c_str(), W_OK);
 	is_exec = !access(filename.c_str(), X_OK);
 	is = true;
 }
@@ -256,6 +257,11 @@ void Server::pending_response(int fd)
 			safe_close(fd, client_map);
 		}
 	}
+	else if (file.is_reg && client_map[fd].method == "DELETE")
+	{
+		pending_responses.erase(fd);
+		safe_close(fd, client_map);
+	}
 	else if (file.is_reg)
 	{
 		file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
@@ -316,15 +322,14 @@ void Server::write_events(int fd)
 	File			file;
 	Location		*l;
 
+	l = check_location(client_map[fd].server_fd, client_map[fd].path);
+	file.path = l->path;
 	if (client_map[fd].method == "GET")
 	{
 		std::cout << "GET " << client_map[fd].path << std::endl;
-		l = check_location(client_map[fd].server_fd, client_map[fd].path);
-		file.path = l->path;
 		if (l && l->is_root)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
-			std::cout << "RETURN " << file.filename << std::endl;
 			file.file_stat();
 			if ((!file.is_dir && file.is_read) || valid_index(l, client_map[fd], file))
 			{
@@ -333,7 +338,6 @@ void Server::write_events(int fd)
 			}
 			else if (file.is_dir && file.is_read && l->autoindex)
 			{
-				// index and auto-index (WIP)
 				file.is_autoindex = true;
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
 				list_dir(file.filename, client_map[fd], file);
@@ -379,6 +383,36 @@ void Server::write_events(int fd)
 		}
 		else
 			throw 404;
+	}
+	else if (client_map[fd].method == "DELETE")
+	{
+		std::cout << "DELETE " << client_map[fd].path << std::endl;
+		if (l && l->is_root)
+		{
+			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
+			file.file_stat();
+			if (!file.is_dir && file.is_write)
+			{
+				if (unlink(file.filename.c_str()) == -1)
+					throw 500;
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nDELETED";
+				file.bytes_to_send = client_map[fd].write_buffer.length();
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+				if (file.bytes_sent == -1)
+					throw 500;
+				if (file.bytes_to_send == file.bytes_sent)
+				{
+					safe_close(fd, client_map);
+					return ;
+				}
+				pending_responses.insert(std::make_pair(fd, file));
+				return ;
+			}
+			else if (file.is)
+				throw 403;
+			else
+				throw 404;
+		}
 	}
 	safe_close(fd, client_map);
 }

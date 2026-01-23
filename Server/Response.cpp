@@ -309,7 +309,10 @@ void Server::start_sending_file(int fd, File &file)
 		file.file->close();
 		delete file.file;
 		if (file.bytes_sent == -1)
+		{
+			file.is_reg = false;
 			throw 500;
+		}
 		safe_close(fd, client_map);
 		return ;
 	}
@@ -344,7 +347,11 @@ void Server::write_events(int fd)
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
 				if (file.bytes_sent == -1)
+				{
+
+					closedir(file.d);
 					throw 500;
+				}
 				if (file.d == NULL && file.bytes_to_send == file.bytes_sent)
 				{
 					safe_close(fd, client_map);

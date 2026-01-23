@@ -120,29 +120,23 @@ void Server::run()
 					{
 						file.filename = server_map[fd].err_pages[code];
 						start_sending_file(fd, file);
-						continue ;
 					}
-					file.is_error = true;
-					str error_page = err_page(code, http_status_text(code));
-					client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) + " "+ http_status_text(code) +"\r\nContent-Type: text/html\r\nContent-Length: ";
-					client_map[fd].write_buffer += itostring(error_page.length());
-					client_map[fd].write_buffer += "\r\n\r\n";
-					client_map[fd].write_buffer += error_page;
-					file.bytes_to_send = client_map[fd].write_buffer.length();
-					file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-					if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+					else
 					{
-						safe_close(fd, client_map);
-						continue ;
+						file.is_error = true;
+						str error_page = err_page(code, http_status_text(code));
+						client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) + " "+ http_status_text(code) +"\r\nContent-Type: text/html\r\nContent-Length: ";
+						client_map[fd].write_buffer += itostring(error_page.length());
+						client_map[fd].write_buffer += "\r\n\r\n";
+						client_map[fd].write_buffer += error_page;
+						file.bytes_to_send = client_map[fd].write_buffer.length();
+						file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+						if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+							safe_close(fd, client_map);
+						else
+							pending_responses.insert(std::make_pair(fd, file));
 					}
-					pending_responses.insert(std::make_pair(fd, file));
-					continue ;
 				}
-				
-                // write_events(fd);
-                // if (!client_map[fd].is_cgi)
-                // else
-                //     cgi(fd);
             }
             if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
                 disconnect_events(fd);

@@ -4,7 +4,7 @@
 
 void Server::initialise_post_request(ClientData& client_data)
 {
-    if(client_data.is_cgi && client_data.content_length > 0 && client_data.cgi_data.cgi_fd == -1)
+    if(client_data.is_cgi && client_data.req_data.content_length > 0 && client_data.cgi_data.cgi_fd == -1)
     {
         client_data.cgi_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
         while (access( client_data.cgi_data.cgi_filename.c_str(), F_OK) == 0)
@@ -14,30 +14,30 @@ void Server::initialise_post_request(ClientData& client_data)
             throw 500;
         return ;
     }
-    else if (client_data.method == "POST" && !client_data.is_upload)
+    else if (client_data.method == "POST" && !client_data.req_data.is_upload)
         initialise_upload_request(client_data);
 }
 
 void write_cgi_body(ClientData &data)
 {
-    size_t max_write = data.content_length - data.bytes_received;
-    size_t bytes_to_write = std::min(data.read_buffer.size(), max_write);
+    size_t max_write = data.req_data.content_length - data.req_data.bytes_received;
+    size_t bytes_to_write = std::min(data.req_data.read_buffer.size(), max_write);
 
     size_t offset = 0;
     while (offset < bytes_to_write)
     {
-        ssize_t n = write(data.cgi_data.cgi_fd, data.read_buffer.data() + offset, bytes_to_write - offset);
+        ssize_t n = write(data.cgi_data.cgi_fd, data.req_data.read_buffer.data() + offset, bytes_to_write - offset);
         if (n > 0)
         {
             offset += n;
-            data.bytes_received += n;
+            data.req_data.bytes_received += n;
         }
         if (n <= 0)
         {
             throw 500;
         }
     }
-    data.read_buffer.erase(0, offset);
+    data.req_data.read_buffer.erase(0, offset);
 }
 
 void make_client_writable(int fd,  int epoll_fd)
@@ -66,16 +66,16 @@ void Server::client_read(int fd, ClientData& client_data)
         std::cout  << "client  read  error\n";
         return;
     }
-    client_data.read_buffer.append(buffer, bytes);
+    client_data.req_data.read_buffer.append(buffer, bytes);
     try
     {
-        if (!client_data.headers_done && !feed(client_data))
+        if (!client_data.req_data.headers_done && !feed(client_data))
             return ;
         initialise_post_request(client_data);
         if (client_data.cgi_data.cgi_fd != -1)
         {
             write_cgi_body(client_data);
-            if (client_data.bytes_received < client_data.content_length)
+            if (client_data.req_data.bytes_received < client_data.req_data.content_length)
                 return ;
             else
             {
@@ -83,7 +83,7 @@ void Server::client_read(int fd, ClientData& client_data)
                 client_data.cgi_data.cgi_fd = -1;
             }
         }
-        else if (client_data.is_upload)
+        else if (client_data.req_data.is_upload)
         {
             if (client_data.upload.getbytes)
                 client_data.upload.bytes_received += bytes;
@@ -122,7 +122,7 @@ void Server::add_new_connection(int server_fd)
         fcntl(client_fd, F_SETFL, O_NONBLOCK);
         ClientData client_data;
         client_data.server_fd = server_fd;
-        client_data.max_body_size = server_data.cmbs;
+        client_data.req_data.max_body_size = server_data.cmbs;
         client_map.insert(std::make_pair(client_fd, client_data));
         struct   epoll_event server_events;
         server_events.data.fd = client_fd;

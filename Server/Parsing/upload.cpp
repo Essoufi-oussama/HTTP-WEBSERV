@@ -7,7 +7,7 @@ void boundary_search(ClientData& data)
 
     if (data.upload.first_boundary)
     {
-        boundary_pos = data.read_buffer.find(data.upload.boundary + "\r\n");
+        boundary_pos = data.req_data.read_buffer.find(data.upload.boundary + "\r\n");
         if (boundary_pos == std::string::npos)
         {
             return ;
@@ -16,25 +16,25 @@ void boundary_search(ClientData& data)
     }
     else
     {
-        boundary_pos = data.read_buffer.find(data.upload.boundary);
+        boundary_pos = data.req_data.read_buffer.find(data.upload.boundary);
         if (boundary_pos == std::string::npos)
         {
             return ;
         }
-        size_t end_boundary = data.read_buffer.find(data.upload.boundary + "--") ;
+        size_t end_boundary = data.req_data.read_buffer.find(data.upload.boundary + "--") ;
         if (end_boundary != std::string::npos && boundary_pos == end_boundary)
         {
             // if (data.content_length > data.upload.bytes_received)
             //     throw 400;
             data.upload.state = DONE;
-            data.read_buffer.clear();
+            data.req_data.read_buffer.clear();
             data.upload.headers.clear();
             return;
         }
     }
     boundary_end += 2; //skip /r/n
     data.upload.state = PARSING_HEADERS;
-    data.read_buffer.erase(0, boundary_pos + boundary_end);
+    data.req_data.read_buffer.erase(0, boundary_pos + boundary_end);
 }
 
 void sanitize_filename(std::string& filename)
@@ -69,10 +69,10 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
     while(line_end < end_headers)
     {
         size_t previous = line_end;
-        line_end = data.read_buffer.find("\r\n", previous);
+        line_end = data.req_data.read_buffer.find("\r\n", previous);
         if (line_end == std::string::npos)
             break;
-        check_header(data.read_buffer.c_str() + previous, headers_length, data.upload.headers);
+        check_header(data.req_data.read_buffer.c_str() + previous, headers_length, data.upload.headers);
         line_end += 2;
     }
     if (data.upload.headers.find("content-disposition") == data.upload.headers.end())
@@ -101,7 +101,7 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
 
 void parse_upload_headers(ClientData& data)
 {
-    size_t end_headers = data.read_buffer.find("\r\n\r\n");
+    size_t end_headers = data.req_data.read_buffer.find("\r\n\r\n");
     if (end_headers == std::string::npos)
     {
         return ;
@@ -109,7 +109,7 @@ void parse_upload_headers(ClientData& data)
     std::string file_name = validate_upload_headers(data, end_headers);
     sanitize_filename(file_name);
     data.upload.filenames.push_back(file_name);
-    data.read_buffer.erase(0, end_headers + 4);
+    data.req_data.read_buffer.erase(0, end_headers + 4);
     //check if file exist later
     data.upload.curr_file = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (data.upload.curr_file == -1)
@@ -122,28 +122,28 @@ void stream_file(ClientData& data)
 {
     std::string &boundary = data.upload.boundary;
 
-    size_t found_boundary = data.read_buffer.find(boundary);
+    size_t found_boundary = data.req_data.read_buffer.find(boundary);
     // size_t bytes_to_write (0);
     if (found_boundary == std::string::npos)
     {
-        if (boundary.size() >= data.read_buffer.size())
+        if (boundary.size() >= data.req_data.read_buffer.size())
         {
             return;
         }
-        int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), data.read_buffer.size() - boundary.size());
+        int bytes = write(data.upload.curr_file, data.req_data.read_buffer.c_str(), data.req_data.read_buffer.size() - boundary.size());
         if (bytes <= 0) // check_later
             throw 500 ;
-        data.read_buffer.erase(0, bytes);
+        data.req_data.read_buffer.erase(0, bytes);
         }
     else
     {
         // -2 to skip /r/n
-        int bytes = write(data.upload.curr_file, data.read_buffer.c_str(), found_boundary - 2);
+        int bytes = write(data.upload.curr_file, data.req_data.read_buffer.c_str(), found_boundary - 2);
         if (bytes <= 0) // check_later
             throw 500 ;
         close(data.upload.curr_file);
         data.upload.curr_file = -1;
-        data.read_buffer.erase(0, found_boundary);
+        data.req_data.read_buffer.erase(0, found_boundary);
         data.upload.headers.clear();
         data.upload.state = LOOKING_BOUNDARY;
     }
@@ -157,7 +157,7 @@ void handle_upload(ClientData& data)
     {
         do
         {
-            size_t old_size = data.read_buffer.size();
+            size_t old_size = data.req_data.read_buffer.size();
             switch (data.upload.state)
             {
                 case LOOKING_BOUNDARY:
@@ -172,7 +172,7 @@ void handle_upload(ClientData& data)
                 case DONE:
                     break;
             }
-            progress = (data.read_buffer.size() < old_size);
+            progress = (data.req_data.read_buffer.size() < old_size);
         } while (progress && data.upload.state != DONE);
         
     }
@@ -180,12 +180,11 @@ void handle_upload(ClientData& data)
     {
         for (size_t i = 0; i < data.upload.filenames.size(); i++)
         {
-            //delete
+            std::remove(data.upload.filenames[i].c_str());
         }
-            throw status_code;
+        throw status_code;
     }
     
-
 }
 
 void initialise_upload_request(ClientData& data)
@@ -205,8 +204,8 @@ void initialise_upload_request(ClientData& data)
         boundary_pos += 9;
         data.upload.boundary = "--" + value.substr(boundary_pos, value.length() - boundary_pos);
         data.upload.state = LOOKING_BOUNDARY;
-        data.upload.bytes_received = data.read_buffer.length();
+        data.upload.bytes_received = data.req_data.read_buffer.length();
         data.upload.first_boundary = true;
-        data.is_upload = true;
+        data.req_data.is_upload = true;
     }
 }

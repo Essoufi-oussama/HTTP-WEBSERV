@@ -60,26 +60,33 @@ struct cgiData
     std::string cgi_filename;
 };
 
+struct  requestParserData
+{
+    requestParserData() :  read_buffer(""),  chunk_buffer(""), bytes_received(0),  parsed_offset(0),  content_length(0), end_headers_found(false), headers_done(false), is_chunked(false) ,   is_upload(false) {};
+    std::string read_buffer;
+    std::string chunk_buffer;
+    ssize_t bytes_received;
+    size_t  parsed_offset;
+    ssize_t  content_length;
+    ssize_t max_body_size;
+    bool end_headers_found;
+    bool  headers_done;
+    bool  is_chunked;
+    bool is_upload;
+};
+
 struct ClientData
 {
-    ClientData() : server_fd(-1), read_buffer(""), write_buffer(""), bytes_sent(0), bytes_received(0), parsed_offset (0), content_length(0), end_headers_found (false), headers_done(false), keep_alive(false), is_upload(false), is_cgi(false)  {};
+    ClientData() : server_fd(-1), write_buffer(""), keep_alive(false), is_cgi(false)  {};
     int server_fd;
-    std::string read_buffer;
     std::string write_buffer;
     std::string path;
     std::string method;
     cgiData cgi_data;
     StringMap headers;
     UploadHandler upload;
-    size_t bytes_sent;
-    size_t bytes_received;
-    size_t parsed_offset;
-    size_t content_length;
-    size_t max_body_size;
-    bool end_headers_found;
-    bool headers_done;
+    requestParserData req_data;
     bool keep_alive;
-    bool is_upload;
     bool is_cgi;
 };
 

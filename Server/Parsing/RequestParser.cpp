@@ -160,8 +160,8 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
 
 int  validate_headers(size_t headers_start, ClientData& data)
 {
-    size_t end_pos = data.parsed_offset;
-    std::string& headers = data.read_buffer;
+    size_t end_pos = data.req_data.parsed_offset;
+    std::string& headers = data.req_data.read_buffer;
     size_t line_end = headers_start;
     size_t headers_length = 0;
 
@@ -193,33 +193,33 @@ int  validate_headers(size_t headers_start, ClientData& data)
 
 bool Server::feed(ClientData& data)
 {
-    if (data.headers_done) // just added check later
+    if (data.req_data.headers_done) // just added check later
         return true ;
-    std::string& buffer = data.read_buffer;
-    if (!data.end_headers_found)
+    std::string& buffer = data.req_data.read_buffer;
+    if (!data.req_data.end_headers_found)
     {
-        size_t start_index = (data.parsed_offset > 3) ? data.parsed_offset - 3 : 0;//maybe crlf is split between
+        size_t start_index = (data.req_data.parsed_offset > 3) ? data.req_data.parsed_offset - 3 : 0;//maybe crlf is split between
         size_t tmp = buffer.find("\r\n\r\n", start_index);
         if (tmp == npos)
         {
             if (buffer.size() > MAX_HEADERS_LENGTH)
                 throw 431 ;
-            data.parsed_offset = (buffer.size() > 3) ? buffer.size() - 3 : 0;
+            data.req_data.parsed_offset = (buffer.size() > 3) ? buffer.size() - 3 : 0;
             return false;
         }
         else
         {
-            data.parsed_offset = tmp;
-            data.end_headers_found = true;
+            data.req_data.parsed_offset = tmp;
+            data.req_data.end_headers_found = true;
         }
     }
     size_t headers_start;
     valid_request_line(buffer.c_str() , headers_start, data);
-    data.content_length = validate_headers(headers_start, data);
-    if (data.content_length > data.max_body_size)
+    data.req_data.content_length = validate_headers(headers_start, data);
+    if (data.req_data.content_length > data.req_data.max_body_size)
         throw 400;
-    data.headers_done = true;
-    data.read_buffer.erase(0, data.parsed_offset + 4);
+    data.req_data.headers_done = true;
+    data.req_data.read_buffer.erase(0, data.req_data.parsed_offset + 4);
     data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("Keep-Alive") != npos ;
     return true;
 }

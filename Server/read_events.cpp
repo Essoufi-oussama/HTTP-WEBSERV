@@ -4,7 +4,9 @@
 
 void Server::initialise_post_request(ClientData& client_data)
 {
-    if(client_data.is_cgi && client_data.req_data.content_length > 0 && client_data.cgi_data.cgi_fd == -1)
+    if  (client_data.req_data.post_initialised)
+        return;
+    if(client_data.is_cgi &&  client_data.cgi_data.cgi_fd == -1 && (client_data.req_data.is_chunked || client_data.req_data.content_length > 0))
     {
         client_data.cgi_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
         while (access( client_data.cgi_data.cgi_filename.c_str(), F_OK) == 0)
@@ -12,15 +14,15 @@ void Server::initialise_post_request(ClientData& client_data)
         client_data.cgi_data.cgi_fd = open( client_data.cgi_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
         if (client_data.cgi_data.cgi_fd == -1)
             throw 500;
-        return ;
     }
-    else if (client_data.method == "POST" && !client_data.req_data.is_upload)
+    else if (client_data.method == "POST" && !client_data.is_cgi && !client_data.req_data.is_upload) 
         initialise_upload_request(client_data);
+    client_data.req_data.post_initialised  = true;
 }
 
 void write_cgi_body(ClientData &data)
 {
-    size_t max_write = data.req_data.content_length - data.req_data.bytes_received;
+    size_t max_write = data.req_data.content_length - data.req_data.bytes_received; //  fix
     size_t bytes_to_write = std::min(data.req_data.read_buffer.size(), max_write);
 
     size_t offset = 0;
@@ -49,6 +51,67 @@ void make_client_writable(int fd,  int epoll_fd)
     epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
 }
 
+
+void extract_size(ClientData& data)
+{
+    std::string& buff = data.req_data.chunk_buffer;
+    size_t crlf_pos = buff.find("\r\n");
+    if  (crlf_pos == npos)
+    {
+        data.req_data.break_chunk_loop =  true;
+        return  ;
+    }
+    data.req_data.chunk_size = std::stoi( data.req_data.chunk_buffer.substr(0, crlf_pos),  nullptr,  16);
+    if (data.req_data.chunk_size  <  0)
+        throw 400;
+    else if (data.req_data.chunk_size == 0)
+        data.req_data.state = CHUNKING_DONE;
+    else
+        data.req_data.state  =  EXTRACTING_DATA;
+    buff.erase(0, crlf_pos +  2);
+}
+
+void extract_data(ClientData& data)
+{
+    std::string& buff = data.req_data.chunk_buffer;
+
+    if (static_cast<int>(buff.size()) < data.req_data.chunk_size + 2)
+    {
+        data.req_data.break_chunk_loop = true;
+        return;
+    }
+    if (buff[data.req_data.chunk_size] != '\r' || buff[data.req_data.chunk_size + 1] != '\n')
+    {
+        throw 400; // chunk data must end with crlf
+    }
+    data.req_data.read_buffer.append(buff.substr(0,  data.req_data.chunk_size));
+    buff.erase(0, data.req_data.chunk_size + 2);
+    data.req_data.chunk_size = 0;
+    data.req_data.state  =  EXTRACTING_SIZE;
+}
+
+void unchunk(ClientData& data)
+{
+    data.req_data.break_chunk_loop =  false;
+    while(1)
+    {
+        
+        switch (data.req_data.state)
+        {
+            case EXTRACTING_SIZE:
+                extract_size(data);
+                break;
+            case EXTRACTING_DATA:
+                extract_data(data);
+                break;
+            case  CHUNKING_DONE:
+                return;
+        }
+        if (data.req_data.break_chunk_loop)
+            return ;
+    }
+}
+
 void Server::client_read(int fd, ClientData& client_data)
 {
     char buffer[BUFFER_SIZE];
@@ -66,16 +129,23 @@ void Server::client_read(int fd, ClientData& client_data)
         std::cout  << "client  read  error\n";
         return;
     }
-    client_data.req_data.read_buffer.append(buffer, bytes);
+    if (client_data.req_data.is_chunked)
+        client_data.req_data.chunk_buffer.append(buffer, bytes);
+    else
+        client_data.req_data.read_buffer.append(buffer, bytes);
     try
     {
         if (!client_data.req_data.headers_done && !feed(client_data))
             return ;
+        if (client_data.req_data.is_chunked)
+            unchunk(client_data);
         initialise_post_request(client_data);
         if (client_data.cgi_data.cgi_fd != -1)
         {
             write_cgi_body(client_data);
-            if (client_data.req_data.bytes_received < client_data.req_data.content_length)
+            if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
+                return;
+            else if (!client_data.req_data.is_chunked &&client_data.req_data.bytes_received < client_data.req_data.content_length )
                 return ;
             else
             {
@@ -85,8 +155,6 @@ void Server::client_read(int fd, ClientData& client_data)
         }
         else if (client_data.req_data.is_upload)
         {
-            if (client_data.upload.getbytes)
-                client_data.upload.bytes_received += bytes;
             handle_upload(client_data);
             if (client_data.upload.state != DONE)
                 return ;

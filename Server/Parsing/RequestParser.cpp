@@ -158,7 +158,7 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
     }    
 }
 
-int  validate_headers(size_t headers_start, ClientData& data)
+ssize_t  validate_headers(size_t headers_start, ClientData& data)
 {
     size_t end_pos = data.req_data.parsed_offset;
     std::string& headers = data.req_data.read_buffer;
@@ -178,8 +178,17 @@ int  validate_headers(size_t headers_start, ClientData& data)
     StringMap& elements = data.headers;
     if (elements.find("host") == elements.end())
         throw 400;
+    std::map<std::string, std::string>::iterator transfer_encoding = elements.find("transfer-encoding");
+    if (transfer_encoding  != elements.end())
+    {
+        std::string& str  = transfer_encoding->second;
+        std::transform(str.begin(),  str.end(),  str.begin(), to_lower);
+        data.req_data.is_chunked = str.find("chunked") != npos;
+    }
     if(data.method == "POST" || data.is_cgi)
     {
+        if (data.req_data.is_chunked)
+            return  0;
         if (elements.find("content-length") == elements.end())
         {
             if (data.is_cgi && data.method != "POST")
@@ -216,10 +225,15 @@ bool Server::feed(ClientData& data)
     size_t headers_start;
     valid_request_line(buffer.c_str() , headers_start, data);
     data.req_data.content_length = validate_headers(headers_start, data);
-    if (data.req_data.content_length > data.req_data.max_body_size)
+    if (data.req_data.content_length < 0 || data.req_data.content_length > data.req_data.max_body_size )
         throw 400;
     data.req_data.headers_done = true;
     data.req_data.read_buffer.erase(0, data.req_data.parsed_offset + 4);
+    if  (data.req_data.is_chunked)
+    {
+        data.req_data.chunk_buffer = data.req_data.read_buffer;
+        data.req_data.read_buffer.clear(); // test later
+    }
     data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("Keep-Alive") != npos ;
     return true;
 }

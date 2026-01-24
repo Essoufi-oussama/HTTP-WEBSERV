@@ -400,7 +400,7 @@ void Server::write_events(int fd)
 			file.file_stat();
 			if (!file.is_dir && file.is_write)
 			{
-				if (unlink(file.filename.c_str()) == -1)
+				if (remove(file.filename.c_str()))
 					throw 500;
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nDELETED";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
@@ -421,5 +421,24 @@ void Server::write_events(int fd)
 				throw 404;
 		}
 	}
-	safe_close(fd, client_map);
+	else if (client_map[fd].method == "POST")
+	{
+		std::cout << "POST " << client_map[fd].path << std::endl;
+		if (l && l->is_root)
+		{
+			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nSUCCESS";
+			file.bytes_to_send = client_map[fd].write_buffer.length();
+			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+			if (file.bytes_sent == -1)
+				throw 500;
+			if (file.bytes_to_send == file.bytes_sent)
+			{
+				safe_close(fd, client_map);
+				return ;
+			}
+			pending_responses.insert(std::make_pair(fd, file));
+			return ;
+		}
+	}
+	throw 400;
 }

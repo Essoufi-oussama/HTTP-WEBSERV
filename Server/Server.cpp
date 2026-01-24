@@ -5,10 +5,6 @@ void Server::safe_close(int fd, ClientDataMap& map) {
         return;
     epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
     close(fd);
-    if (map[fd].cgi_data.read_fd != -1)
-        close(map[fd].cgi_data.read_fd);
-    if (map[fd].cgi_data.cgi_fd != -1)
-        close(map[fd].cgi_data.cgi_fd);
     std::cout << "client disconnected\n";
     map.erase(fd);
 }
@@ -112,7 +108,10 @@ void Server::run()
                         pending_response(fd);
                     else
                     {
-                        write_events(fd);
+                        if (client_map[fd].is_cgi)
+                            cgi(fd);
+                        else
+                            write_events(fd);
                     }
                 }
                 else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))

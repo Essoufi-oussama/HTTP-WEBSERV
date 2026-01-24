@@ -522,7 +522,7 @@ void Parser::server_parse(size_t& i)
     if (srv.cgi_exe_path.find(".sh") == srv.cgi_exe_path.end())
         srv.cgi_exe_path[".sh"] = "/bin/bash";
     if (srv.cgi_exe_path.find(".php") == srv.cgi_exe_path.end())
-        srv.cgi_exe_path[".php"] = "/bin/php";
+        srv.cgi_exe_path[".php"] = "/bin/php-cgi";
     servers.push_back(srv);
     if (srv.host_port.size())
     {

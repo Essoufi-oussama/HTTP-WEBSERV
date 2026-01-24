@@ -147,5 +147,6 @@ class Server
         void valid_method(ClientData& data);
         void initialise_post_request(ClientData& client_data);
 };
+str get_file_form_uri(str &location, str &uri, str &root);
 
 #endif

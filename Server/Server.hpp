@@ -16,6 +16,7 @@
 #include <ctype.h>
 #include <algorithm>
 #include <sys/wait.h>
+#include <signal.h>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536
@@ -50,7 +51,7 @@ struct UploadHandler
 
 struct cgiData
 {
-    cgiData() : pid(-1), read_fd(-1), cgi_fd(-1), cgi_run(false), cgi_filename(""){}
+    cgiData() : pid(-1), read_fd(-1), cgi_fd(-1), cgi_run(false), cgi_filename(""), first(false){}
     std::string req_cgi_file;
     std::string query;
     int pid;
@@ -58,6 +59,7 @@ struct cgiData
     int cgi_fd;
     bool cgi_run;
     std::string cgi_filename;
+    bool first;
 };
 
 struct ClientData
@@ -85,3 +87,4 @@ struct ClientData
 
 typedef std::map<int, ClientData> ClientDataMap;
 typedef std::map<int, Server_data> ServerMap;
+void trigger_alarm();

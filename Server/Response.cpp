@@ -440,5 +440,5 @@ void Server::write_events(int fd)
 			return ;
 		}
 	}
-	safe_close(fd, client_map);
+	throw 400;
 }

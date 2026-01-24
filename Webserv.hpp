@@ -34,6 +34,7 @@ class File
 			bytes_to_send = 0;
 			is_dir = false;
 			is_read = false;
+			is_write = false;
 			is = false;
 			is_error = false;
 			is_exec = false;
@@ -53,6 +54,7 @@ class File
 			this->is = obj.is;
 			this->size = obj.size;
 			this->is_read = obj.is_read;
+			this->is_write = obj.is_write;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
@@ -77,6 +79,7 @@ class File
 			this->is = obj.is;
 			this->size = obj.size;
 			this->is_read = obj.is_read;
+			this->is_write = obj.is_write;
 			this->is_dir = obj.is_dir;
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
@@ -104,6 +107,7 @@ class File
 		DIR		*d;
 		bool	is_dir;
 		bool	is_read;
+		bool	is_write;
 		bool	is;
 		bool	is_error;
 		bool	is_error_page;

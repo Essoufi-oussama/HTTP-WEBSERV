@@ -2,7 +2,6 @@
 #include "../Server.hpp"
 #include <ctime>
 
-
 bool feed(ClientData& data);
 void check_header(const std::string& header, size_t& headers_length, StringMap& headers);
 int validate_headers(size_t headers_start, ClientData& data);

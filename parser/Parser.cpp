@@ -347,13 +347,13 @@ void    Parser::add_location(Server_data& srv, size_t &i)
     {
         if (loc.index.size() == 0)
             loc.index.push_back("/");
-        if (loc.accpeted_methods.size() == 0)
-            loc.accpeted_methods.push_back("GET");
         if (loc.root.empty())
             throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
         if (!loc.upload_location.empty() && !loc.upload)
             throw std::runtime_error("Webserv: 'upload_location' directive requires 'upload' to be set to 'on'");
     }
+    if (loc.accpeted_methods.size() == 0)
+            loc.accpeted_methods.push_back("GET");
     srv.locations[loc.path] = loc;
 }
 

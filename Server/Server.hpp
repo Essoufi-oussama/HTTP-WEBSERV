@@ -16,14 +16,13 @@
 #include <ctype.h>
 #include <algorithm>
 #include <sys/wait.h>
-#include <signal.h>
+#include <signal.h>  // ADDED
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536
 #define MAX_HEADER_LENGTH 8000
 #define MAX_HEADERS_LENGTH 32000
 #define MAX_CLIENTS_AT_TIME 30
-
 typedef std::map<std::string, std::string> StringMap;
 class Server_data;
 
@@ -35,19 +34,23 @@ enum upload_state
     DONE
 };
 
+enum  chunk_state
+{
+    EXTRACTING_SIZE,
+    EXTRACTING_DATA,
+    CHUNKING_DONE
+};
+
 struct UploadHandler
 {
-    UploadHandler() : boundary(""), bytes_received(0), curr_file(-1), getbytes(false) {}
+    UploadHandler() : boundary(""),   end_boundary(""), curr_file(-1) {}
     upload_state state;
     std::string boundary;
-    size_t bytes_received;
+    std::string end_boundary;
     int curr_file;
     std::vector <std::string> filenames;
     StringMap headers;
-    bool first_boundary;
-    bool getbytes;
 };
-
 
 struct cgiData
 {
@@ -67,17 +70,21 @@ struct cgiData
 
 struct  requestParserData
 {
-    requestParserData() :  read_buffer(""),  chunk_buffer(""), bytes_received(0),  parsed_offset(0),  content_length(0), end_headers_found(false), headers_done(false), is_chunked(false) ,   is_upload(false) {};
+    requestParserData() :  read_buffer(""),  chunk_buffer(""), bytes_received(0),  parsed_offset(0),  content_length(0), state(EXTRACTING_SIZE), chunk_size(-1), end_headers_found(false), headers_done(false), is_chunked(false) ,   is_upload(false),  post_initialised(false) {};
     std::string read_buffer;
     std::string chunk_buffer;
     ssize_t bytes_received;
     size_t  parsed_offset;
     ssize_t  content_length;
     ssize_t max_body_size;
+    chunk_state state;
+    int  chunk_size;
     bool end_headers_found;
     bool  headers_done;
     bool  is_chunked;
     bool is_upload;
+    bool post_initialised;
+    bool break_chunk_loop;
 };
 
 struct ClientData
@@ -98,4 +105,5 @@ struct ClientData
 
 typedef std::map<int, ClientData> ClientDataMap;
 typedef std::map<int, Server_data> ServerMap;
+
 void trigger_alarm();

@@ -5,33 +5,26 @@ void boundary_search(ClientData& data)
     size_t boundary_end = data.upload.boundary.length();
     size_t boundary_pos;
 
-    if (data.upload.first_boundary)
+    boundary_pos = data.req_data.read_buffer.find(data.upload.boundary);
+    if (boundary_pos == std::string::npos)
     {
-        boundary_pos = data.req_data.read_buffer.find(data.upload.boundary + "\r\n");
-        if (boundary_pos == std::string::npos)
-        {
-            return ;
-        }
-        data.upload.first_boundary = false;
+        return ;
     }
-    else
+    size_t end_boundary = data.req_data.read_buffer.find(data.upload.boundary + "--") ;
+    if (end_boundary != std::string::npos && boundary_pos == end_boundary)
     {
-        boundary_pos = data.req_data.read_buffer.find(data.upload.boundary);
-        if (boundary_pos == std::string::npos)
-        {
-            return ;
-        }
-        size_t end_boundary = data.req_data.read_buffer.find(data.upload.boundary + "--") ;
-        if (end_boundary != std::string::npos && boundary_pos == end_boundary)
-        {
-            // if (data.content_length > data.upload.bytes_received)
-            //     throw 400;
-            data.upload.state = DONE;
-            data.req_data.read_buffer.clear();
-            data.upload.headers.clear();
+        // check if at after end_boundary is ]r and at +1 \n
+        size_t check_pos =  end_boundary + boundary_end  + 2;
+        if (data.req_data.read_buffer.length()  <= check_pos + 1 || data.req_data.read_buffer[check_pos] != '\r' ||  data.req_data.read_buffer[check_pos + 1] != '\n' )
             return;
-        }
+        data.upload.state = DONE;
+        data.req_data.read_buffer.clear();
+        data.upload.headers.clear();
+        return;
     }
+    size_t check_pos =  boundary_pos + boundary_end;
+    if (data.req_data.read_buffer.length()  <= check_pos + 1 || data.req_data.read_buffer[check_pos] != '\r' ||  data.req_data.read_buffer[check_pos + 1] != '\n' )
+        return;
     boundary_end += 2; //skip /r/n
     data.upload.state = PARSING_HEADERS;
     data.req_data.read_buffer.erase(0, boundary_pos + boundary_end);
@@ -151,7 +144,6 @@ void stream_file(ClientData& data)
 
 void handle_upload(ClientData& data)
 {
-    data.upload.getbytes = true;
     bool progress = false;
     try
     {
@@ -189,6 +181,7 @@ void handle_upload(ClientData& data)
 
 void initialise_upload_request(ClientData& data)
 {
+
     if(data.headers.find("content-type") == data.headers.end())
     {
         throw 400;
@@ -203,9 +196,11 @@ void initialise_upload_request(ClientData& data)
         }
         boundary_pos += 9;
         data.upload.boundary = "--" + value.substr(boundary_pos, value.length() - boundary_pos);
+        //boundary when quoted
+
         data.upload.state = LOOKING_BOUNDARY;
-        data.upload.bytes_received = data.req_data.read_buffer.length();
-        data.upload.first_boundary = true;
         data.req_data.is_upload = true;
     }
+    else
+        throw  400;
 }

@@ -9,7 +9,7 @@ Location *Server::check_location(int serverfd , std::string& client_path)
 	bool	first = true;
 
 	it = locations.find(path);
-	while (it == locations.end() || (it->second.is_return && it->second.path != path))
+	while (it == locations.end() || (it->second.is_return && it->second.path != client_path))
 	{
 		std::size_t pos = path.find_last_of('/');
 		if (pos == npos && !first)

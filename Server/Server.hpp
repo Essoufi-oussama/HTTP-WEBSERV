@@ -106,4 +106,5 @@ struct ClientData
 typedef std::map<int, ClientData> ClientDataMap;
 typedef std::map<int, Server_data> ServerMap;
 
+bool check_nph(std::string file);
 void trigger_alarm();

@@ -111,9 +111,7 @@ void Server::run()
                         if (client_map[fd].is_cgi)
                         {
                             if (client_map[fd].cgi_finish)
-                            {
-                                //here
-                            }
+                                sending_cgi_response(fd);
                             else
                                 cgi(fd);
                         }

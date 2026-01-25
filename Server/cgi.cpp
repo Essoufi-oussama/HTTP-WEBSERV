@@ -69,7 +69,7 @@ char **create_env(ClientData& client, Server_data& srv)
     return env;
 }
 
-static bool check_nph(std::string file)
+bool check_nph(std::string file)
 {
     size_t slash = file.find_last_of("/");
     if (slash != npos)

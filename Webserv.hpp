@@ -145,7 +145,7 @@ class Server
 		void disconnect_events(int fd);
         void cgi(int fd);
         void cgi_response(int fd);
-
+		void sending_cgi_response(int fd);
         bool feed(ClientData& data);
         void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data);
         void valid_method(ClientData& data);

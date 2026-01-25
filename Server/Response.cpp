@@ -73,6 +73,8 @@ bool list_dir(str &path, ClientData &client, File &response)
 	if (response.d == NULL)
 	{
 		response.d = opendir(path.c_str());
+		if (!response.d)
+			throw 500;
 		client.write_buffer += "<!DOCTYPE html>\n"
 		"<html lang=\"en\">\n"
 		"<head>\n"
@@ -122,7 +124,7 @@ bool list_dir(str &path, ClientData &client, File &response)
 		client.write_buffer.append(rent->d_name);
 		client.write_buffer += "</a><br>\n";
 	}
-	if (client.write_buffer.length() > RESPONSE_BUFFER_SIZE)
+	if (client.write_buffer.length() >= RESPONSE_BUFFER_SIZE)
 		return 0;
 	client.write_buffer += "    </div>\n"
 	"</body>\n"
@@ -217,10 +219,9 @@ bool valid_index(Location *l, ClientData &client, File &file)
 void Server::pending_response(int fd)
 {
 	ssize_t			tmp;
-	File			file;
 	size_t			bytes;
+	File			&file = pending_responses[fd];
 
-	file = pending_responses[fd];
 	if (file.bytes_sent < file.bytes_to_send)
 	{
 		
@@ -231,6 +232,8 @@ void Server::pending_response(int fd)
 			{
 				file.file->close();
 				delete file.file;
+				if (file.is_cgi)
+					remove(client_map[fd].cgi_data.cgi_output.c_str());
 			}
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
@@ -241,7 +244,7 @@ void Server::pending_response(int fd)
 		file.bytes_sent += tmp;
 		return ;
 	}
-	if (file.is_error || file.is_cgi || file.is_index)
+	if (file.is_error || file.is_index)
 	{
 		pending_responses.erase(fd);
 		safe_close(fd, client_map);
@@ -270,6 +273,8 @@ void Server::pending_response(int fd)
 		{
 			file.file->close();
 			delete file.file;
+			if (file.is_cgi)
+				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
 			return ;
@@ -282,11 +287,58 @@ void Server::pending_response(int fd)
 		{
 			file.file->close();
 			delete file.file;
+			if (file.is_cgi)
+				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
 			return ;
 		}
 	}
+}
+
+void Server::sending_cgi_response(int fd)
+{
+	size_t			bytes;
+	File 			file;
+	size_t pos;
+
+	file.filename = client_map[fd].cgi_data.cgi_output;
+	file.file_stat();
+	file.file = new std::ifstream;
+	file.file->open(file.filename);
+	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
+	bytes = file.file->gcount();
+	file.is_reg = true;
+	file.is_cgi = true;
+	pos = client_map[fd].cgi_data.headers.find("Content-Length");
+	if (!check_nph(client_map[fd].cgi_data.cgi_filename))
+	{
+		if (pos != npos)
+		{
+			client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
+			client_map[fd].write_buffer += "\r\n";
+		}
+		else
+		{
+			client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
+			client_map[fd].write_buffer += "Content-Length: ";
+			client_map[fd].write_buffer += std::to_string(file.size);
+			client_map[fd].write_buffer += "\r\n\r\n";
+		}
+	}
+	client_map[fd].write_buffer.append(file.buff, bytes);
+	file.bytes_to_send = client_map[fd].write_buffer.length();
+	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+	if (file.bytes_sent == -1 || (file.bytes_to_send == file.bytes_sent && bytes == file.size))
+	{
+		file.file->close();
+		delete file.file;
+		remove(client_map[fd].cgi_data.cgi_output.c_str());
+		safe_close(fd, client_map);
+		return ;
+	}
+	pending_responses.insert(std::make_pair(fd, file));
+	return ;
 }
 
 void Server::start_sending_file(int fd, File &file)
@@ -308,11 +360,6 @@ void Server::start_sending_file(int fd, File &file)
 	{
 		file.file->close();
 		delete file.file;
-		if (file.bytes_sent == -1)
-		{
-			file.is_reg = false;
-			throw 500;
-		}
 		safe_close(fd, client_map);
 		return ;
 	}

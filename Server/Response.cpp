@@ -244,7 +244,7 @@ void Server::pending_response(int fd)
 		file.bytes_sent += tmp;
 		return ;
 	}
-	if (file.is_error || file.is_index)
+	if (file.is_error || file.is_del)
 	{
 		pending_responses.erase(fd);
 		safe_close(fd, client_map);
@@ -259,11 +259,6 @@ void Server::pending_response(int fd)
 			pending_responses.erase(fd);
 			safe_close(fd, client_map);
 		}
-	}
-	else if (file.is_reg && client_map[fd].method == "DELETE")
-	{
-		pending_responses.erase(fd);
-		safe_close(fd, client_map);
 	}
 	else if (file.is_reg)
 	{
@@ -341,7 +336,7 @@ void Server::sending_cgi_response(int fd)
 	return ;
 }
 
-void Server::start_sending_file(int fd, File &file)
+void Server::start_sending_file(int fd, File &file, int status)
 {
 	size_t			bytes;
 
@@ -349,8 +344,8 @@ void Server::start_sending_file(int fd, File &file)
 	file.file->open(file.filename);
 	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 	bytes = file.file->gcount();
-	file.is_reg = true;  
-	client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: "+ content_type(file.filename) +"\r\nContent-Length: ";
+	file.is_reg = true;
+	client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(status) +" "+ http_status_text(status) +"\r\nContent-Type: "+ content_type(file.filename) +"\r\nContent-Length: ";
 	client_map[fd].write_buffer += std::to_string(file.size);
 	client_map[fd].write_buffer += "\r\n\r\n";
 	client_map[fd].write_buffer.append(file.buff, bytes);
@@ -383,7 +378,7 @@ void Server::write_events(int fd)
 			file.file_stat();
 			if ((!file.is_dir && file.is_read) || valid_index(l, client_map[fd], file))
 			{
-				start_sending_file(fd, file);
+				start_sending_file(fd, file, 200);
 				return ;
 			}
 			else if (file.is_dir && file.is_read && l->autoindex)
@@ -445,6 +440,7 @@ void Server::write_events(int fd)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			file.file_stat();
+			file.is_del = true;
 			if (!file.is_dir && file.is_write)
 			{
 				if (remove(file.filename.c_str()))

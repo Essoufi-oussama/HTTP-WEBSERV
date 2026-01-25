@@ -38,13 +38,12 @@ class File
 			is = false;
 			is_error = false;
 			is_exec = false;
-			is_error_page = false;
 			is_cgi = false;
 			is_autoindex = false;
-			is_index = false;
 			is_exec = false;
 			is_reg = false;
 			d = NULL;
+			is_del = false;
 		}
         File(const File &obj)
         {
@@ -59,13 +58,12 @@ class File
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
 			this->is_exec = obj.is_exec;
-			this->is_error_page = obj.is_error_page;
 			this->is_cgi = obj.is_cgi;
 			this->is_autoindex = obj.is_autoindex;
-			this->is_index = obj.is_index;
 			this->is_exec = obj.is_exec;
 			this->is_reg = obj.is_reg;
 			this->d = obj.d;
+			this->is_del = obj.is_del;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -84,13 +82,12 @@ class File
 			this->bytes_sent = obj.bytes_sent;
 			this->bytes_to_send = obj.bytes_to_send;
 			this->is_exec = obj.is_exec;
-			this->is_error_page = obj.is_error_page;
 			this->is_cgi = obj.is_cgi;
 			this->is_autoindex = obj.is_autoindex;
-			this->is_index = obj.is_index;
 			this->is_exec = obj.is_exec;
 			this->is_reg = obj.is_reg;
 			this->d = obj.d;
+			this->is_del = obj.is_del;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -110,12 +107,11 @@ class File
 		bool	is_write;
 		bool	is;
 		bool	is_error;
-		bool	is_error_page;
 		bool	is_cgi;
 		bool	is_autoindex;
-		bool	is_index;
 		bool	is_exec;
 		bool	is_reg;
+		bool	is_del;
 		void	file_stat();
 };
 
@@ -140,7 +136,7 @@ class Server
         void read_events(int fd);
 		void pending_response(int fd);
         void write_events(int fd);
-		void start_sending_file(int fd, File &file);
+		void start_sending_file(int fd, File &file, int status);
         Location *check_location(int serverfd , std::string& client_path);
 		void disconnect_events(int fd);
         void cgi(int fd);

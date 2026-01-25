@@ -128,7 +128,7 @@ void Server::run()
                 if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
                 {
                     file.filename = server_map[client_map[fd].server_fd].err_pages[code];
-                    start_sending_file(fd, file);
+                    start_sending_file(fd, file, code);
                 }
                 else
                 {

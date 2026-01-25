@@ -193,8 +193,6 @@ void Parser::return_d(Location& loc, size_t &i)
             state.erase(state.begin() + simicolon);
         if (redr_code != 301 && redr_code != 302)
             throw std::runtime_error("Webserv: invalid code in \"return\" directive");
-        if (state.find("//") != npos || state.empty())
-            throw std::runtime_error("Webserv: invalid path in return directive");
         loc.reder = std::make_pair(redr_code, state);
         loc.is_return = true;
     }

@@ -86,7 +86,7 @@ static bool check_nph(std::string file)
     return false;
 }
 
-void handle_headers(std::string& buff)
+void handle_headers(std::string& buff, ClientData& client)
 {
     std::vector<std::string> arr;
     std::string body;
@@ -101,7 +101,6 @@ void handle_headers(std::string& buff)
     {
         arr.push_back("http/1.0 200 OK");
         arr.push_back("Content-Type: text/html");
-        arr.push_back("Content-Length: " + itostring(buff.size()));
         body = buff;
     }
     else
@@ -109,7 +108,6 @@ void handle_headers(std::string& buff)
         std::string tmp = buff.substr(0, pos);
         body = buff.substr(pos + separator_len);
         std::vector<std::string> headers;
-        int flag_lenght = 0;
         int flag_status = 0;
         int flag_type = 0;
         classic_split(headers, tmp, "\r\n");
@@ -134,60 +132,64 @@ void handle_headers(std::string& buff)
             split(t, headers[i], ":");
             if (t.size() > 2)
                 throw 502;
-            if (t[0] == "Content-Length")
-                flag_lenght = 1;
             if (t[0] == "Content-type")
                 flag_type = 1;
             arr.push_back(headers[i]);
         }
         if (!flag_type)
             arr.push_back("Content-type: text/html");
-        if (!flag_lenght)
-            arr.push_back("Content-Length: " + itostring(body.size()));
     }
-    buff.clear();
     for (size_t i = 0; i < arr.size(); i++)
     {
         if (i)
-            buff += "\r\n";
-        buff += arr[i];
+            client.cgi_data.headers += "\r\n";
+        client.cgi_data.headers += arr[i];
     }
-    buff += "\r\n\r\n";
     buff += body;
 }
 
 void Server::cgi_response(int fd)
 {
-    char buff[20000];
+    char buff[32000];
     int status;
-    int len = read(client_map[fd].cgi_data.read_fd, buff, 20000);
+    int len = read(client_map[fd].cgi_data.read_fd, buff, 32000);
     if (len == 0)
     {
+        close(client_map[fd].cgi_data.cache);
+        client_map[fd].cgi_data.cache = -1;
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
-        if (status != 0)
-            throw 500;
-        if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
-            handle_headers(client_map[fd].write_buffer);
-        File file;
-        file.bytes_to_send = client_map[fd].write_buffer.length();
-        file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-        if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+        if (WEXITSTATUS(status) != 0)
         {
-            client_map[fd].write_buffer.clear();
-            safe_close(fd, client_map);
-            return;
+            std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+            throw 500;
         }
-        pending_responses.insert(std::make_pair(fd, file));
-        safe_close(fd, client_map);
+        client_map[fd].cgi_finish = true;
         return;
     }
     else if (len == -1)
+    {
+        close(client_map[fd].cgi_data.cache);
+        client_map[fd].cgi_data.cache = -1;
+        std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+        waitpid(client_map[fd].cgi_data.pid, &status, 0);
         throw 500;
+    }
     else
     {
-        if (client_map[fd].write_buffer.size() > (size_t)(100 * 1024 * 1024))
-            throw 500;
         client_map[fd].write_buffer.append(buff, len);
+        if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
+        {
+            handle_headers(client_map[fd].write_buffer, client_map[fd]);
+            client_map[fd].cgi_data.first = true;
+        }
+        int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
+        client_map[fd].write_buffer.clear();
+        if (wlen == -1)
+        {
+            close(client_map[fd].cgi_data.cache);
+            std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+            throw 500;
+        }
     }
 }
 
@@ -281,8 +283,18 @@ void Server::cgi(int fd)
         close(p_fd[1]);
         if(in_fd != -1)
             close(in_fd);
+        for (int i = 0; env[i]; i++)
+            delete[] env[i];
+        delete[] env;
         client_map[fd].cgi_data.read_fd = p_fd[0];
         // alarm(30);
         client_map[fd].cgi_data.cgi_run = true;
+        client_map[fd].cgi_data.cgi_output = "/tmp/" + std::to_string(std::time(nullptr)) + "_ss";
+        client_map[fd].cgi_data.cache = open(client_map[fd].cgi_data.cgi_output.c_str(), O_CREAT | O_RDWR | O_APPEND, 0666);
+        if (client_map[fd].cgi_data.cache == -1)
+        {
+            perror("open: ");
+            throw 500;
+        }
     }
 }

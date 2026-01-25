@@ -51,14 +51,17 @@ struct UploadHandler
 
 struct cgiData
 {
-    cgiData() : pid(-1), read_fd(-1), cgi_fd(-1), cgi_run(false), cgi_filename(""), first(false){}
+    cgiData() : pid(-1), read_fd(-1), cgi_fd(-1), cgi_run(false), cgi_filename(""), cache(-1), first(false){}
     std::string req_cgi_file;
     std::string query;
     int pid;
     int read_fd;
     int cgi_fd;
     bool cgi_run;
+    std::string cgi_output;
+    std::string headers;
     std::string cgi_filename;
+    int cache;
     bool first;
 };
 
@@ -79,7 +82,7 @@ struct  requestParserData
 
 struct ClientData
 {
-    ClientData() : server_fd(-1), write_buffer(""), keep_alive(false), is_cgi(false)  {};
+    ClientData() : server_fd(-1), write_buffer(""), keep_alive(false), is_cgi(false), cgi_finish(false)  {};
     int server_fd;
     std::string write_buffer;
     std::string path;
@@ -90,6 +93,7 @@ struct ClientData
     requestParserData req_data;
     bool keep_alive;
     bool is_cgi;
+    bool cgi_finish;
 };
 
 typedef std::map<int, ClientData> ClientDataMap;

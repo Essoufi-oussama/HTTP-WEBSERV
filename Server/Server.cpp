@@ -109,7 +109,14 @@ void Server::run()
                     else
                     {
                         if (client_map[fd].is_cgi)
-                            cgi(fd);
+                        {
+                            if (client_map[fd].cgi_finish)
+                            {
+                                //here
+                            }
+                            else
+                                cgi(fd);
+                        }
                         else
                             write_events(fd);
                     }

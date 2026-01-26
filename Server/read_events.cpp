@@ -22,7 +22,11 @@ void Server::initialise_post_request(ClientData& client_data)
 
 void write_cgi_body(ClientData &data)
 {
-    size_t max_write = data.req_data.content_length - data.req_data.bytes_received; //  fix
+    size_t max_write;
+    if(!data.req_data.is_chunked)
+        max_write = data.req_data.content_length - data.req_data.bytes_received;
+    else
+        max_write = data.req_data.read_buffer.size();
     size_t bytes_to_write = std::min(data.req_data.read_buffer.size(), max_write);
 
     size_t offset = 0;
@@ -32,7 +36,8 @@ void write_cgi_body(ClientData &data)
         if (n > 0)
         {
             offset += n;
-            data.req_data.bytes_received += n;
+            if (!data.req_data.is_chunked)
+                data.req_data.bytes_received += n;
         }
         if (n <= 0)
         {
@@ -145,7 +150,7 @@ void Server::client_read(int fd, ClientData& client_data)
             write_cgi_body(client_data);
             if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
                 return;
-            else if (!client_data.req_data.is_chunked &&client_data.req_data.bytes_received < client_data.req_data.content_length )
+            else if (!client_data.req_data.is_chunked && client_data.req_data.bytes_received < client_data.req_data.content_length )
                 return ;
             else
             {

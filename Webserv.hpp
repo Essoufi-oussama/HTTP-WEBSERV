@@ -133,6 +133,7 @@ class Server
         void client_read(int fd, ClientData& client_data);
         void send_error_code(int fd, int error_code);
         void safe_close(int fd, ClientDataMap& map);
+		void keep_alive(int fd);
         void read_events(int fd);
 		void pending_response(int fd);
         void write_events(int fd);

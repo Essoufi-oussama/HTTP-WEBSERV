@@ -1,5 +1,18 @@
 #include "../Webserv.hpp"
 
+void Server::keep_alive(int fd)
+{
+	ClientData new_client;
+    epoll_event event;
+
+	new_client.server_fd = client_map[fd].server_fd;
+	client_map[fd] = new_client;
+    memset(&event, 0, sizeof(event));
+    event.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
+    event.data.fd = fd;
+    epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
+}
+
 void Server::safe_close(int fd, ClientDataMap& map) {
     if (fd == -1) 
         return;
@@ -140,8 +153,15 @@ void Server::run()
                     client_map[fd].write_buffer += error_page;
                     file.bytes_to_send = client_map[fd].write_buffer.length();
                     file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-                	if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
+                	if (file.bytes_sent == -1)
                         safe_close(fd, client_map);
+					else if (file.bytes_to_send == file.bytes_sent)
+					{
+						if (client_map[fd].keep_alive)
+							keep_alive(fd);
+						else
+							safe_close(fd, client_map);
+					}
                     else
                         pending_responses.insert(std::make_pair(fd, file));
                 }

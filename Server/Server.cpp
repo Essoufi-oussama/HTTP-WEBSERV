@@ -6,7 +6,10 @@ void Server::keep_alive(int fd)
     epoll_event event;
 
 	new_client.server_fd = client_map[fd].server_fd;
-	client_map[fd] = new_client;
+	new_client.req_data.max_body_size = client_map[fd].req_data.max_body_size;
+	new_client.keep_alive = true;
+	client_map.erase(fd);
+	client_map.insert(std::make_pair(fd, new_client));
     memset(&event, 0, sizeof(event));
     event.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
     event.data.fd = fd;

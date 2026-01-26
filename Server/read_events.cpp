@@ -144,10 +144,10 @@ void Server::client_read(int fd, ClientData& client_data)
     char buffer[BUFFER_SIZE];
 
     ssize_t bytes = recv(fd, buffer, BUFFER_SIZE, 0);
-    if (bytes == 0)
+    if (bytes == 0 && !client_data.keep_alive)
     {
-        safe_close(fd, client_map);
-        std::cout << "client disconnected \n";
+		safe_close(fd, client_map);
+		std::cout << "client disconnected \n";
         return;
     }
     if (bytes < 0)

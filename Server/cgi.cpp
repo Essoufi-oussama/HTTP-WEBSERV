@@ -192,7 +192,6 @@ void Server::cgi_response(int fd)
 
 void Server::cgi(int fd)
 {
-    signal(SIGALRM, trigger_alarm);
     Location *l;
     l = check_location(client_map[fd].server_fd, client_map[fd].path);
     client_map[fd].cgi_data.req_cgi_file = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);

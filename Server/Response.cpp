@@ -267,7 +267,8 @@ void Server::pending_response(int fd)
 			pending_responses.erase(fd);
 			if (client_map[fd].keep_alive)
 				keep_alive(fd);
-			safe_close(fd, client_map);
+			else
+				safe_close(fd, client_map);
 		}
 	}
 	else if (file.is_reg)
@@ -410,9 +411,9 @@ void Server::write_events(int fd)
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
 				{
-
 					closedir(file.d);
-					throw 500;
+					safe_close(fd, client_map);
+					return ;
 				}
 				if (file.d == NULL && file.bytes_to_send == file.bytes_sent)
 				{

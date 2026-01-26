@@ -174,6 +174,7 @@ void Server::client_read(int fd, ClientData& client_data)
         std::cout << "path :" << client_data.path << '\n';
         std::cout << "----headers---\n";
         std::cout << "is_cgi :" << client_data.is_cgi << std::endl;
+		std::cout << "is keep alive " << client_data.keep_alive << std::endl;
         for (auto &x : client_data.headers)
         {
             std::cout << x.first << ':' << x.second << '\n';

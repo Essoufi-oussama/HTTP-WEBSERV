@@ -152,6 +152,8 @@ void Server::run()
                     str error_page = err_page(code, http_status_text(code));
                     client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) +" "+ http_status_text(code) +"\r\nContent-Type: text/html\r\nContent-Length: ";
                     client_map[fd].write_buffer += itostring(error_page.length());
+					if (client_map[fd].keep_alive)
+						client_map[fd].write_buffer += "\r\nConnection: keep-alive";
                     client_map[fd].write_buffer += "\r\n\r\n";
                     client_map[fd].write_buffer += error_page;
                     file.bytes_to_send = client_map[fd].write_buffer.length();

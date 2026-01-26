@@ -306,7 +306,7 @@ void Server::sending_cgi_response(int fd)
 	file.is_reg = true;
 	file.is_cgi = true;
 	pos = client_map[fd].cgi_data.headers.find("Content-Length");
-	if (!check_nph(client_map[fd].cgi_data.cgi_filename))
+	if (!check_nph(client_map[fd].cgi_data.req_cgi_file))
 	{
 		if (pos != npos)
 		{

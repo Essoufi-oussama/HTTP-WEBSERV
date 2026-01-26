@@ -16,7 +16,7 @@
 #include <ctype.h>
 #include <algorithm>
 #include <sys/wait.h>
-#include <signal.h>  // ADDED
+#include <signal.h>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536

@@ -13,13 +13,6 @@
                                 //  ├─ Invalid output → 502 Bad Gateway
                                 //  └─ Success → Return script's output
 
-int sigalarm_trigger = 0;
-
-void trigger_alarm()
-{
-    sigalarm_trigger = 1;
-}
-
 char *ft_strdup(std::string str)
 {
 	char	*dup;
@@ -132,13 +125,14 @@ void handle_headers(std::string& buff, ClientData& client)
             split(t, headers[i], ":");
             if (t.size() > 2)
                 throw 502;
-            if (t[0] == "Content-type")
+            if (t[0] == "Content-Type")
                 flag_type = 1;
             arr.push_back(headers[i]);
         }
         if (!flag_type)
-            arr.push_back("Content-type: text/html");
+            arr.push_back("Content-Type: text/html");
     }
+    buff.clear();
     for (size_t i = 0; i < arr.size(); i++)
     {
         if (i)
@@ -146,6 +140,8 @@ void handle_headers(std::string& buff, ClientData& client)
         client.cgi_data.headers += arr[i];
     }
     buff += body;
+    std::cout << "-------------------------" << std::endl;
+    std::cout << client.cgi_data.headers  << std::endl;
 }
 
 void Server::cgi_response(int fd)
@@ -172,6 +168,7 @@ void Server::cgi_response(int fd)
         client_map[fd].cgi_data.cache = -1;
         std::remove(client_map[fd].cgi_data.cgi_output.c_str());
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
+        alarm(0);
         throw 500;
     }
     else
@@ -195,6 +192,7 @@ void Server::cgi_response(int fd)
 
 void Server::cgi(int fd)
 {
+    signal(SIGALRM, trigger_alarm);
     Location *l;
     l = check_location(client_map[fd].server_fd, client_map[fd].path);
     client_map[fd].cgi_data.req_cgi_file = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
@@ -287,7 +285,6 @@ void Server::cgi(int fd)
             delete[] env[i];
         delete[] env;
         client_map[fd].cgi_data.read_fd = p_fd[0];
-        // alarm(30);
         client_map[fd].cgi_data.cgi_run = true;
         client_map[fd].cgi_data.cgi_output = "/tmp/" + std::to_string(std::time(nullptr)) + "_ss";
         client_map[fd].cgi_data.cache = open(client_map[fd].cgi_data.cgi_output.c_str(), O_CREAT | O_RDWR | O_APPEND, 0666);

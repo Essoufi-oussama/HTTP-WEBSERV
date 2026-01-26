@@ -234,7 +234,7 @@ bool Server::feed(ClientData& data)
         data.req_data.chunk_buffer = data.req_data.read_buffer;
         data.req_data.read_buffer.clear(); // test later
     }
-    data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("Keep-Alive") != npos ;
+    data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("keep-alive") != npos ;
     return true;
 }
 

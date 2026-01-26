@@ -247,16 +247,26 @@ void Server::pending_response(int fd)
 	if (file.is_error || file.is_del)
 	{
 		pending_responses.erase(fd);
-		safe_close(fd, client_map);
+		if (client_map[fd].keep_alive)
+			keep_alive(fd);
+		else
+			safe_close(fd, client_map);
 	}
 	else if (file.is_autoindex)
 	{
 		list_dir(file.filename, client_map[fd], file);
 		file.bytes_to_send = client_map[fd].write_buffer.length();
 		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-		if (file.bytes_sent == -1 || file.d == NULL)
+		if (file.bytes_sent == -1)
 		{
 			pending_responses.erase(fd);
+			safe_close(fd, client_map);
+		}
+		else if (file.d == NULL && file.bytes_to_send == file.bytes_sent)
+		{
+			pending_responses.erase(fd);
+			if (client_map[fd].keep_alive)
+				keep_alive(fd);
 			safe_close(fd, client_map);
 		}
 	}
@@ -271,7 +281,10 @@ void Server::pending_response(int fd)
 			if (file.is_cgi)
 				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
-			safe_close(fd, client_map);
+			if (client_map[fd].keep_alive)
+				keep_alive(fd);
+			else
+				safe_close(fd, client_map);
 			return ;
 		}
 		client_map[fd].write_buffer.clear();
@@ -330,7 +343,10 @@ void Server::sending_cgi_response(int fd)
 		file.file->close();
 		delete file.file;
 		remove(client_map[fd].cgi_data.cgi_output.c_str());
-		safe_close(fd, client_map);
+		if (client_map[fd].keep_alive && (file.bytes_to_send == file.bytes_sent && bytes == file.size))
+			keep_alive(fd);
+		else
+			safe_close(fd, client_map);
 		return ;
 	}
 	pending_responses.insert(std::make_pair(fd, file));
@@ -356,7 +372,10 @@ void Server::start_sending_file(int fd, File &file, int status)
 	{
 		file.file->close();
 		delete file.file;
-		safe_close(fd, client_map);
+		if (client_map[fd].keep_alive && (file.bytes_to_send == file.bytes_sent && bytes == file.size))
+			keep_alive(fd);
+		else
+			safe_close(fd, client_map);
 		return ;
 	}
 	pending_responses.insert(std::make_pair(fd, file));
@@ -397,7 +416,10 @@ void Server::write_events(int fd)
 				}
 				if (file.d == NULL && file.bytes_to_send == file.bytes_sent)
 				{
-					safe_close(fd, client_map);
+					if (client_map[fd].keep_alive)
+						keep_alive(fd);
+					else
+						safe_close(fd, client_map);
 					return ;
 				}
 				pending_responses.insert(std::make_pair(fd, file));
@@ -425,7 +447,10 @@ void Server::write_events(int fd)
 				throw 500;
 			if (file.bytes_to_send == file.bytes_sent)
 			{
-				safe_close(fd, client_map);
+				if (client_map[fd].keep_alive)
+					keep_alive(fd);
+				else
+					safe_close(fd, client_map);
 				return ;
 			}
 			pending_responses.insert(std::make_pair(fd, file));
@@ -453,7 +478,10 @@ void Server::write_events(int fd)
 					throw 500;
 				if (file.bytes_to_send == file.bytes_sent)
 				{
-					safe_close(fd, client_map);
+					if (client_map[fd].keep_alive)
+						keep_alive(fd);
+					else
+						safe_close(fd, client_map);
 					return ;
 				}
 				pending_responses.insert(std::make_pair(fd, file));
@@ -477,7 +505,10 @@ void Server::write_events(int fd)
 				throw 500;
 			if (file.bytes_to_send == file.bytes_sent)
 			{
-				safe_close(fd, client_map);
+				if (client_map[fd].keep_alive)
+					keep_alive(fd);
+				else
+					safe_close(fd, client_map);
 				return ;
 			}
 			pending_responses.insert(std::make_pair(fd, file));

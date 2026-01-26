@@ -316,11 +316,13 @@ void Server::sending_cgi_response(int fd)
 		else
 		{
 			client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
+			client_map[fd].write_buffer += "\r\n";
 			client_map[fd].write_buffer += "Content-Length: ";
 			client_map[fd].write_buffer += std::to_string(file.size);
 			client_map[fd].write_buffer += "\r\n\r\n";
 		}
 	}
+	std::cout << client_map[fd].write_buffer << std::endl;
 	client_map[fd].write_buffer.append(file.buff, bytes);
 	file.bytes_to_send = client_map[fd].write_buffer.length();
 	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);

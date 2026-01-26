@@ -116,7 +116,29 @@ void unchunk(ClientData& data)
             return ;
     }
 }
-
+bool handle_post_request(ClientData& client_data)
+{
+    if (client_data.cgi_data.cgi_fd != -1)
+    {
+        write_cgi_body(client_data);
+        if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
+            return 0;
+        else if (!client_data.req_data.is_chunked && client_data.req_data.bytes_received < client_data.req_data.content_length )
+            return 0;
+        else
+        {
+            close(client_data.cgi_data.cgi_fd);
+            client_data.cgi_data.cgi_fd = -1;
+        }
+    }
+    else if (client_data.req_data.is_upload)
+    {
+        handle_upload(client_data);
+        if (client_data.upload.state != DONE)
+            return 0;
+    }
+    return 1;
+}
 void Server::client_read(int fd, ClientData& client_data)
 {
     char buffer[BUFFER_SIZE];
@@ -145,25 +167,8 @@ void Server::client_read(int fd, ClientData& client_data)
         if (client_data.req_data.is_chunked)
             unchunk(client_data);
         initialise_post_request(client_data);
-        if (client_data.cgi_data.cgi_fd != -1)
-        {
-            write_cgi_body(client_data);
-            if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
-                return;
-            else if (!client_data.req_data.is_chunked && client_data.req_data.bytes_received < client_data.req_data.content_length )
-                return ;
-            else
-            {
-                close(client_data.cgi_data.cgi_fd);
-                client_data.cgi_data.cgi_fd = -1;
-            }
-        }
-        else if (client_data.req_data.is_upload)
-        {
-            handle_upload(client_data);
-            if (client_data.upload.state != DONE)
-                return ;
-        }
+        if (!handle_post_request(client_data))
+            return;
         make_client_writable(fd,  epoll_fd);
         std::cout << "request type: " << client_data.method << '\n' ;
         std::cout << "path :" << client_data.path << '\n';

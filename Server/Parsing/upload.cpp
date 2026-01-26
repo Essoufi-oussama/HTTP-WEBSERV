@@ -84,7 +84,10 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
         throw 400;
     size_t filename_pos = val.find("filename=\"", closing_quote);
     if (filename_pos == std::string::npos)
-        throw 400;
+    {
+        data.upload.is_name_field = true;
+        return "";
+    } 
     filename_pos += 10;
     closing_quote = val.find('\"', filename_pos);
     if (closing_quote == std::string::npos)
@@ -100,17 +103,22 @@ void parse_upload_headers(ClientData& data)
         return ;
     }
     std::string file_name = validate_upload_headers(data, end_headers);
+    data.upload.state = STREAMING;
+    data.req_data.read_buffer.erase(0, end_headers + 4);
+    if (data.upload.is_name_field)
+        return ;
     sanitize_filename(file_name);
     data.upload.filenames.push_back(file_name);
-    data.req_data.read_buffer.erase(0, end_headers + 4);
+  
     //check if file exist later
     data.upload.curr_file = open(file_name.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (data.upload.curr_file == -1)
     {
         throw 500;
     }
-    data.upload.state = STREAMING;
+    
 }
+
 void stream_file(ClientData& data)
 {
     std::string &boundary = data.upload.boundary;
@@ -119,6 +127,11 @@ void stream_file(ClientData& data)
     // size_t bytes_to_write (0);
     if (found_boundary == std::string::npos)
     {
+        if (data.upload.is_name_field)
+        {
+            data.req_data.read_buffer.clear();
+            return ;
+        }
         if (boundary.size() >= data.req_data.read_buffer.size())
         {
             return;
@@ -131,14 +144,21 @@ void stream_file(ClientData& data)
     else
     {
         // -2 to skip /r/n
+        data.upload.state = LOOKING_BOUNDARY;
+        if (data.upload.is_name_field)
+        {
+            data.req_data.read_buffer.erase(0, found_boundary);
+            data.upload.headers.clear();
+            data.upload.is_name_field = false;
+            return;
+        }
         int bytes = write(data.upload.curr_file, data.req_data.read_buffer.c_str(), found_boundary - 2);
         if (bytes <= 0) // check_later
             throw 500 ;
         close(data.upload.curr_file);
         data.upload.curr_file = -1;
-        data.req_data.read_buffer.erase(0, found_boundary);
         data.upload.headers.clear();
-        data.upload.state = LOOKING_BOUNDARY;
+        data.req_data.read_buffer.erase(0, found_boundary);
     }
 }
 

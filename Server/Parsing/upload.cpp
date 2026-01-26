@@ -209,7 +209,7 @@ void Server::initialise_upload_request(ClientData& data)
 {
 
     Location *location = check_location(data.server_fd, data.path);
-    if (location == NULL || !location->is_upload )
+    if (location == NULL || !location->upload )
         throw 400;
     //upload_location 
     if(data.headers.find("content-type") == data.headers.end())

@@ -3,11 +3,7 @@ tests
 obj
 Webserv
 test.txt
-config_exemple.conf
 design.md
-cgi_test
 test.conf
-tester
-YoupiBanane
 headers
 cgi.py

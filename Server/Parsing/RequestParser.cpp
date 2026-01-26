@@ -40,18 +40,15 @@ void Server::valid_method(ClientData& data)
     std::string& method = data.method;
     std::vector<std::string> valid = {"GET", "POST", "DELETE"};
     if(std::find(valid.begin(), valid.end(), method) == valid.end())
-    {
-        throw 400;
-    }
-    
+        throw 405;
     Location* location = check_location(data.server_fd, data.path);
     if (location == NULL)
     {
-        throw 400;
+        throw 404;
     }
 	data.is_cgi = location->is_cgi && valid_cgi_extension(data.path, location, server_map[data.server_fd], data);
     if(std::find(location->accpeted_methods.begin(), location->accpeted_methods.end(), method) == location->accpeted_methods.end())
-        throw 403;
+        throw 405;
 }
 
 void check_version(const std::string& version)

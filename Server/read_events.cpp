@@ -160,7 +160,6 @@ void Server::client_read(int fd, ClientData& client_data)
         client_data.req_data.chunk_buffer.append(buffer, bytes);
     else
         client_data.req_data.read_buffer.append(buffer, bytes);
-    std::cout << client_data.req_data.read_buffer;
     try
     {
         if (!client_data.req_data.headers_done && !feed(client_data))

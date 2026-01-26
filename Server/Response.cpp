@@ -253,7 +253,7 @@ void Server::pending_response(int fd)
 	{
 		list_dir(file.filename, client_map[fd], file);
 		file.bytes_to_send = client_map[fd].write_buffer.length();
-		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 		if (file.bytes_sent == -1 || file.d == NULL)
 		{
 			pending_responses.erase(fd);
@@ -277,7 +277,7 @@ void Server::pending_response(int fd)
 		client_map[fd].write_buffer.clear();
 		client_map[fd].write_buffer.append(file.buff, bytes);
 		file.bytes_to_send = client_map[fd].write_buffer.length();
-		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)
 		{
 			file.file->close();
@@ -311,7 +311,7 @@ void Server::sending_cgi_response(int fd)
 		if (pos != npos)
 		{
 			client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
-			client_map[fd].write_buffer += "\r\n";
+			client_map[fd].write_buffer += "\r\n\r\n";
 		}
 		else
 		{
@@ -322,7 +322,6 @@ void Server::sending_cgi_response(int fd)
 			client_map[fd].write_buffer += "\r\n\r\n";
 		}
 	}
-	std::cout << client_map[fd].write_buffer << std::endl;
 	client_map[fd].write_buffer.append(file.buff, bytes);
 	file.bytes_to_send = client_map[fd].write_buffer.length();
 	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
@@ -389,7 +388,7 @@ void Server::write_events(int fd)
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
 				list_dir(file.filename, client_map[fd], file);
 				file.bytes_to_send = client_map[fd].write_buffer.length();
-				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
 				{
 
@@ -449,7 +448,7 @@ void Server::write_events(int fd)
 					throw 500;
 				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nDELETED";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
-				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
 					throw 500;
 				if (file.bytes_to_send == file.bytes_sent)
@@ -473,7 +472,7 @@ void Server::write_events(int fd)
 		{
 			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nSUCCESS";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
-			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 			if (file.bytes_sent == -1)
 				throw 500;
 			if (file.bytes_to_send == file.bytes_sent)

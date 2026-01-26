@@ -22,6 +22,7 @@ void test(std::vector<Server_data>& servers)
 
 int main(int ac, char **av)
 {
+	signal(SIGPIPE, SIG_IGN);
     try
     {
         Parser config(ac, av);

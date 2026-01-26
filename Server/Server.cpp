@@ -139,7 +139,7 @@ void Server::run()
                     client_map[fd].write_buffer += "\r\n\r\n";
                     client_map[fd].write_buffer += error_page;
                     file.bytes_to_send = client_map[fd].write_buffer.length();
-                    file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), 0);
+                    file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
                 	if (file.bytes_sent == -1 || file.bytes_to_send == file.bytes_sent)
                         safe_close(fd, client_map);
                     else

@@ -1,5 +1,5 @@
 CC = c++
-FLAGS = -Wall -Wextra -Werror -g -fsanitize=address #--std=c++98
+FLAGS = -Wall -Wextra -Werror -g #-fsanitize=address #--std=c++98
 Parser = parser/Parser.cpp parser/helpers.cpp parser/Server.cpp parser/Location.cpp
 Server = Server/read_events.cpp Server/Server.cpp Server/Parsing/RequestParser.cpp Server/Parsing/upload.cpp Server/Response.cpp Server/cgi.cpp
 SRC =  ${Parser} main.cpp ${Server}
@@ -16,7 +16,7 @@ obj/%.o: %.cpp ${HEADERS}
 	@mkdir -p $(dir $@)
 	${CC} ${FLAGS} -c $< -o $@
 
-clean:
+clean:	 	
 	rm -rf obj/
 
 fclean: clean	

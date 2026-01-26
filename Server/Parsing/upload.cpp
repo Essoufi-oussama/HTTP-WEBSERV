@@ -1,4 +1,4 @@
-#include "Parser.hpp"
+#include "../../Webserv.hpp"
 
 void boundary_search(ClientData& data)
 {
@@ -6,12 +6,12 @@ void boundary_search(ClientData& data)
     size_t boundary_pos;
 
     boundary_pos = data.req_data.read_buffer.find(data.upload.boundary);
-    if (boundary_pos == std::string::npos)
+    if (boundary_pos == npos)
     {
         return ;
     }
     size_t end_boundary = data.req_data.read_buffer.find(data.upload.boundary + "--") ;
-    if (end_boundary != std::string::npos && boundary_pos == end_boundary)
+    if (end_boundary != npos && boundary_pos == end_boundary)
     {
         // check if at after end_boundary is ]r and at +1 \n
         size_t check_pos =  end_boundary + boundary_end  + 2;
@@ -30,11 +30,11 @@ void boundary_search(ClientData& data)
     data.req_data.read_buffer.erase(0, boundary_pos + boundary_end);
 }
 
-void sanitize_filename(std::string& filename)
+void sanitize_filename(std::string& filename, std::string& path)
 {
     size_t last_slash = filename.find_last_of("/\\");
 
-    if (last_slash != std::string::npos)
+    if (last_slash != npos)
         filename = filename.substr(last_slash + 1);
     std::string newfilename;
     for (size_t i = 0; i < filename.size(); i++)
@@ -48,10 +48,16 @@ void sanitize_filename(std::string& filename)
         newfilename = "file";
     if (newfilename.size() > 100)
         newfilename.resize(100);
-    
-    filename = std::to_string(std::time(nullptr)) + "_" + newfilename;
+    int counter = 1;
+    filename = path + std::to_string(std::time(nullptr)) + "_" + newfilename;
     while (access(filename.c_str(), F_OK) == 0)
-        filename = '_' + filename;
+    {
+        filename = path + std::to_string(std::time(nullptr)) + "_" +std::to_string(counter) + "_" + newfilename ;
+        ++counter;
+    }
+    std::cout << "***********************\n";
+    std::cout << filename << '\n';
+    std::cout << "***********************\n";
 }
 
 std::string validate_upload_headers(ClientData& data, size_t end_headers)
@@ -63,7 +69,7 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
     {
         size_t previous = line_end;
         line_end = data.req_data.read_buffer.find("\r\n", previous);
-        if (line_end == std::string::npos)
+        if (line_end == npos)
             break;
         check_header(data.req_data.read_buffer.c_str() + previous, headers_length, data.upload.headers);
         line_end += 2;
@@ -77,20 +83,20 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
     if (val.compare(start_index, 10, "form-data;") != 0)
         throw 400;
     size_t name_pos = val.find("name=\"", start_index + 10);
-    if (name_pos == std::string::npos)
+    if (name_pos == npos)
         throw 400;
     size_t closing_quote  = val.find('\"', name_pos + 6);
-    if (closing_quote == std::string::npos)
+    if (closing_quote == npos)
         throw 400;
     size_t filename_pos = val.find("filename=\"", closing_quote);
-    if (filename_pos == std::string::npos)
+    if (filename_pos == npos)
     {
         data.upload.is_name_field = true;
         return "";
     } 
     filename_pos += 10;
     closing_quote = val.find('\"', filename_pos);
-    if (closing_quote == std::string::npos)
+    if (closing_quote == npos)
         throw 400;
     return val.substr(filename_pos, closing_quote - filename_pos);
 }
@@ -98,7 +104,7 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
 void parse_upload_headers(ClientData& data)
 {
     size_t end_headers = data.req_data.read_buffer.find("\r\n\r\n");
-    if (end_headers == std::string::npos)
+    if (end_headers == npos)
     {
         return ;
     }
@@ -107,7 +113,7 @@ void parse_upload_headers(ClientData& data)
     data.req_data.read_buffer.erase(0, end_headers + 4);
     if (data.upload.is_name_field)
         return ;
-    sanitize_filename(file_name);
+    sanitize_filename(file_name, data.upload.upload_path);
     data.upload.filenames.push_back(file_name);
   
     //check if file exist later
@@ -125,7 +131,7 @@ void stream_file(ClientData& data)
 
     size_t found_boundary = data.req_data.read_buffer.find(boundary);
     // size_t bytes_to_write (0);
-    if (found_boundary == std::string::npos)
+    if (found_boundary == npos)
     {
         if (data.upload.is_name_field)
         {
@@ -199,18 +205,22 @@ void handle_upload(ClientData& data)
     
 }
 
-void initialise_upload_request(ClientData& data)
+void Server::initialise_upload_request(ClientData& data)
 {
 
+    Location *location = check_location(data.server_fd, data.path);
+    if (location == NULL || !location->is_upload )
+        throw 400;
+    //upload_location 
     if(data.headers.find("content-type") == data.headers.end())
     {
         throw 400;
     }
     std::string& value = data.headers["content-type"];
-    if(value.find("multipart/form-data") != std::string::npos)
+    if(value.find("multipart/form-data") != npos)
     {
         size_t boundary_pos = value.find("boundary=");
-        if (boundary_pos == std::string::npos)
+        if (boundary_pos == npos)
         {
             throw 400;
         }
@@ -223,4 +233,8 @@ void initialise_upload_request(ClientData& data)
     }
     else
         throw  400;
+    if(location->is_upload_location)
+        data.upload.upload_path = location->upload_location;
+    else
+        data.upload.upload_path = location->root;
 }

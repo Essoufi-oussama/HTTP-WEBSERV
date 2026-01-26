@@ -43,10 +43,11 @@ enum  chunk_state
 
 struct UploadHandler
 {
-    UploadHandler() : boundary(""),   end_boundary(""), curr_file(-1), is_name_field(false) {}
+    UploadHandler() : boundary(""),   end_boundary(""), upload_path(""), curr_file(-1), is_name_field(false) {}
     upload_state state;
     std::string boundary;
     std::string end_boundary;
+    std::string upload_path;
     int curr_file;
     std::vector <std::string> filenames;
     StringMap headers;

@@ -60,7 +60,7 @@ str	size_of_all_links_in_autoindex(str &path, str client_path)
 		s += (strlen(rent->d_name) * 2) + (client_path.length()) + 20; // 20 for "<a href=''></a><br>\n"
 	}
 	closedir(d);
-	return itostring(s + 853); // 853 size of the index template
+	return itostring(s + 669); // 853 size of the index template
 }
 
 bool list_dir(str &path, ClientData &client, File &response)
@@ -121,7 +121,7 @@ bool list_dir(str &path, ClientData &client, File &response)
 		return 0;
 	client.write_buffer += "    </div>\n"
 	"</body>\n"
-	"</html>"; // 838
+	"</html>"; // 669
 	closedir(response.d);
 	response.d = NULL;
 	return 1;
@@ -522,3 +522,35 @@ void Server::write_events(int fd)
 	}
 	throw 400;
 }
+
+// str a = "<!DOCTYPE html>\n"
+// 		"<html lang=\"en\">\n"
+// 		"<head>\n"
+// 		"    <meta charset=\"UTF-8\">\n"
+// 		"    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
+// 		"    <title> autoindex</title>\n"
+// 		"     <style>\n"
+//         "        * {\n"
+//         "            margin: 0;\n"
+//         "            padding: 0;\n"
+//         "        }\n"
+//         "        body {\n"
+//         "            min-height:  100vh;\n"
+//         "            background-color: #222831;\n"
+//         "            display: flex;\n"
+//         "            overflow: hidden;\n"
+//         "        }\n"
+//         "        a {\n"
+//         "            font-family: 'Courier New', Courier, monospace;\n"
+//         "            font-size: 25px;\n"
+//         "            color: aliceblue;\n"
+//         "            margin: 20px;\n"
+//         "        }\n"
+//         "    </style>\n"
+// 		"    </style>\n"
+// 		"</head>\n"
+// 		"<body>\n"
+// 		"    <div class=\"container\">\n"
+// 		"    </div>\n"
+// 		"</body>\n"
+// 		"</html>";

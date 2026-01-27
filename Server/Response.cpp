@@ -395,8 +395,6 @@ void Server::write_events(int fd)
 				start_sending_file(fd, file, 200);
 				return ;
 			}
-			else if (file.is_dir && !l->autoindex)
-				throw 403;
 			else if (file.is_dir && file.is_read && l->autoindex)
 			{
 				file.is_autoindex = true;
@@ -424,7 +422,7 @@ void Server::write_events(int fd)
 				pending_responses.insert(std::make_pair(fd, file));
 				return ;
 			}
-			else if (file.is && !file.is_read)
+			else if ((file.is && !file.is_read) || (file.is_dir && !l->autoindex))
 				throw 403;
 			else
 				throw 404;

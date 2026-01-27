@@ -1,17 +1,12 @@
 #include "../Webserv.hpp"
 
 
-// Script file exists? 
-// ├─ NO  → 404 Not Found
-// └─ YES → Is executable?
-        //    ├─ NO  → 403 Forbidden
-        //    └─ YES → Can execute? 
-                    //   ├─ NO (fork/exec failed) → 500 Internal Server Error
-                    //   └─ YES → Script runs? 
-                                //  ├─ Times out → 504 Gateway Timeout
-                                //  ├─ Crashes/exits non-zero → 500 Internal Server Error
-                                //  ├─ Invalid output → 502 Bad Gateway
-                                //  └─ Success → Return script's output
+void sigalarm_trigger(int sig)
+{
+    (void)sig;
+    kill(0, SIGKILL);
+    alarm(0);
+}
 
 char *ft_strdup(std::string str)
 {
@@ -154,23 +149,24 @@ void Server::cgi_response(int fd)
         close(client_map[fd].cgi_data.cache);
         client_map[fd].cgi_data.cache = -1;
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
-        if (WEXITSTATUS(status) != 0)
+        if (WIFSIGNALED(status))
         {
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-            throw 500;
+            throw 504;
+        }
+        else
+        {
+            if (WEXITSTATUS(status) != 0)
+            {
+                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                throw 500;
+            }
         }
         client_map[fd].cgi_finish = true;
         return;
     }
     else if (len == -1)
-    {
-        close(client_map[fd].cgi_data.cache);
-        client_map[fd].cgi_data.cache = -1;
-        std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-        waitpid(client_map[fd].cgi_data.pid, &status, 0);
-        alarm(0);
-        throw 500;
-    }
+        return;
     else
     {
         client_map[fd].write_buffer.append(buff, len);
@@ -223,6 +219,7 @@ void Server::cgi(int fd)
         close(in_fd);
         throw 500;
     }
+    fcntl(p_fd[0], F_SETFL, O_NONBLOCK);
     client_map[fd].cgi_data.pid = fork();
     if (client_map[fd].cgi_data.pid == -1)
     {
@@ -233,6 +230,8 @@ void Server::cgi(int fd)
     }
     else if (client_map[fd].cgi_data.pid == 0)
     {
+        signal(SIGALRM, sigalarm_trigger);
+        alarm(30);
         if (in_fd != -1)
         {
             if (dup2(in_fd , STDIN_FILENO) == -1)

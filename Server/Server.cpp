@@ -1,5 +1,7 @@
 #include "../Webserv.hpp"
 
+volatile sig_atomic_t gSignalStatus = 1;
+
 void Server::keep_alive(int fd)
 {
 	ClientData new_client;
@@ -21,7 +23,6 @@ void Server::safe_close(int fd, ClientDataMap& map) {
         return;
     epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
     close(fd);
-    std::cout << "client disconnected\n";
     map.erase(fd);
 }
 
@@ -103,13 +104,20 @@ Server::Server(std::vector<Server_data>& server_configs)
         throw std::runtime_error("couldn't connect to any server");
 }
 
+void siginthandler(int sig)
+{
+    (void) sig;
+    gSignalStatus = 0;
+}
+
 void Server::run()
 {
     struct epoll_event events[MAX_EVENTS];
 
-    while(1)
+    signal(SIGINT, siginthandler);
+    while(gSignalStatus)
     {
-       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);\
+       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);
        for (int i = 0; i < n ; i++)
        {
             int fd = events[i].data.fd;
@@ -177,6 +185,16 @@ void Server::run()
 
 Server::~Server()
 {
-    close(epoll_fd);
+    std::cout << "\nClosing server\n";
     // close clients
+    for (std::map<int, ClientData>::iterator it = client_map.begin(); it != client_map.end(); it++)
+        safe_close(it->first, client_map);
+    for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); it++)
+    {
+        epoll_ctl(epoll_fd, EPOLL_CTL_DEL, it->first, NULL);
+        close(it->first);
+        server_map.erase(it->first);
+    }
+
+    close(epoll_fd);
 }

@@ -55,9 +55,6 @@ void sanitize_filename(std::string& filename, std::string& path)
         filename = path + std::to_string(std::time(nullptr)) + "_" +std::to_string(counter) + "_" + newfilename ;
         ++counter;
     }
-    std::cout << "***********************\n";
-    std::cout << filename << '\n';
-    std::cout << "***********************\n";
 }
 
 std::string validate_upload_headers(ClientData& data, size_t end_headers)
@@ -211,7 +208,7 @@ void Server::initialise_upload_request(ClientData& data)
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL || !location->upload )
         throw 400;
-    //upload_location 
+
     if(data.headers.find("content-type") == data.headers.end())
     {
         throw 400;
@@ -237,4 +234,6 @@ void Server::initialise_upload_request(ClientData& data)
         data.upload.upload_path = location->upload_location;
     else
         data.upload.upload_path = location->root;
+    if(data.upload.upload_path.back() != '/')
+        data.upload.upload_path += '/';
 }

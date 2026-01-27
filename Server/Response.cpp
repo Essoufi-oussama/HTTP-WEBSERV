@@ -232,8 +232,6 @@ void Server::pending_response(int fd)
 			safe_close(fd, client_map);
 			return ;
 		}
-		else if (tmp == 0)
-			return ;
 		file.bytes_sent += tmp;
 		return ;
 	}
@@ -358,6 +356,8 @@ void Server::start_sending_file(int fd, File &file, int status)
 	file.is_reg = true;
 	client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(status) +" "+ http_status_text(status) +"\r\nContent-Type: "+ content_type(file.filename) +"\r\nContent-Length: ";
 	client_map[fd].write_buffer += std::to_string(file.size);
+	if (client_map[fd].keep_alive)
+		client_map[fd].write_buffer += "\r\nConnection: keep-alive";
 	client_map[fd].write_buffer += "\r\n\r\n";
 	client_map[fd].write_buffer.append(file.buff, bytes);
 	file.bytes_to_send = client_map[fd].write_buffer.length();
@@ -398,7 +398,10 @@ void Server::write_events(int fd)
 			else if (file.is_dir && file.is_read && l->autoindex)
 			{
 				file.is_autoindex = true;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path) + "\r\n\r\n";
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: "+ size_of_all_links_in_autoindex(file.filename, client_map[fd].path);
+				if (client_map[fd].keep_alive)
+					client_map[fd].write_buffer += "\r\nConnection: keep-alive";
+				client_map[fd].write_buffer +=  "\r\n\r\n";
 				list_dir(file.filename, client_map[fd], file);
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
@@ -434,6 +437,8 @@ void Server::write_events(int fd)
 			else
 				client_map[fd].write_buffer += " Moved Permanently\r\nLocation: ";
 			client_map[fd].write_buffer += l->reder.second;
+			if (client_map[fd].keep_alive)
+				client_map[fd].write_buffer += "\r\nConnection: keep-alive\r\n";
 			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
@@ -465,7 +470,10 @@ void Server::write_events(int fd)
 			{
 				if (remove(file.filename.c_str()))
 					throw 500;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nDELETED";
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7";
+				if (client_map[fd].keep_alive)
+					client_map[fd].write_buffer += "\r\nConnection: keep-alive";
+				client_map[fd].write_buffer += "\r\n\r\nDELETED";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
@@ -492,7 +500,10 @@ void Server::write_events(int fd)
 		std::cout << "POST " << client_map[fd].path << std::endl;
 		if (l && l->is_root)
 		{
-			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7\r\n\r\nSUCCESS";
+			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7";
+			if (client_map[fd].keep_alive)
+					client_map[fd].write_buffer += "\r\nConnection: keep-alive";
+			client_map[fd].write_buffer += "\r\n\r\nSUCCESS";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 			if (file.bytes_sent == -1)

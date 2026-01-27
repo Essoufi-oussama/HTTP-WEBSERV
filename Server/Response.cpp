@@ -395,6 +395,8 @@ void Server::write_events(int fd)
 				start_sending_file(fd, file, 200);
 				return ;
 			}
+			else if (file.is_dir && !l->autoindex)
+				throw 403;
 			else if (file.is_dir && file.is_read && l->autoindex)
 			{
 				file.is_autoindex = true;

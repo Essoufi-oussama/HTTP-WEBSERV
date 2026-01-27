@@ -136,6 +136,7 @@ class Server
 		void keep_alive(int fd);
         void read_events(int fd);
 		void pending_response(int fd);
+		void get_cookie(int fd, str cookie);
         void write_events(int fd);
 		void start_sending_file(int fd, File &file, int status);
         Location *check_location(int serverfd , std::string& client_path);

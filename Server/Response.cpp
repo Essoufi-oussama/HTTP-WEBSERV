@@ -202,6 +202,7 @@ bool valid_index(Location *l, ClientData &client, File &file)
 			{
 				close(fd);
 				file.filename = index_filename;
+				file.file_stat();
 				return true;
 			}
 		}

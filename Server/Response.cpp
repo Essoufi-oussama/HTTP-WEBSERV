@@ -182,25 +182,22 @@ str content_type(str &file)
 		return "application/octet-stream";
 }
 
-bool valid_index(Location *l, ClientData &client, File &file)
+bool valid_index(Location *l, File &file)
 {
-	int fd;
 	str index_filename;
 	str	root;
 
-	root = l->root;
-	if (l->root[l->root.length() -1] != '/')
-		root += '/';
-	if (client.path == l->path && l->is_index)
+	if (file.is_dir && l->is_index)
 	{
+		root = file.filename;
+		if (file.filename[file.filename.length() -1] != '/')
+			root += '/';
 		std::vector <str>::iterator i;
 		for (i = l->index.begin(); i != l->index.end(); i++)
 		{
 			index_filename = root + *i;
-			fd = open(index_filename.c_str(), O_RDONLY);
-			if (fd >= 0)
+			if (!access(index_filename.c_str(), R_OK))
 			{
-				close(fd);
 				file.filename = index_filename;
 				file.file_stat();
 				return true;
@@ -391,7 +388,7 @@ void Server::write_events(int fd)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			file.file_stat();
-			if ((!file.is_dir && file.is_read) || valid_index(l, client_map[fd], file))
+			if ((!file.is_dir && file.is_read) || valid_index(l, file))
 			{
 				start_sending_file(fd, file, 200);
 				return ;
@@ -423,7 +420,7 @@ void Server::write_events(int fd)
 				pending_responses.insert(std::make_pair(fd, file));
 				return ;
 			}
-			else if ((file.is && !file.is_read) || (file.is_dir && !l->autoindex))
+			else if ((file.is && !file.is_read))
 				throw 403;
 			else
 				throw 404;
@@ -444,7 +441,10 @@ void Server::write_events(int fd)
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 			if (file.bytes_sent == -1)
-				throw 500;
+			{
+				safe_close(fd, client_map);
+				return ;
+			}
 			if (file.bytes_to_send == file.bytes_sent)
 			{
 				if (client_map[fd].keep_alive)
@@ -471,14 +471,17 @@ void Server::write_events(int fd)
 			{
 				if (remove(file.filename.c_str()))
 					throw 500;
-				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7";
+				client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 7";
 				if (client_map[fd].keep_alive)
 					client_map[fd].write_buffer += "\r\nConnection: keep-alive";
 				client_map[fd].write_buffer += "\r\n\r\nDELETED";
 				file.bytes_to_send = client_map[fd].write_buffer.length();
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
-					throw 500;
+				{
+					safe_close(fd, client_map);
+					return ;
+				}
 				if (file.bytes_to_send == file.bytes_sent)
 				{
 					if (client_map[fd].keep_alive)
@@ -501,14 +504,17 @@ void Server::write_events(int fd)
 		std::cout << "POST " << client_map[fd].path << std::endl;
 		if (l && l->is_root)
 		{
-			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: 7";
+			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 7";
 			if (client_map[fd].keep_alive)
 					client_map[fd].write_buffer += "\r\nConnection: keep-alive";
 			client_map[fd].write_buffer += "\r\n\r\nSUCCESS";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 			if (file.bytes_sent == -1)
-				throw 500;
+			{
+				safe_close(fd, client_map);
+				return ;
+			}
 			if (file.bytes_to_send == file.bytes_sent)
 			{
 				if (client_map[fd].keep_alive)
@@ -521,5 +527,5 @@ void Server::write_events(int fd)
 			return ;
 		}
 	}
-	throw 400;
+	throw 404;
 }

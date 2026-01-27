@@ -1,6 +1,5 @@
 #include "../Webserv.hpp"
 
-// key =       val 
 void Server::get_cookie(int fd, str cookie)
 {
 	std::vector <str> cookies_vec;

@@ -420,7 +420,7 @@ void Server::write_events(int fd)
 				pending_responses.insert(std::make_pair(fd, file));
 				return ;
 			}
-			else if ((file.is && !file.is_read))
+			else if ((file.is && !file.is_read) || (file.is_dir && !l->autoindex && !l->is_index))
 				throw 403;
 			else
 				throw 404;

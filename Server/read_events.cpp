@@ -179,8 +179,8 @@ void Server::client_read(int fd, ClientData& client_data)
         {
             std::cout << x.first << ':' << x.second << '\n';
         }
-		std::cout << "----cookies---\n";
-		get_cookie(fd, "ff");
+		// std::cout << "----cookies---\n";
+		// get_cookie(fd, "ff");
     }
     catch(int code)
     {

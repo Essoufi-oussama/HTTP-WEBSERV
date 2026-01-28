@@ -8,10 +8,10 @@
 			+ if not found set cookies
 */
 
-void Server::set_cookie(int fd, str cookie)
+void Server::set_cookie(int fd, str key, str val)
 {
-	client_map[fd].write_buffer += "Set-Cookie: " + cookie + "\r\n";
-
+	client_map[fd].write_buffer += "Set-Cookie: "+key+"="+val+"\r\n";
+	cookies.insert(std::make_pair(key, val));
 }
 
 str Server::get_cookie_value(int fd, str cookie)
@@ -32,17 +32,8 @@ str Server::get_cookie_value(int fd, str cookie)
 			key = it->substr(0, eq_pos);
 			value = it->substr(eq_pos + 1);
 			if (key == cookie)
-				break ;
-		}
-		if (cookies.find(cookie) != cookies.end())
-		{
-			str signature;
-			str real_val;
-			real_val = value.substr(0, cookies[cookie].val.length());
-			signature = value.substr(cookies[cookie].val.length());
-			if (signature != cookies[cookie].signature || real_val != cookies[cookie].val)
-			{
-			}
+				return value;
 		}
 	}
+	return value;
 }

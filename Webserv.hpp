@@ -115,16 +115,8 @@ class File
 		void	file_stat();
 };
 
-class Cookie
-{
-	public:
-		Cookie(str value, str sign) : val(value), signature(sign){}
-		str val;
-		str signature;
-};
-
 typedef std::map<int, File> ResponseMap;
-typedef std::map<str, Cookie> CookieMap;
+typedef std::map<str, str> CookieMap;
 class Server
 {
     public:
@@ -146,7 +138,7 @@ class Server
         void read_events(int fd);
 		void pending_response(int fd);
 		str get_cookie_value(int fd, str cookie);
-		void set_cookie(int fd, str cookie);
+		void set_cookie(int fd, str key, str val);
         void write_events(int fd);
 		void start_sending_file(int fd, File &file, int status);
         Location *check_location(int serverfd , std::string& client_path);

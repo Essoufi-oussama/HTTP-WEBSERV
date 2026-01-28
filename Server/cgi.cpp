@@ -6,7 +6,7 @@ void sigalarm_trigger(int sig)
     (void)sig;
     kill(0, SIGKILL);
     alarm(0);
-    std:
+
     std::cout << "here\n";
 }
 

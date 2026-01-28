@@ -6,6 +6,8 @@ void sigalarm_trigger(int sig)
     (void)sig;
     kill(0, SIGKILL);
     alarm(0);
+    std:
+    std::cout << "here\n";
 }
 
 char *ft_strdup(std::string str)
@@ -35,24 +37,29 @@ char *ft_strdup(std::string str)
 
 char **create_env(ClientData& client, Server_data& srv)
 {
-    char **env = new char *[17];
+    char **env = new char *[22];
     size_t i = 0;
-    env[i++] = ft_strdup("REQUEST_METHOD=" + trim(client.method));
-    env[i++] = ft_strdup("QUERY_STRING=" + trim(client.cgi_data.query));
-    env[i++] = ft_strdup("CONTENT_LENGTH=" + itostring(client.req_data.content_length));
+    env[i++] = ft_strdup(std::string("REQUEST_METHOD=") + trim(client.method));
+    env[i++] = ft_strdup(std::string("QUERY_STRING=" )+ trim(client.cgi_data.query));
+    env[i++] = ft_strdup(std::string("CONTENT_LENGTH=" )+ itostring(client.req_data.content_length));
     env[i++] = ft_strdup("SERVER_SOFTWARE=webserv/1.0");
-    env[i++] = ft_strdup("SERVER_NAME=" + srv.host);
-    env[i++] = ft_strdup("SERVER_PORT=" + srv.port);
+    env[i++] = ft_strdup(std::string("SERVER_NAME=") + srv.host);
+    env[i++] = ft_strdup(std::string("SERVER_PORT=" )+ srv.port);
     env[i++] = ft_strdup("SERVER_PROTOCOL=HTTP/1.0");
     env[i++] = ft_strdup("GATEWAY_INTERFACE=CGI/1.1");
-    env[i++] = ft_strdup("SCRIPT_NAME=" + trim(client.path));
-    env[i++] = ft_strdup("PATH_TRANSLATED=" + trim(client.cgi_data.req_cgi_file));
-    env[i++] = ft_strdup("SCRIPT_FILENAME=" + trim(client.cgi_data.req_cgi_file));
-    env[i++] = ft_strdup("HTTP_ACCEPT=" + trim(client.headers["accept"]));
-    env[i++] = ft_strdup("HTTP_HOST=" + trim(client.headers["host"]));
-    env[i++] = ft_strdup("HTTP_COOKIE=" + trim(client.headers["cookie"]));
+    env[i++] = ft_strdup(std::string("SCRIPT_NAME=") + trim(client.path));
+    env[i++] = ft_strdup(std::string("PATH_TRANSLATED=") + trim(client.cgi_data.req_cgi_file));
+    env[i++] = ft_strdup(std::string("SCRIPT_FILENAME=") + trim(client.cgi_data.req_cgi_file));
+    env[i++] = ft_strdup(std::string("HTTP_ACCEPT=") + trim(client.headers["accept"]));
+    env[i++] = ft_strdup(std::string("HTTP_HOST=" )+ trim(client.headers["host"]));
+    env[i++] = ft_strdup(std::string("HTTP_COOKIE=") + trim(client.headers["cookie"]));
     env[i++] = ft_strdup("REDIRECT_STATUS=200");
-    env[i++] = ft_strdup("HTTP_USER_AGENT=" + trim(client.headers["user-agent"]));
+    env[i++] = ft_strdup(std::string("HTTP_USER_AGENT=") + trim(client.headers["user-agent"]));
+    env[i++] = ft_strdup(std::string("CONTENT_TYPE=") + trim(client.headers["content-type"]));
+    env[i++] = ft_strdup(std::string("HTTP_ACCEPT_LANGUAGE=") + trim(client.headers["accept-language"]));
+    env[i++] = ft_strdup(std::string("HTTP_ACCEPT_ENCODING=") + trim(client.headers["accept-encoding"]));
+    env[i++] = ft_strdup(std::string("HTTP_CONNECTION=") + trim(client.headers["connection"]));
+    env[i++] = ft_strdup(std::string("HTTP_REFERER=") + trim(client.headers["referer"]));
     env[i] = NULL;
     return env;
 }
@@ -78,12 +85,12 @@ void handle_headers(std::string& buff, ClientData& client)
 {
     std::vector<std::string> arr;
     std::string body;
-    size_t pos = buff.find("\n\n");
-    size_t separator_len = 2;
+    size_t pos = buff.find("\r\n\r\n");
+    size_t separator_len = 4;
     if (pos == npos)
     {
-        pos = buff.find("\r\n\r\n");
-        separator_len = 4;
+        pos = buff.find("\n\n");
+        separator_len = 2;
     }
     if (pos == npos)
     {
@@ -93,6 +100,7 @@ void handle_headers(std::string& buff, ClientData& client)
     }
     else
     {
+        std::cout << "sep_pos : " <<  buff.substr(0, pos) << std::endl;
         std::string tmp = buff.substr(0, pos);
         body = buff.substr(pos + separator_len);
         std::vector<std::string> headers;
@@ -135,8 +143,6 @@ void handle_headers(std::string& buff, ClientData& client)
         client.cgi_data.headers += arr[i];
     }
     buff += body;
-    std::cout << "-------------------------" << std::endl;
-    std::cout << client.cgi_data.headers  << std::endl;
 }
 
 void Server::cgi_response(int fd)
@@ -146,6 +152,22 @@ void Server::cgi_response(int fd)
     int len = read(client_map[fd].cgi_data.read_fd, buff, 32000);
     if (len == 0)
     {
+        if (client_map[fd].write_buffer.size())
+        {
+            if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
+            {
+                handle_headers(client_map[fd].write_buffer, client_map[fd]);
+                client_map[fd].cgi_data.first = true;
+            }
+            int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
+            client_map[fd].write_buffer.clear();
+            if (wlen == -1)
+            {
+                close(client_map[fd].cgi_data.cache);
+                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                throw 500;
+            }
+        }
         close(client_map[fd].cgi_data.cache);
         client_map[fd].cgi_data.cache = -1;
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
@@ -170,32 +192,48 @@ void Server::cgi_response(int fd)
     else
     {
         client_map[fd].write_buffer.append(buff, len);
-        if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
+        if (client_map[fd].write_buffer.size() >= 32000)
         {
-            handle_headers(client_map[fd].write_buffer, client_map[fd]);
-            client_map[fd].cgi_data.first = true;
-        }
-        int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
-        client_map[fd].write_buffer.clear();
-        if (wlen == -1)
-        {
-            close(client_map[fd].cgi_data.cache);
-            std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-            throw 500;
+            if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
+            {
+                handle_headers(client_map[fd].write_buffer, client_map[fd]);
+                client_map[fd].cgi_data.first = true;
+            }
+            int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
+            client_map[fd].write_buffer.clear();
+            if (wlen == -1)
+            {
+                close(client_map[fd].cgi_data.cache);
+                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                throw 500;
+            }
         }
     }
 }
 
+static void check_file(std::string path)
+{
+    if (!access(path.c_str(), F_OK))
+    {
+        if (access(path.c_str(), R_OK))
+            throw 403;
+    }
+    else
+        throw 404;
+}
+
 void Server::cgi(int fd)
 {
-    Location *l;
-    l = check_location(client_map[fd].server_fd, client_map[fd].path);
-    client_map[fd].cgi_data.req_cgi_file = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
     if (client_map[fd].cgi_data.cgi_run)
     {
         cgi_response(fd);
         return;
     }
+    Location *l;
+    l = check_location(client_map[fd].server_fd, client_map[fd].path);
+    client_map[fd].cgi_data.req_cgi_file = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
+    std::string path = client_map[fd].cgi_data.req_cgi_file;
+    check_file(path);
     int p_fd[2];
     int in_fd = -1;
     if (!client_map[fd].cgi_data.cgi_filename.empty())
@@ -205,7 +243,6 @@ void Server::cgi(int fd)
             throw 500;
         std::remove(client_map[fd].cgi_data.cgi_filename.c_str());
     }
-    std::string path = client_map[fd].cgi_data.req_cgi_file;
     std::string executable;
     size_t p = path.find_last_of('.');
     if (p == npos)
@@ -231,7 +268,7 @@ void Server::cgi(int fd)
     else if (client_map[fd].cgi_data.pid == 0)
     {
         signal(SIGALRM, sigalarm_trigger);
-        alarm(30);
+        alarm(2);
         if (in_fd != -1)
         {
             if (dup2(in_fd , STDIN_FILENO) == -1)

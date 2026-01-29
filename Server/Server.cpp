@@ -188,14 +188,23 @@ Server::~Server()
 {
     std::cout << "\nClosing server\n";
     // close clients
-    for (std::map<int, ClientData>::iterator it = client_map.begin(); it != client_map.end(); it++)
-        safe_close(it->first, client_map);
-    for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); it++)
+    std::vector<int> fds;
+
+    for (std::map<int, ClientData>::iterator it = client_map.begin();
+        it != client_map.end(); ++it)
+    {
+        fds.push_back(it->first);
+    }
+
+    for (size_t i = 0; i < fds.size(); i++)
+    {
+        safe_close(fds[i], client_map);
+    }
+    for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); )
     {
         epoll_ctl(epoll_fd, EPOLL_CTL_DEL, it->first, NULL);
         close(it->first);
-        server_map.erase(it->first);
+        it = server_map.erase(it);
     }
-
     close(epoll_fd);
 }

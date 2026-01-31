@@ -101,6 +101,7 @@ struct ClientData
     StringMap headers;
     UploadHandler upload;
     requestParserData req_data;
+    sockaddr_in client_addr;
     bool keep_alive;
     bool is_cgi;
     bool cgi_finish;

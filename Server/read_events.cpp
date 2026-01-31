@@ -73,6 +73,10 @@ void extract_size(ClientData& data)
         data.req_data.state = CHUNKING_DONE;
     else
         data.req_data.state  =  EXTRACTING_DATA;
+    data.req_data.chunk_bytes += data.req_data.chunk_size;
+    std::cout << data.req_data.chunk_bytes  << '\n';
+    if (data.req_data.chunk_bytes > data.req_data.max_body_size)
+        throw 413;
     buff.erase(0, crlf_pos +  2);
 }
 

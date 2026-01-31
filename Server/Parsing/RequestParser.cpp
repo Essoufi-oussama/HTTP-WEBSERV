@@ -222,8 +222,10 @@ bool Server::feed(ClientData& data)
     size_t headers_start;
     valid_request_line(buffer.c_str() , headers_start, data);
     data.req_data.content_length = validate_headers(headers_start, data);
-    if (data.req_data.content_length < 0 || data.req_data.content_length > data.req_data.max_body_size )
+    if (data.req_data.content_length < 0)
         throw 400;
+    if ( data.req_data.content_length > data.req_data.max_body_size )
+        throw 413;
     data.req_data.headers_done = true;
     data.req_data.read_buffer.erase(0, data.req_data.parsed_offset + 4);
     if  (data.req_data.is_chunked)

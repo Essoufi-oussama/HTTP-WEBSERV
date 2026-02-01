@@ -191,6 +191,7 @@ void Server::add_new_connection(int server_fd)
     {
         ClientData client_data;
         socklen_t addr_len = sizeof(client_data.client_addr);
+        std::memset(&client_data.client_addr, 0, sizeof(client_data.client_addr));
         int client_fd = accept(server_fd, (sockaddr *) &client_data.client_addr, &addr_len);
         if (client_fd == -1)
             break ;

@@ -25,6 +25,7 @@ class Webserv
 
 #define RESPONSE_BUFFER_SIZE 1024
 
+str get_random_tokken();
 class File
 {
 	public:
@@ -116,7 +117,7 @@ class File
 };
 
 typedef std::map<int, File> ResponseMap;
-typedef std::map<str, str> CookieMap;
+
 class Server
 {
     public:
@@ -129,7 +130,7 @@ class Server
         ClientDataMap client_map;
         ServerMap server_map;
 		ResponseMap pending_responses;
-		CookieMap	cookies;
+		std::vector <str> tokkens;
         void add_new_connection(int fd);
         void client_read(int fd, ClientData& client_data);
         void send_error_code(int fd, int error_code);
@@ -137,8 +138,10 @@ class Server
 		void keep_alive(int fd);
         void read_events(int fd);
 		void pending_response(int fd);
+		bool token_validity(str tokken);
+		str	new_tokken();
 		str get_cookie_value(int fd, str cookie);
-		void set_cookie(int fd, str key, str val);
+		void set_cookie(int fd, str &key, str &val);
         void write_events(int fd);
 		void start_sending_file(int fd, File &file, int status);
         Location *check_location(int serverfd , std::string& client_path);

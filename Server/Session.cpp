@@ -1,17 +1,49 @@
+#include <iomanip>
 #include "../Webserv.hpp"
 
-/* idea:
-	* store session cookies in disk
-	* when user log in bring his cookie to memory
-		+ store just first 1000 cookie in memory
-		+ check if cookie is in memory then check if it is in storage
-			+ if not found set cookies
-*/
+str base16(int num)
+{
+	std::stringstream ss;
 
-void Server::set_cookie(int fd, str key, str val)
+	ss << std::hex << num;
+	return ss.str();
+}
+
+str get_random_tokken()
+{
+	str tokken;
+	unsigned char buff[16];
+	int fd;
+
+	fd = open("/dev/urandom", O_RDONLY);
+	read(fd, buff, 16);
+	close(fd);
+	for (int i = 0; i < 16; i++)
+		tokken += base16(buff[i]);
+	return (tokken);
+}
+
+bool Server::token_validity(str tokken)
+{
+	for (int i = 0; i < tokkens.size(); i++)
+	{
+		if (tokkens[i] == tokken)
+			return true;
+	}
+	return false;
+}
+
+str Server::new_tokken()
+{
+	str tok = get_random_tokken();
+
+	tokkens.push_back(tok);
+	return tok;
+}
+
+void Server::set_cookie(int fd, str &key, str &val)
 {
 	client_map[fd].write_buffer += "Set-Cookie: "+key+"="+val+"\r\n";
-	cookies.insert(std::make_pair(key, val));
 }
 
 str Server::get_cookie_value(int fd, str cookie)

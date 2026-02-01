@@ -516,7 +516,7 @@ void Parser::server_parse(size_t& i)
     }
     host_port.insert(srv.host + ":" + srv.port);
     if (srv.cgi_exe_path.find(".py") == srv.cgi_exe_path.end())
-       srv.cgi_exe_path[".py"] = "/bin/python3 -c \"import sys,builtins,os as _os;_i=builtins.__import__;_e=lambda n:lambda *a,**k:exec('raise PermissionError(\\\"'+n+' blocked\\\")');r=lambda n,*a,**k:(m:=_i(n,*a,**k),[setattr(m,f,_e(f))for f in['fork','forkpty']if n=='os'and hasattr(m,f)],m)[-1];builtins.__import__=r;exec(open(_os.environ.get('SCRIPT_FILENAME',sys.argv[1]if len(sys.argv)>1 else'')).read())\"";
+       srv.cgi_exe_path[".py"] = "/bin/python3";
     if (srv.cgi_exe_path.find(".sh") == srv.cgi_exe_path.end())
         srv.cgi_exe_path[".sh"] = "/bin/bash";
     if (srv.cgi_exe_path.find(".php") == srv.cgi_exe_path.end())

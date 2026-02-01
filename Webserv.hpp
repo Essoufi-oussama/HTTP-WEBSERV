@@ -153,5 +153,6 @@ class Server
 		void initialise_upload_request(ClientData& data);
 };
 str get_file_form_uri(str &location, str &uri, str &root);
+char to_lower(char c);
 
 #endif

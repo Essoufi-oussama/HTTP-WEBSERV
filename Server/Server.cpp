@@ -22,6 +22,10 @@ void Server::safe_close(int fd, ClientDataMap& map) {
     if (fd == -1) 
         return;
     epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
+    if (client_map[fd].cgi_data.cache != -1)
+        close(client_map[fd].cgi_data.cache);
+    if (client_map[fd].cgi_data.read_fd != -1)
+        close(client_map[fd].cgi_data.read_fd);
     close(fd);
     map.erase(fd);
 }

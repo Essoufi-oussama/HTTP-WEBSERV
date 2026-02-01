@@ -25,7 +25,7 @@ str get_random_tokken()
 
 bool Server::token_validity(str tokken)
 {
-	for (int i = 0; i < tokkens.size(); i++)
+	for (size_t i = 0; i < tokkens.size(); i++)
 	{
 		if (tokkens[i] == tokken)
 			return true;

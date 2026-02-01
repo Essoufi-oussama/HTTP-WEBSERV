@@ -65,6 +65,7 @@ class File
 			this->is_reg = obj.is_reg;
 			this->d = obj.d;
 			this->is_del = obj.is_del;
+			this->is_error = obj.is_error;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];
@@ -89,6 +90,7 @@ class File
 			this->is_reg = obj.is_reg;
 			this->d = obj.d;
 			this->is_del = obj.is_del;
+			this->is_error = obj.is_error;
 			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
 			{
 				this->buff[i] = obj.buff[i];

@@ -5,9 +5,6 @@ void sigalarm_trigger(int sig)
 {
     (void)sig;
     kill(0, SIGKILL);
-    alarm(0);
-
-    std::cout << "here\n";
 }
 
 char *ft_strdup(std::string str)
@@ -94,13 +91,13 @@ void handle_headers(std::string& buff, ClientData& client)
     }
     if (pos == npos)
     {
-        arr.push_back("http/1.0 200 OK");
-        arr.push_back("Content-Type: text/html");
-        body = buff;
+        close(client.cgi_data.cache);
+        client.cgi_data.cache = -1;
+        std::remove(client.cgi_data.cgi_output.c_str());
+        throw 502;
     }
     else
     {
-        std::cout << "sep_pos : " <<  buff.substr(0, pos) << std::endl;
         std::string tmp = buff.substr(0, pos);
         body = buff.substr(pos + separator_len);
         std::vector<std::string> headers;
@@ -109,13 +106,20 @@ void handle_headers(std::string& buff, ClientData& client)
         classic_split(headers, tmp, "\r\n");
         for (size_t i = 0; i < headers.size(); i++)
         {
-            size_t pos = headers[i].find("status");
+            std::string str = headers[i];
+            std::transform(str.begin(), str.end(), str.begin(), to_lower);
+            size_t pos = str.find("status");
             if (pos != npos)
             {
                 std::vector<std::string> t;
                 split(t, headers[i], ":");
                 if (t.size() > 2)
+                {
+                    close(client.cgi_data.cache);
+                    client.cgi_data.cache = -1;
+                    std::remove(client.cgi_data.cgi_output.c_str());
                     throw 502;
+                }
                 headers[i] = "http/1.0 " + t[1];
                 flag_status = 1;
             }
@@ -127,8 +131,14 @@ void handle_headers(std::string& buff, ClientData& client)
             std::vector<std::string> t;
             split(t, headers[i], ":");
             if (t.size() > 2)
+            {
+                close(client.cgi_data.cache);
+                client.cgi_data.cache = -1;
+                std::remove(client.cgi_data.cgi_output.c_str());
                 throw 502;
-            if (t[0] == "Content-Type")
+            }
+            std::transform(t[0].begin(), t[0].end(), t[0].begin(), to_lower);
+            if (t[0] == "content-type")
                 flag_type = 1;
             arr.push_back(headers[i]);
         }
@@ -164,6 +174,7 @@ void Server::cgi_response(int fd)
             if (wlen == -1)
             {
                 close(client_map[fd].cgi_data.cache);
+                client_map[fd].cgi_data.cache = -1;
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
                 throw 500;
             }
@@ -174,7 +185,10 @@ void Server::cgi_response(int fd)
         if (WIFSIGNALED(status))
         {
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-            throw 504;
+            if ((WTERMSIG(status) == SIGALRM || WTERMSIG(status) == SIGKILL))
+                throw 504;
+            else
+                throw 500;
         }
         else
         {
@@ -204,6 +218,7 @@ void Server::cgi_response(int fd)
             if (wlen == -1)
             {
                 close(client_map[fd].cgi_data.cache);
+                client_map[fd].cgi_data.cache = -1;
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
                 throw 500;
             }
@@ -254,12 +269,18 @@ void Server::cgi(int fd)
     if (pipe(p_fd) != 0)
     {
         close(in_fd);
+        for (int i = 0; env[i]; i++)
+            delete[] env[i];
+        delete[] env;
         throw 500;
     }
     fcntl(p_fd[0], F_SETFL, O_NONBLOCK);
     client_map[fd].cgi_data.pid = fork();
     if (client_map[fd].cgi_data.pid == -1)
     {
+        for (int i = 0; env[i]; i++)
+            delete[] env[i];
+        delete[] env;
         close(p_fd[1]);
         close(p_fd[0]);
         close(in_fd);
@@ -268,7 +289,7 @@ void Server::cgi(int fd)
     else if (client_map[fd].cgi_data.pid == 0)
     {
         signal(SIGALRM, sigalarm_trigger);
-        alarm(2);
+        alarm(5);
         if (in_fd != -1)
         {
             if (dup2(in_fd , STDIN_FILENO) == -1)

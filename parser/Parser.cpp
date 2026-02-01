@@ -516,7 +516,7 @@ void Parser::server_parse(size_t& i)
     }
     host_port.insert(srv.host + ":" + srv.port);
     if (srv.cgi_exe_path.find(".py") == srv.cgi_exe_path.end())
-        srv.cgi_exe_path[".py"] = "/bin/python3";
+       srv.cgi_exe_path[".py"] = "/bin/python3";
     if (srv.cgi_exe_path.find(".sh") == srv.cgi_exe_path.end())
         srv.cgi_exe_path[".sh"] = "/bin/bash";
     if (srv.cgi_exe_path.find(".php") == srv.cgi_exe_path.end())

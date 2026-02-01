@@ -73,6 +73,10 @@ void extract_size(ClientData& data)
         data.req_data.state = CHUNKING_DONE;
     else
         data.req_data.state  =  EXTRACTING_DATA;
+    data.req_data.chunk_bytes += data.req_data.chunk_size;
+    std::cout << data.req_data.chunk_bytes  << '\n';
+    if (data.req_data.chunk_bytes > data.req_data.max_body_size)
+        throw 413;
     buff.erase(0, crlf_pos +  2);
 }
 
@@ -195,13 +199,13 @@ void Server::add_new_connection(int server_fd)
     int count = 0;
     while(count++ < MAX_CLIENTS_AT_TIME)
     {
-        int client_fd = accept(server_fd, NULL, NULL);
+        ClientData client_data;
+        socklen_t addr_len = sizeof(client_data.client_addr);
+        int client_fd = accept(server_fd, (sockaddr *) &client_data.client_addr, &addr_len);
         if (client_fd == -1)
             break ;
         Server_data& server_data = server_map[server_fd];
-        std::cout << "New client connection on " << server_data.host << ':' << server_data.port << '\n';
         fcntl(client_fd, F_SETFL, O_NONBLOCK);
-        ClientData client_data;
         client_data.server_fd = server_fd;
         client_data.req_data.max_body_size = server_data.cmbs;
         client_map.insert(std::make_pair(client_fd, client_data));
@@ -209,6 +213,7 @@ void Server::add_new_connection(int server_fd)
         server_events.data.fd = client_fd;
         server_events.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
         epoll_ctl(epoll_fd, EPOLL_CTL_ADD, client_fd, &server_events);
+        std::cout << "New client connection on " << server_data.host << ':' << server_data.port << '\n';
     }
 }
 

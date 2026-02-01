@@ -47,6 +47,7 @@ class Server_data
     public:
         std::string port;
         std::string host;
+        std::string login_route;
         std::map<std::string, std::string> cgi_exe_path;
         std::vector<std::string> host_port;
         std::map<size_t, std::string> err_pages;
@@ -54,6 +55,7 @@ class Server_data
         size_t cmbs;
         bool is_cmbs;
         bool is_listen;
+        bool is_login_route;
         Server_data();
         Server_data(const Server_data &obj);
         Server_data &operator=(const Server_data &obj);
@@ -77,9 +79,9 @@ class Parser
         void add_location(Server_data &srv,size_t& i);
         void check_size(Server_data& srv, std::string);
         void listen(Server_data &srv, size_t &i);
+        void login_route(Server_data &srv, size_t &i);
         void cmbs(Server_data &srv, size_t &i);
         void err_p(Server_data &srv, size_t &i);
-        void cgi_exe_path(Server_data &srv, size_t &i);
         void autoindex(Location& loc, size_t &i);
         void allowed_m(Location& loc, size_t &i);
         void index(Location& loc, size_t &i);

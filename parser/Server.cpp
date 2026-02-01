@@ -1,6 +1,6 @@
 #include "Parser.hpp"
 
-Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false)
+Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024), is_cmbs(false), is_listen(false), is_login_route(false)
 {}
 
 Server_data::Server_data(const Server_data &obj)

@@ -18,16 +18,42 @@ void Server::keep_alive(int fd)
     epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
 }
 
-void Server::safe_close(int fd, ClientDataMap& map) {
+void Server::print_client_addr(ClientData& data)
+{
+    unsigned int ip = ntohl(data.client_addr.sin_addr.s_addr);
+    unsigned short port = ntohs(data.client_addr.sin_port);
+
+    unsigned int b4 = ip % 256; ip /= 256;
+    unsigned int b3 = ip % 256; ip /= 256;
+    unsigned int b2 = ip % 256; ip /= 256;
+    unsigned int b1 = ip % 256;
+    std::cout<< b1 << "." << b2 << "." << b3 << "." << b4 << ":" << port ;
+}
+
+void Server::safe_close(int fd) 
+{
     if (fd == -1) 
         return;
+    ClientData& data = client_map[fd];
+    std::cout << "disconnecting client: ";
+    print_client_addr(data);
+    std::cout << '\n';
     epoll_ctl(epoll_fd, EPOLL_CTL_DEL, fd, NULL);
-    if (client_map[fd].cgi_data.cache != -1)
-        close(client_map[fd].cgi_data.cache);
-    if (client_map[fd].cgi_data.read_fd != -1)
-        close(client_map[fd].cgi_data.read_fd);
+    if (data.cgi_data.cache != -1)
+        close(data.cgi_data.cache);
+    if (data.cgi_data.read_fd != -1)
+        close(data.cgi_data.read_fd);
+    if(data.upload.curr_file != -1)
+        close(data.upload.curr_file);
+    if(data.req_data.is_upload && data.upload.state != DONE)
+    {
+        for (size_t i = 0; i < data.upload.filenames.size(); i++)
+        {
+            std::remove(data.upload.filenames[i].c_str());
+        }
+    } 
+    client_map.erase(fd);
     close(fd);
-    map.erase(fd);
 }
 
 Server::Server()
@@ -40,7 +66,7 @@ void Server::disconnect_events(int fd)
     {
         Server_data& data = server_map.find(client_map[fd].server_fd)->second;
         std::cout << "client disconnected from " << data.host << ':' << data.port << '\n';
-        safe_close(fd, client_map);
+        safe_close(fd);
     }
 }
 
@@ -172,13 +198,13 @@ void Server::run()
                     file.bytes_to_send = client_map[fd].write_buffer.length();
                     file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
                 	if (file.bytes_sent == -1)
-                        safe_close(fd, client_map);
+                        safe_close(fd);
 					else if (file.bytes_to_send == file.bytes_sent)
 					{
 						if (client_map[fd].keep_alive)
 							keep_alive(fd);
 						else
-							safe_close(fd, client_map);
+							safe_close(fd);
 					}
                     else
                         pending_responses.insert(std::make_pair(fd, file));
@@ -202,7 +228,7 @@ Server::~Server()
 
     for (size_t i = 0; i < fds.size(); i++)
     {
-        safe_close(fds[i], client_map);
+        safe_close(fds[i]);
     }
     for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); )
     {

@@ -53,7 +53,6 @@ void Server::valid_method(ClientData& data)
 
 void check_version(const std::string& version)
 {
-    // need to check with version that is malformed
     static const char* valid_versions[] = {
         "HTTP/1.0",
         "HTTP/1.1"

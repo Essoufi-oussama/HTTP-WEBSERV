@@ -209,8 +209,8 @@ bool valid_index(Location *l, File &file)
 
 void Server::pending_response(int fd)
 {
-	ssize_t			tmp;
-	size_t			bytes;
+	ssize_t			tmp = 0;
+	size_t			bytes = 0;
 	File			&file = pending_responses[fd];
 
 	if (file.bytes_sent < file.bytes_to_send)

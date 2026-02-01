@@ -181,7 +181,7 @@ void Server::run()
             {
                 ClientData& data = client_map[fd];
                 std::cout << "[ERROR] ";
-                print_client_addr(data);
+                print_client_addr(client_map[fd]);
                 std::cout << ' ' << data.method << ' ' << data.path << ' ' << code << (data.is_cgi ? "CGI" : "") << '\n';
                 File file;
                 if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())

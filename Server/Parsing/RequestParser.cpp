@@ -35,6 +35,10 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     return true;
 }
 
+/*
+[ERROR] 127.0.0.1:38888 GET /favicon.ico 404
+[ERROR] 127.0.0.1:38888 POST /upload 400
+[ERROR] 127.0.0.1:38888 ------WebKitFormBoundarych9jBUG9HA2Lpsg0*/
 void Server::valid_method(ClientData& data)
 {
     std::string& method = data.method;

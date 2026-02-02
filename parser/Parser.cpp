@@ -91,6 +91,26 @@ void Parser::autoindex(Location& loc, size_t& i)
     loc.is_autoindex = true;
 }
 
+void Parser::login(Location& loc, size_t& i)
+{
+     if (loc.is_login)
+        throw std::runtime_error("Webserv: dublicated \"login\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid login directive (expected: on or off)");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state != "on" && state != "off")
+        throw std::runtime_error("Webserv:  invalid login directive '" + state + "' (expected: on or off)");
+    loc.login = (state == "on");
+    loc.is_login = true;
+}
+
 void Parser::allowed_m(Location& loc, size_t &i)
 {
      if (loc.is_methods)
@@ -333,6 +353,8 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             upload_location(loc, i);
         else if (tokens[i] == "allowed_exe")
             allowed_exe(loc, i);
+        else if (tokens[i] == "login")
+            login(loc, i);
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -417,6 +439,26 @@ void  Parser::listen(Server_data &srv, size_t &i)
     else
         srv.get_port(state, filename);
     srv.is_listen = true;
+}
+
+void  Parser::login_route(Server_data &srv, size_t &i)
+{
+    if (srv.is_login_route)
+        throw std::runtime_error("Webserv: duplicated login_route directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (args != 1 && (args == 2 && tokens[args + i][0] != ';'))
+        throw std::runtime_error("Webserv:  invalid login_route directive '" + tokens[i] + "'");
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state.empty() || state.find("//") != npos || state[0] != '/')
+        throw std::runtime_error("Webserv: invalid login_route directive");
+    srv.login_route = state;
+    srv.is_login_route = true;
 }
 
 void    Parser::cmbs(Server_data &srv, size_t &i)
@@ -507,6 +549,8 @@ void Parser::server_parse(size_t& i)
             cmbs(srv, i);
         else if (tokens[i] == "error_page")
             err_p(srv, i);
+        else if (tokens[i] == "login_route")
+            login_route(srv, i);
         else if (tokens[i] == ";")
             ;
         else
@@ -628,6 +672,7 @@ void print_location_info(const Location& location)
     // Print autoindex
     std::cout << "    Autoindex: " << (location. autoindex ? "on" : "off") << std::endl;
     
+    std::cout << "    login: " << (location. login ? "on" : "off") << std::endl;
     // Print CGI
     std::cout << "    CGI: " << (location.cgi ? "on" : "off") << std::endl;
     
@@ -687,6 +732,7 @@ void print_server_info(const Server_data& server)
     std::cout << std::endl;
     
     std::cout << "Client Max Body Size: " << format_bytes(server.cmbs) << std::endl;
+    std::cout << "login_route: " << server.login_route << std::endl;
     
     // Print CGI executable paths
     std::cout << "CGI Executables:" << std::endl;

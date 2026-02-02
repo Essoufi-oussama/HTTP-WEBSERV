@@ -136,7 +136,7 @@ class Server
         void add_new_connection(int fd);
         void client_read(int fd, ClientData& client_data);
         void send_error_code(int fd, int error_code);
-        void safe_close(int fd, ClientDataMap& map);
+        void safe_close(int fd);
 		void keep_alive(int fd);
         void read_events(int fd);
 		void pending_response(int fd);
@@ -158,6 +158,7 @@ class Server
         void valid_method(ClientData& data);
         void initialise_post_request(ClientData& client_data);
 		void initialise_upload_request(ClientData& data);
+		void print_client_addr(ClientData& data);
 };
 str get_file_form_uri(str &location, str &uri, str &root);
 char to_lower(char c);

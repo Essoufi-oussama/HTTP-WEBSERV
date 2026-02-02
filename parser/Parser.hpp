@@ -25,6 +25,7 @@ class Location
         bool autoindex;
         bool cgi;
         bool upload;
+        bool login;
         std::string upload_location;
         std::vector<std::string> accpeted_methods;
         std::vector<std::string> allowed_exe;
@@ -37,6 +38,7 @@ class Location
         bool is_upload;
         bool is_upload_location;
         bool is_allowed_exe;
+        bool is_login;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);
@@ -47,6 +49,7 @@ class Server_data
     public:
         std::string port;
         std::string host;
+        std::string login_route;
         std::map<std::string, std::string> cgi_exe_path;
         std::vector<std::string> host_port;
         std::map<size_t, std::string> err_pages;
@@ -54,6 +57,7 @@ class Server_data
         size_t cmbs;
         bool is_cmbs;
         bool is_listen;
+        bool is_login_route;
         Server_data();
         Server_data(const Server_data &obj);
         Server_data &operator=(const Server_data &obj);
@@ -77,9 +81,9 @@ class Parser
         void add_location(Server_data &srv,size_t& i);
         void check_size(Server_data& srv, std::string);
         void listen(Server_data &srv, size_t &i);
+        void login_route(Server_data &srv, size_t &i);
         void cmbs(Server_data &srv, size_t &i);
         void err_p(Server_data &srv, size_t &i);
-        void cgi_exe_path(Server_data &srv, size_t &i);
         void autoindex(Location& loc, size_t &i);
         void allowed_m(Location& loc, size_t &i);
         void index(Location& loc, size_t &i);
@@ -89,6 +93,7 @@ class Parser
         void upload(Location& loc, size_t &i);
         void upload_location(Location& loc, size_t &i);
         void allowed_exe(Location& loc, size_t &i);
+        void login(Location &loc, size_t &i);
 
     public:
         std::vector<Server_data> servers;

@@ -315,18 +315,9 @@ void Server::cgi(int fd)
             delete[] env;
             exit(1);
         }
-        if (dup2(p_fd[1], STDERR_FILENO) == -1)
-        {
-            close(in_fd);
-            close(p_fd[1]);
-            close(p_fd[0]);
-            for (int i = 0; env[i]; i++)
-                delete[] env[i];
-            delete[] env;
-            exit(1);
-        }
         close(p_fd[1]);
         execve(executable.c_str(), arg, env);
+        perror("execve");
         for (int i = 0; env[i]; i++)
             delete[] env[i];
         delete[] env;

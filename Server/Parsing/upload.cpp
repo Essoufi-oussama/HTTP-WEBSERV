@@ -223,8 +223,6 @@ void Server::initialise_upload_request(ClientData& data)
         }
         boundary_pos += 9;
         data.upload.boundary = "--" + value.substr(boundary_pos, value.length() - boundary_pos);
-        //boundary when quoted
-
         data.upload.state = LOOKING_BOUNDARY;
         data.req_data.is_upload = true;
     }

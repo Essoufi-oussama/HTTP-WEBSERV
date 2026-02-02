@@ -53,7 +53,6 @@ void Server::valid_method(ClientData& data)
 
 void check_version(const std::string& version)
 {
-    // need to check with version that is malformed
     static const char* valid_versions[] = {
         "HTTP/1.0",
         "HTTP/1.1"
@@ -95,7 +94,7 @@ size_t extract_content_length(const std::string& content_length)
     for (; i < content_length.length(); i++)
     {
         if (!std::isdigit((unsigned char)content_length[i]))
-            throw 400; //invalid header
+            throw 400;
     }
     return std::atol(content_length.c_str());
 }
@@ -199,7 +198,7 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data)
 
 bool Server::feed(ClientData& data)
 {
-    if (data.req_data.headers_done) // just added check later
+    if (data.req_data.headers_done)
         return true ;
     std::string& buffer = data.req_data.read_buffer;
     if (!data.req_data.end_headers_found)
@@ -209,7 +208,7 @@ bool Server::feed(ClientData& data)
         if (tmp == npos)
         {
             if (buffer.size() > MAX_HEADERS_LENGTH)
-                throw 431 ;
+                throw 400 ;
             data.req_data.parsed_offset = (buffer.size() > 3) ? buffer.size() - 3 : 0;
             return false;
         }
@@ -231,7 +230,7 @@ bool Server::feed(ClientData& data)
     if  (data.req_data.is_chunked)
     {
         data.req_data.chunk_buffer = data.req_data.read_buffer;
-        data.req_data.read_buffer.clear(); // test later
+        data.req_data.read_buffer.clear();
     }
     data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("keep-alive") != npos ;
     return true;

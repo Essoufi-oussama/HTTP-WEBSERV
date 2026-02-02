@@ -88,6 +88,7 @@ struct  requestParserData
     bool is_upload;
     bool post_initialised;
     bool break_chunk_loop;
+    bool complete_request;
 };
 
 struct ClientData

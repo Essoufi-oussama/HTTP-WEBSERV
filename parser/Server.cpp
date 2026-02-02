@@ -6,6 +6,7 @@ Server_data::Server_data() : port("3000"), host("localhost"), cmbs(1024 * 1024),
 Server_data::Server_data(const Server_data &obj)
 {
     port = obj.port;
+    login_route = obj.login_route;
     is_cmbs = obj.is_cmbs;
     is_listen = obj.is_listen;
     host_port = obj.host_port;
@@ -22,6 +23,7 @@ Server_data& Server_data::operator=(const Server_data& obj)
 {
     err_pages = obj.err_pages;
     locations = obj.locations;
+    login_route = obj.login_route;
     cmbs = obj.cmbs;
     is_cmbs = obj.is_cmbs;
     is_listen = obj.is_listen;

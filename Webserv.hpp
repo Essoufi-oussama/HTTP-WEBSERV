@@ -157,6 +157,7 @@ class Server
         void initialise_post_request(ClientData& client_data);
 		void initialise_upload_request(ClientData& data);
 		void print_client_addr(ClientData& data);
+		void  initialise_session_body(ClientData& data);
 };
 str get_file_form_uri(str &location, str &uri, str &root);
 char to_lower(char c);

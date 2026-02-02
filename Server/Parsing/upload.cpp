@@ -202,9 +202,27 @@ void handle_upload(ClientData& data)
     
 }
 
+void  Server::initialise_session_body(ClientData& data)
+{
+    Location *location = check_location(data.server_fd, data.path);
+    if (location == NULL )
+        throw 400;
+    if(data.headers.find("content-type") == data.headers.end())
+        throw 400;
+    std::string& value = data.headers["content-type"];
+    if (value.find("application/x-www-form-urlencoded") !=  npos)
+    {
+        if (!data.req_data.is_chunked &&  data.req_data.content_length > BUFFER_SIZE)
+            throw 400;
+        data.req_data.session_body = true;
+        return ;
+    }
+}
+
 void Server::initialise_upload_request(ClientData& data)
 {
-
+    if  (data.req_data.session_body)
+        return ;
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL || !location->upload )
         throw 400;
@@ -227,7 +245,7 @@ void Server::initialise_upload_request(ClientData& data)
         data.req_data.is_upload = true;
     }
     else
-        throw  400;
+        throw 400;
     if(location->is_upload_location)
         data.upload.upload_path = location->upload_location;
     else

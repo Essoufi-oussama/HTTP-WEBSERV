@@ -72,7 +72,7 @@ struct cgiData
 
 struct  requestParserData
 {
-    requestParserData() :  read_buffer(""),  chunk_buffer(""), bytes_received(0), chunk_bytes(0),  parsed_offset(0),  content_length(0), state(EXTRACTING_SIZE), chunk_size(-1), end_headers_found(false), headers_done(false), is_chunked(false) ,   is_upload(false),  post_initialised(false) {};
+    requestParserData() :  read_buffer(""),  chunk_buffer(""), bytes_received(0), chunk_bytes(0),  parsed_offset(0),  content_length(0), state(EXTRACTING_SIZE), chunk_size(-1), end_headers_found(false), headers_done(false), is_chunked(false) ,   is_upload(false),  post_initialised(false),  body_done(false), session_body(false) {};
     std::string read_buffer;
     std::string chunk_buffer;
     ssize_t bytes_received;
@@ -89,6 +89,8 @@ struct  requestParserData
     bool post_initialised;
     bool break_chunk_loop;
     bool complete_request;
+    bool  body_done;
+    bool  session_body;
 };
 
 struct ClientData

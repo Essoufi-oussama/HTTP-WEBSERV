@@ -148,6 +148,7 @@ void Server::run()
     struct epoll_event events[MAX_EVENTS];
 
     signal(SIGINT, siginthandler);
+	users.insert(std::make_pair("user", "password"));
     while(gSignalStatus)
     {
        int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);

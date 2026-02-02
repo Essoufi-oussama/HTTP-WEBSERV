@@ -46,7 +46,9 @@ void Server::safe_close(int fd)
         close(data.cgi_data.read_fd);
     if(data.upload.curr_file != -1)
         close(data.upload.curr_file);
-    if(data.req_data.is_upload && data.upload.state != DONE)
+    if (!client_map[fd].cgi_data.cgi_output.empty())
+        std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+    if (data.req_data.is_upload && data.upload.state != DONE)
     {
         for (size_t i = 0; i < data.upload.filenames.size(); i++)
         {

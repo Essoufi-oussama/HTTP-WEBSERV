@@ -133,6 +133,7 @@ class Server
         ServerMap server_map;
 		ResponseMap pending_responses;
 		std::vector <str> tokkens;
+		std::map <str,str> users;
         void add_new_connection(int fd);
         void client_read(int fd, ClientData& client_data);
         void send_error_code(int fd, int error_code);
@@ -141,7 +142,7 @@ class Server
         void read_events(int fd);
 		void pending_response(int fd);
 		bool login_required(int fd, File &file, Location *l);
-		void login(int fd);
+		void login(int fd, File &file);
 		bool token_validity(str tokken);
 		str	new_tokken();
 		str get_cookie_value(int fd, str cookie);

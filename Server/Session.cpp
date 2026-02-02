@@ -1,20 +1,9 @@
 #include <iomanip>
 #include "../Webserv.hpp"
 
-/*
-	get body
-	search for username and check if the password is right
-	if is right
-		set_cookie : session_tokken=dsfsfsddsf15454dsf45fds
-		and redirect to 
-	else
-		nothing happens
-*/
-
-void Server::login(int fd, File &file)
+bool Server::login(int fd, File &file)
 {
 	(void)fd;
-	str					body = "username=aymane&password=password";
 	std::vector <str>	arr;
 	str					key;
 	str					username;
@@ -22,7 +11,7 @@ void Server::login(int fd, File &file)
 	size_t				pos;
 
 	
-	split(arr, body, "&");
+	split(arr, client_map[fd].req_data.read_buffer, "&");
 	if (arr.size() > 2)
 		throw 400;
 	pos = arr[0].find("=");
@@ -58,7 +47,7 @@ void Server::login(int fd, File &file)
 			if (file.bytes_sent == -1)
 			{
 				safe_close(fd);
-				return ;
+				return true;
 			}
 			if (file.bytes_to_send == file.bytes_sent)
 			{
@@ -66,27 +55,27 @@ void Server::login(int fd, File &file)
 					keep_alive(fd);
 				else
 					safe_close(fd);
-				return ;
+				return true;
 			}
 			pending_responses.insert(std::make_pair(fd, file));
 			}
 	}
-	
+	return false;
 }
 
-bool Server::login_required(int fd, File &file, Location *l)
+bool Server::login_required(int fd, File &file)
 {
 	str token;
 	
 	token = get_cookie_value(fd, "session_token");
-	if (token_validity(token) || l->login)
+	if (token_validity(token))
 		return  true;
 	else
 	{
 		client_map[fd].write_buffer = "HTTP/1.0 ";
 		client_map[fd].write_buffer += "302" ; 
 		client_map[fd].write_buffer += " Found\r\nLocation: ";
-		client_map[fd].write_buffer += server_map[client_map[fd].server_fd].is_login_route;
+		client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_route;
 		if (client_map[fd].keep_alive)
 			client_map[fd].write_buffer += "\r\nConnection: keep-alive\r\n";
 		client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";

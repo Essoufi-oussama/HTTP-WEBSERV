@@ -141,8 +141,8 @@ class Server
 		void keep_alive(int fd);
         void read_events(int fd);
 		void pending_response(int fd);
-		bool login_required(int fd, File &file, Location *l);
-		void login(int fd, File &file);
+		bool login_required(int fd, File &file);
+		bool login(int fd, File &file);
 		bool token_validity(str tokken);
 		str	new_tokken();
 		str get_cookie_value(int fd, str cookie);

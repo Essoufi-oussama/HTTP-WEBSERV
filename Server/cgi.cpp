@@ -159,6 +159,24 @@ void Server::cgi_response(int fd)
 {
     char buff[32000];
     int status;
+    if (client_map[fd].write_buffer.size() >= 32000)
+    {
+        if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
+        {
+            handle_headers(client_map[fd].write_buffer, client_map[fd]);
+            client_map[fd].cgi_data.first = true;
+        }
+        int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
+        client_map[fd].write_buffer.clear();
+        if (wlen == -1)
+        {
+            close(client_map[fd].cgi_data.cache);
+            client_map[fd].cgi_data.cache = -1;
+            std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+            throw 500;
+        }
+        return;
+    }
     int len = read(client_map[fd].cgi_data.read_fd, buff, 32000);
     if (len == 0)
     {
@@ -204,26 +222,7 @@ void Server::cgi_response(int fd)
     else if (len == -1)
         return;
     else
-    {
         client_map[fd].write_buffer.append(buff, len);
-        if (client_map[fd].write_buffer.size() >= 32000)
-        {
-            if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
-            {
-                handle_headers(client_map[fd].write_buffer, client_map[fd]);
-                client_map[fd].cgi_data.first = true;
-            }
-            int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
-            client_map[fd].write_buffer.clear();
-            if (wlen == -1)
-            {
-                close(client_map[fd].cgi_data.cache);
-                client_map[fd].cgi_data.cache = -1;
-                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-                throw 500;
-            }
-        }
-    }
 }
 
 static void check_file(std::string path)

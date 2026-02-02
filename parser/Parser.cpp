@@ -11,7 +11,7 @@ void Parser::init(int ac, char **av)
     filename = av[1];
     if (!config_file.is_open())
         throw std::runtime_error("Webserv: failed to open \"" + filename + "\": " + strerror(errno));
-    while (std::getline(config_file, tmp, '\0'))
+    while (std::getline(config_file, tmp))
         lines.push_back(trim(tmp));
     size_t i = 0;
     while ((i < lines.size()) && lines[i].empty())
@@ -39,27 +39,34 @@ static bool check_opening(std::vector<std::string>& lines, size_t i)
 void Parser::syntax_check()
 {
     std::stack<char> tmp;
+    size_t count;
     std::string tmp_str;
     for (size_t i = 0; i < lines.size(); i++)
     {
+        count = 0;
         tmp_str = lines[i];
         if (!tmp_str.empty())
         {
             if (tmp_str.find(";;") != npos)
                 throw std::runtime_error("Webserv: unexpected end of line, expecting \";\" in " + filename);
             if (tmp_str.find("{;") != npos || tmp_str.find("};") != npos || tmp_str.find(";{") != npos)
-                for (size_t j = 0; j < tmp_str.size(); j++)
+                throw std::runtime_error("Webserv: unexpected end of line, expecting \";\" in " + filename);
+            for (size_t j = 0; j < tmp_str.size(); j++)
+            {
+                if (tmp_str[j] == ';')
+                    count++;
+                else if (tmp_str[j] == '{')
+                    tmp.push(tmp_str[j]);
+                else if (tmp_str[j] == '}')
                 {
-                    if (tmp_str[j] == '{')
-                        tmp.push(tmp_str[j]);
-                    else if (tmp_str[j] == '}')
-                    {
-                        if (!tmp.size())
-                            throw std::runtime_error("Webserv: unexpected \"}\" in " + filename);
-                        else
-                            tmp.pop();
-                    }
+                    if (!tmp.size())
+                        throw std::runtime_error("Webserv: unexpected \"}\" in " + filename);
+                    else
+                        tmp.pop();
                 }
+            };
+            if (count > 1)
+                throw std::runtime_error("Webserv: unexpected token ';' in " + filename);
             if ((*tmp_str.rbegin() != ';' && *tmp_str.rbegin() != '{' && *tmp_str.rbegin() != '}'))
             {
                 if (check_opening(lines, i))

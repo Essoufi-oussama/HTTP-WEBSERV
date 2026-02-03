@@ -47,24 +47,26 @@ void Parser::syntax_check()
         tmp_str = lines[i];
         if (!tmp_str.empty())
         {
-            if (tmp_str.find(";;") != npos)
-                throw std::runtime_error("Webserv: unexpected end of line, expecting \";\" in " + filename);
             if (tmp_str.find("{;") != npos || tmp_str.find("};") != npos || tmp_str.find(";{") != npos)
                 throw std::runtime_error("Webserv: unexpected end of line, expecting \";\" in " + filename);
+            if ((tmp_str.find("}") != npos || tmp_str.find("{") != npos) && tmp_str.size() != 1)
+                throw std::runtime_error("Webserv : unexpected \"}\" or \"{\" in " + filename);
+            if (tmp_str[0] == ';')
+                throw std::runtime_error("Webserv: unexpected token ';' in " + filename);
+            if (tmp_str == "{")
+                tmp.push(tmp_str[0]);
+            else if (tmp_str == "}")
+            {
+                if (!tmp.size())
+                    throw std::runtime_error("Webserv: unexpected \"}\" in " + filename);
+                else
+                    tmp.pop();
+            }
             for (size_t j = 0; j < tmp_str.size(); j++)
             {
                 if (tmp_str[j] == ';')
                     count++;
-                else if (tmp_str[j] == '{')
-                    tmp.push(tmp_str[j]);
-                else if (tmp_str[j] == '}')
-                {
-                    if (!tmp.size())
-                        throw std::runtime_error("Webserv: unexpected \"}\" in " + filename);
-                    else
-                        tmp.pop();
-                }
-            };
+            }
             if (count > 1)
                 throw std::runtime_error("Webserv: unexpected token ';' in " + filename);
             if ((*tmp_str.rbegin() != ';' && *tmp_str.rbegin() != '{' && *tmp_str.rbegin() != '}'))
@@ -80,13 +82,18 @@ void Parser::syntax_check()
 
 void Parser::autoindex(Location& loc, size_t& i)
 {
-     if (loc.is_autoindex)
+    if (loc.is_autoindex)
         throw std::runtime_error("Webserv: dublicated \"autoindex\" in \"location\" directive");
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid autoindex directive (expected: on or off)");
+    if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv: invalid autoindex directive (expected: on or off)");
+        else if (args != 2)
+            throw std::runtime_error("Webserv: invalid autoindex directive (expected: on or off)");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -105,8 +112,13 @@ void Parser::login(Location& loc, size_t& i)
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid login directive (expected: on or off)");
+    if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv: invalid login directive (expected: on or off)");
+        else if (args != 2)
+            throw std::runtime_error("Webserv: invalid login directive (expected: on or off)");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -125,8 +137,13 @@ void Parser::allowed_m(Location& loc, size_t &i)
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if ((args < 1 || args > 3) && (args == 4 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv: invalid allowed_methods directive (expected: GET, POST, DELETE)");
+    if ((args < 1 || args > 3))
+    {
+        if (args == 4 && tokens[args + i] != ";")
+            throw std::runtime_error("Webserv: invalid allowed_methods directive (expected: GET, POST, DELETE)");
+        else if (args != 4)
+            throw std::runtime_error("Webserv: invalid allowed_methods directive (expected: GET, POST, DELETE)");
+    }
     i++;
     if (tokens[i] == ";")
         throw std::runtime_error("Webserv: empty allowed_methods directive (expected: GET, POST, DELETE)");
@@ -183,8 +200,13 @@ void Parser::root(Location& loc, size_t &i)
         args++;
     if (!args)
         throw std::runtime_error("Webserv: invalid root directive (empty root)");
-    else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv: invalid root directive");
+    else if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv: invalid root directive");
+        else if (args != 2)
+            throw std::runtime_error("Webserv: invalid root directive");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -194,6 +216,33 @@ void Parser::root(Location& loc, size_t &i)
         throw std::runtime_error("Webserv: invalid root directive");
     loc.root = state;
     loc.is_root = true;
+}
+
+void Parser::login_reder(Location& loc, size_t &i)
+{
+    if (loc.is_login_reder)
+        throw std::runtime_error("Webserv: dublicated \"login_reder\" in \"location\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args)
+        throw std::runtime_error("Webserv: invalid login_reder directive (empty login_reder)");
+    else if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv: invalid login_reder directive");
+        else if (args != 2)
+            throw std::runtime_error("Webserv: invalid login_reder directive");
+    }
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state[0] != '/' || state.find("//") != npos || state.empty())
+        throw std::runtime_error("Webserv: invalid login_reder directive");
+    loc.login_reder = state;
+    loc.is_login_reder = true;
 }
 
 void Parser::return_d(Location& loc, size_t &i)
@@ -232,8 +281,13 @@ void Parser::cgi(Location& loc, size_t &i)
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid cgi directive (expected: on or off)");
+    if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv:  invalid cgi directive (expected: on or off)");
+        else if (args != 2)
+            throw std::runtime_error("Webserv:  invalid cgi directive (expected: on or off)");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -252,8 +306,13 @@ void Parser::upload(Location& loc, size_t &i)
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid upload directive (expected: on or off)");
+    if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv:  invalid upload directive (expected: on or off)");
+        else if (args != 2)
+            throw std::runtime_error("Webserv:  invalid upload directive (expected: on or off)");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -274,8 +333,13 @@ void Parser::upload_location(Location& loc, size_t &i)
         args++;
     if (!args)
         throw std::runtime_error("Webserv: invalid upload_location directive (empty upload-location)");
-    else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid upload_location directive");
+    else if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv:  invalid upload_location directive");
+        else if (args != 2)
+            throw std::runtime_error("Webserv:  invalid upload_location directive");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -362,6 +426,8 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             allowed_exe(loc, i);
         else if (tokens[i] == "login")
             login(loc, i);
+        else if (tokens[i] == "login_reder")
+            login_reder(loc, i);
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -377,6 +443,8 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         if (loc.root.empty())
             throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
         if (!loc.upload_location.empty() && !loc.upload)
+            throw std::runtime_error("Webserv: 'upload_location' directive requires 'upload' to be set to 'on'");
+        if (!loc.login_reder.empty() && !loc.login)
             throw std::runtime_error("Webserv: 'upload_location' directive requires 'upload' to be set to 'on'");
     }
     if (loc.accpeted_methods.size() == 0)
@@ -415,8 +483,13 @@ void  Parser::listen(Server_data &srv, size_t &i)
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if (args != 1 && (args == 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
+    if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
+        else if (args != 2)
+            throw std::runtime_error("Webserv:  invalid listen directive '" + tokens[i] + "' (expected format: host:port)");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -455,8 +528,13 @@ void  Parser::login_route(Server_data &srv, size_t &i)
     size_t args = 0;
     while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
         args++;
-    if (args != 1 && (args == 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid login_route directive '" + tokens[i] + "'");
+   if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv:  invalid login_route directive");
+        else if (args != 2)
+            throw std::runtime_error("Webserv:  invalid login_route directive");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -477,8 +555,13 @@ void    Parser::cmbs(Server_data &srv, size_t &i)
         args++;
     if (!args)
         throw std::runtime_error("Webserv: invalid client_max_body_size directive");
-    else if (args != 1 && (args != 2 && tokens[args + i][0] != ';'))
-        throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+    else if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+        else if (args != 2)
+            throw std::runtime_error("Webserv:  invalid client_max_body_size directive");
+    }
     i++;
     std::string state = tokens[i];
     size_t simicolon = state.find(";");
@@ -680,6 +763,8 @@ void print_location_info(const Location& location)
     std::cout << "    Autoindex: " << (location. autoindex ? "on" : "off") << std::endl;
     
     std::cout << "    login: " << (location. login ? "on" : "off") << std::endl;
+    
+    std::cout << "    login_reder: " << location.login_reder << std::endl;
     // Print CGI
     std::cout << "    CGI: " << (location.cgi ? "on" : "off") << std::endl;
     

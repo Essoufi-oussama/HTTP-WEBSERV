@@ -180,6 +180,23 @@ void Server::cgi_response(int fd)
     int len = read(client_map[fd].cgi_data.read_fd, buff, 32000);
     if (len == 0)
     {
+        waitpid(client_map[fd].cgi_data.pid, &status, 0);
+        if (WIFSIGNALED(status))
+        {
+            std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+            if ((WTERMSIG(status) == SIGALRM || WTERMSIG(status) == SIGKILL))
+                throw 504;
+            else
+                throw 500;
+        }
+        else
+        {
+            if (WEXITSTATUS(status) != 0)
+            {
+                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                throw 500;
+            }
+        }
         if (client_map[fd].write_buffer.size())
         {
             if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
@@ -199,23 +216,6 @@ void Server::cgi_response(int fd)
         }
         close(client_map[fd].cgi_data.cache);
         client_map[fd].cgi_data.cache = -1;
-        waitpid(client_map[fd].cgi_data.pid, &status, 0);
-        if (WIFSIGNALED(status))
-        {
-            std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-            if ((WTERMSIG(status) == SIGALRM || WTERMSIG(status) == SIGKILL))
-                throw 504;
-            else
-                throw 500;
-        }
-        else
-        {
-            if (WEXITSTATUS(status) != 0)
-            {
-                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-                throw 500;
-            }
-        }
         client_map[fd].cgi_finish = true;
         return;
     }

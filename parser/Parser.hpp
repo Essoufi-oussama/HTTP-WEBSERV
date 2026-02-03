@@ -27,6 +27,7 @@ class Location
         bool upload;
         bool login;
         std::string upload_location;
+        std::string login_reder;
         std::vector<std::string> accpeted_methods;
         std::vector<std::string> allowed_exe;
         bool is_index;
@@ -39,6 +40,7 @@ class Location
         bool is_upload_location;
         bool is_allowed_exe;
         bool is_login;
+        bool is_login_reder;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);
@@ -94,14 +96,11 @@ class Parser
         void upload_location(Location& loc, size_t &i);
         void allowed_exe(Location& loc, size_t &i);
         void login(Location &loc, size_t &i);
+        void login_reder(Location &loc, size_t &i);
 
     public:
         std::vector<Server_data> servers;
         Parser(int ac, char **argv);
-        // ~Parser();
-        // Parser(const Parser& obj);
-        // Parser &operator=(const Parser &obj);
-        // void parsing(std::vector<std::string> &lines);
 };
 
 void split(std::vector<std::string> &lines, std::string &content, std::string sep);

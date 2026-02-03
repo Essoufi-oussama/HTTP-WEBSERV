@@ -36,7 +36,6 @@ bool Server::login(int fd, File &file)
 			client_map[fd].write_buffer = "HTTP/1.0 ";
 			client_map[fd].write_buffer += "302" ; 
 			client_map[fd].write_buffer += " Found\r\nLocation: ";
-			std::cout << "LOGIN REDER " << server_map[client_map[fd].server_fd].login_reder << std::endl;
 			if (!server_map[client_map[fd].server_fd].login_reder.empty())
 				client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_reder;
 			else
@@ -170,14 +169,17 @@ str Server::get_cookie_value(int fd, str cookie)
 
 	if (client_map[fd].headers.find("cookie") != client_map[fd].headers.end())
 	{
-		split(cookies_vec, client_map[fd].headers["cookie"], "; ");
+		split(cookies_vec, client_map[fd].headers["cookie"], ";");
 		std::vector <str>::iterator it;
 		for (it = cookies_vec.begin(); it != cookies_vec.end(); it++)
 		{
 			
 			eq_pos = it->find('=');
 			key = it->substr(0, eq_pos);
+			key = trim(key);
 			value = it->substr(eq_pos + 1);
+			value = trim(value);
+			std :: cout << "COOKIE->" << key << " = " << value << std::endl; 
 			if (key == cookie)
 				return value;
 		}

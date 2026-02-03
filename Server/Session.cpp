@@ -10,24 +10,25 @@ bool Server::login(int fd, File &file)
 	str					password;
 	size_t				pos;
 
-	
+	if (client_map[fd].req_data.read_buffer.empty())
+		return false;
 	split(arr, client_map[fd].req_data.read_buffer, "&");
-	if (arr.size() > 2)
-		throw 400;
+	if (arr.size() != 2)
+		return false;
 	pos = arr[0].find("=");
 	if (pos == npos)
-		throw 400;
+		return false;
 	key = arr[0].substr(0, pos);
 	username = arr[0].substr(pos + 1);
 	if (key != "username")
-		throw 400;
+		return false;
 	pos = arr[1].find("=");
 	if (pos == npos)
-		throw 400;
+		return false;
 	key = arr[1].substr(0, pos);
 	password = arr[1].substr(pos + 1);
 	if (key != "password")
-		throw 400;
+		return false;
 	if (users.find(username) != users.end())
 	{
 		if (users[username] == password)

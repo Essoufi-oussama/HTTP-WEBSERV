@@ -449,7 +449,7 @@ void Server::write_events(int fd)
 				client_map[fd].write_buffer += " Moved Permanently\r\nLocation: ";
 			client_map[fd].write_buffer += l->reder.second;
 			if (client_map[fd].keep_alive)
-				client_map[fd].write_buffer += "\r\nConnection: keep-alive\r\n";
+				client_map[fd].write_buffer += "\r\nConnection: keep-alive";
 			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);

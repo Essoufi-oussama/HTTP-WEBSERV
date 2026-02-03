@@ -11,24 +11,24 @@ bool Server::login(int fd, File &file)
 	size_t				pos;
 
 	if (client_map[fd].req_data.read_buffer.empty())
-		return false;
+		throw 400;
 	split(arr, client_map[fd].req_data.read_buffer, "&");
 	if (arr.size() != 2)
-		return false;
+		throw 400;
 	pos = arr[0].find("=");
 	if (pos == npos)
-		return false;
+		throw 400;
 	key = arr[0].substr(0, pos);
 	username = arr[0].substr(pos + 1);
 	if (key != "username")
-		return false;
+		throw 400;
 	pos = arr[1].find("=");
 	if (pos == npos)
-		return false;
+		throw 400;
 	key = arr[1].substr(0, pos);
 	password = arr[1].substr(pos + 1);
 	if (key != "password")
-		return false;
+		throw 400;
 	if (users.find(username) != users.end())
 	{
 		if (users[username] == password)
@@ -36,16 +36,18 @@ bool Server::login(int fd, File &file)
 			client_map[fd].write_buffer = "HTTP/1.0 ";
 			client_map[fd].write_buffer += "302" ; 
 			client_map[fd].write_buffer += " Found\r\nLocation: ";
+			std::cout << "LOGIN REDER " << server_map[client_map[fd].server_fd].login_reder << std::endl;
 			if (!server_map[client_map[fd].server_fd].login_reder.empty())
 				client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_reder;
 			else
 				client_map[fd].write_buffer += "/";
+			client_map[fd].write_buffer += "\r\n";
 			if (client_map[fd].keep_alive)
-				client_map[fd].write_buffer += "\r\nConnection: keep-alive\r\n";
+				client_map[fd].write_buffer += "Connection: keep-alive\r\n";
 			key = "session_token";
 			password = new_tokken();
 			set_cookie(fd, key, password);
-			client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
+			client_map[fd].write_buffer += "Content-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 			if (file.bytes_sent == -1)
@@ -62,20 +64,25 @@ bool Server::login(int fd, File &file)
 				return true;
 			}
 			pending_responses.insert(std::make_pair(fd, file));
-			}
+			return true;
+		}
 	}
 	return false;
 }
 
 bool Server::login_required(int fd, File &file)
 {
-	str token;
+	str			token;
+	Location	*login_location;
 	
 	token = get_cookie_value(fd, "session_token");
 	if (token_validity(token))
 		return  true;
 	else
 	{
+		login_location = check_location(client_map[fd].server_fd ,server_map[client_map[fd].server_fd].login_route);
+		if (login_location->login)
+			throw 404;
 		client_map[fd].write_buffer = "HTTP/1.0 ";
 		client_map[fd].write_buffer += "302" ; 
 		client_map[fd].write_buffer += " Found\r\nLocation: ";
@@ -83,9 +90,10 @@ bool Server::login_required(int fd, File &file)
 			client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_route;
 		else
 			client_map[fd].write_buffer += "/login";
+		client_map[fd].write_buffer += "\r\n";
 		if (client_map[fd].keep_alive)
-			client_map[fd].write_buffer += "\r\nConnection: keep-alive\r\n";
-		client_map[fd].write_buffer += "\r\nContent-Length: 0\r\n\r\n";
+			client_map[fd].write_buffer += "Connection: keep-alive\r\n";
+		client_map[fd].write_buffer += "Content-Length: 0\r\n\r\n";
 		file.bytes_to_send = client_map[fd].write_buffer.length();
 		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)

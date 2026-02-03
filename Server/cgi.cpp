@@ -34,6 +34,7 @@ char *ft_strdup(std::string str)
 
 char **create_env(ClientData& client, Server_data& srv)
 {
+    // add remote adddress and port
     char **env = new char *[22];
     size_t i = 0;
     env[i++] = ft_strdup(std::string("REQUEST_METHOD=") + trim(client.method));

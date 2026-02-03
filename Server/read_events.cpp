@@ -15,8 +15,11 @@ void Server::initialise_post_request(ClientData& client_data)
         if (client_data.cgi_data.cgi_fd == -1)
             throw 500;
     }
-    else if (client_data.method == "POST" && !client_data.is_cgi && !client_data.req_data.is_upload) 
+    else if (client_data.method == "POST" && !client_data.is_cgi && !client_data.req_data.is_upload)
+    {
+        initialise_session_body(client_data);
         initialise_upload_request(client_data);
+    }
     client_data.req_data.post_initialised  = true;
 }
 
@@ -141,6 +144,17 @@ bool handle_post_request(ClientData& client_data)
         if (client_data.upload.state != DONE)
             return 0;
     }
+    else if(client_data.req_data.session_body)
+    {
+        if(!client_data.req_data.is_chunked && (ssize_t) client_data.req_data.read_buffer.size() <  client_data.req_data.content_length)
+            return 0;
+        else if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
+        {
+            if (client_data.req_data.read_buffer.size() >  BUFFER_SIZE)
+                throw 400;
+            return 0;
+        }
+    }
     return 1;
 }
 void Server::client_read(int fd, ClientData& client_data)
@@ -172,6 +186,7 @@ void Server::client_read(int fd, ClientData& client_data)
         initialise_post_request(client_data);
         if (!handle_post_request(client_data))
             return;
+        std::cout <<   client_data.req_data.read_buffer ;
         make_client_writable(fd,  epoll_fd);
     }
     catch(int code)

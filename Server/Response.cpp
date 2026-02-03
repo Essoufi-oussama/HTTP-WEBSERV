@@ -379,7 +379,20 @@ void Server::write_events(int fd)
 	File			file;
 	Location		*l;
 
+	if (client_map[fd].path == server_map[client_map[fd].server_fd].login_route && client_map[fd].method == "POST")
+	{
+		if (login(fd, file))
+			return ;
+		client_map[fd].method = "GET";
+	}
 	l = check_location(client_map[fd].server_fd, client_map[fd].path);
+	if (l->login)
+	{
+		if (!login_required(fd, file))
+		{
+			return ;
+		}
+	}
 	file.path = l->path;
 	if (client_map[fd].method == "GET")
 	{

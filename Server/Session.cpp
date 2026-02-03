@@ -179,7 +179,6 @@ str Server::get_cookie_value(int fd, str cookie)
 			key = trim(key);
 			value = it->substr(eq_pos + 1);
 			value = trim(value);
-			std :: cout << "COOKIE->" << key << " = " << value << std::endl; 
 			if (key == cookie)
 				return value;
 		}

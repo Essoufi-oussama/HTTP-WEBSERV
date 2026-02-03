@@ -631,7 +631,7 @@ void Parser::server_parse(size_t& i)
             listen(srv, i);
         else if (tokens[i] == "location")
         {
-            if (tokens[i] != "location" && tokens[i] != "location{")
+            if (tokens[i] != "location")
                 throw std::runtime_error("Webserv : unknown directive " + tokens[i] + " in " + filename);
             add_location(srv, i);
         }
@@ -700,7 +700,7 @@ void  Parser::parsing()
     }
     for (size_t i = 0; i < tokens.size(); i++)
     {
-        if (tokens[i] != "server" && tokens[i] != "server{")
+        if (tokens[i] != "server")
             throw std::runtime_error("Webserv : unknown directive " + tokens[i] + " in " + filename);
         else
             server_parse(i);

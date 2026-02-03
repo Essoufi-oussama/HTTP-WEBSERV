@@ -27,7 +27,6 @@ class Location
         bool upload;
         bool login;
         std::string upload_location;
-        std::string login_reder;
         std::vector<std::string> accpeted_methods;
         std::vector<std::string> allowed_exe;
         bool is_index;
@@ -40,7 +39,6 @@ class Location
         bool is_upload_location;
         bool is_allowed_exe;
         bool is_login;
-        bool is_login_reder;
         Location();
         void add_method(std::string method);
         void add_path(std::string _path);
@@ -52,6 +50,7 @@ class Server_data
         std::string port;
         std::string host;
         std::string login_route;
+        std::string login_reder;
         std::map<std::string, std::string> cgi_exe_path;
         std::vector<std::string> host_port;
         std::map<size_t, std::string> err_pages;
@@ -60,6 +59,7 @@ class Server_data
         bool is_cmbs;
         bool is_listen;
         bool is_login_route;
+        bool is_login_reder;
         Server_data();
         Server_data(const Server_data &obj);
         Server_data &operator=(const Server_data &obj);
@@ -80,12 +80,15 @@ class Parser
         void syntax_check();
         void init(int ac, char **av);
         std::vector<std::string> tokens;
+        
         void add_location(Server_data &srv,size_t& i);
         void check_size(Server_data& srv, std::string);
         void listen(Server_data &srv, size_t &i);
         void login_route(Server_data &srv, size_t &i);
         void cmbs(Server_data &srv, size_t &i);
         void err_p(Server_data &srv, size_t &i);
+        void login_reder(Server_data& srv, size_t &i);
+
         void autoindex(Location& loc, size_t &i);
         void allowed_m(Location& loc, size_t &i);
         void index(Location& loc, size_t &i);
@@ -96,7 +99,6 @@ class Parser
         void upload_location(Location& loc, size_t &i);
         void allowed_exe(Location& loc, size_t &i);
         void login(Location &loc, size_t &i);
-        void login_reder(Location &loc, size_t &i);
 
     public:
         std::vector<Server_data> servers;

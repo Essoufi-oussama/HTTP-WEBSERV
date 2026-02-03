@@ -218,33 +218,6 @@ void Parser::root(Location& loc, size_t &i)
     loc.is_root = true;
 }
 
-void Parser::login_reder(Location& loc, size_t &i)
-{
-    if (loc.is_login_reder)
-        throw std::runtime_error("Webserv: dublicated \"login_reder\" in \"location\" directive");
-    size_t args = 0;
-    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
-        args++;
-    if (!args)
-        throw std::runtime_error("Webserv: invalid login_reder directive (empty login_reder)");
-    else if (args != 1)
-    {
-        if (args == 2 && tokens[i + args] != ";")
-            throw std::runtime_error("Webserv: invalid login_reder directive");
-        else if (args != 2)
-            throw std::runtime_error("Webserv: invalid login_reder directive");
-    }
-    i++;
-    std::string state = tokens[i];
-    size_t simicolon = state.find(";");
-    if (simicolon != npos)
-        state.erase(state.begin() + simicolon);
-    if (state[0] != '/' || state.find("//") != npos || state.empty())
-        throw std::runtime_error("Webserv: invalid login_reder directive");
-    loc.login_reder = state;
-    loc.is_login_reder = true;
-}
-
 void Parser::return_d(Location& loc, size_t &i)
 {
     if (loc.is_return)
@@ -426,8 +399,6 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             allowed_exe(loc, i);
         else if (tokens[i] == "login")
             login(loc, i);
-        else if (tokens[i] == "login_reder")
-            login_reder(loc, i);
         else if (tokens[i] == "{");
         else if (tokens[i] == ";");
         else
@@ -443,8 +414,6 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         if (loc.root.empty())
             throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
         if (!loc.upload_location.empty() && !loc.upload)
-            throw std::runtime_error("Webserv: 'upload_location' directive requires 'upload' to be set to 'on'");
-        if (!loc.login_reder.empty() && !loc.login)
             throw std::runtime_error("Webserv: 'upload_location' directive requires 'upload' to be set to 'on'");
     }
     if (loc.accpeted_methods.size() == 0)
@@ -519,6 +488,33 @@ void  Parser::listen(Server_data &srv, size_t &i)
     else
         srv.get_port(state, filename);
     srv.is_listen = true;
+}
+
+void Parser::login_reder(Server_data& srv, size_t &i)
+{
+    if (srv.is_login_reder)
+        throw std::runtime_error("Webserv: dublicated \"login_reder\" in \"server\" directive");
+    size_t args = 0;
+    while ((args + i) < tokens.size() && tokens[i + args].find(";") == npos)
+        args++;
+    if (!args)
+        throw std::runtime_error("Webserv: invalid login_reder directive (empty login_reder)");
+    else if (args != 1)
+    {
+        if (args == 2 && tokens[i + args] != ";")
+            throw std::runtime_error("Webserv: invalid login_reder directive");
+        else if (args != 2)
+            throw std::runtime_error("Webserv: invalid login_reder directive");
+    }
+    i++;
+    std::string state = tokens[i];
+    size_t simicolon = state.find(";");
+    if (simicolon != npos)
+        state.erase(state.begin() + simicolon);
+    if (state[0] != '/' || state.find("//") != npos || state.empty())
+        throw std::runtime_error("Webserv: invalid login_reder directive");
+    srv.login_reder = state;
+    srv.is_login_reder = true;
 }
 
 void  Parser::login_route(Server_data &srv, size_t &i)
@@ -641,6 +637,8 @@ void Parser::server_parse(size_t& i)
             err_p(srv, i);
         else if (tokens[i] == "login_route")
             login_route(srv, i);
+        else if (tokens[i] == "login_reder")
+            login_reder(srv, i);
         else if (tokens[i] == ";")
             ;
         else
@@ -763,8 +761,6 @@ void print_location_info(const Location& location)
     std::cout << "    Autoindex: " << (location. autoindex ? "on" : "off") << std::endl;
     
     std::cout << "    login: " << (location. login ? "on" : "off") << std::endl;
-    
-    std::cout << "    login_reder: " << location.login_reder << std::endl;
     // Print CGI
     std::cout << "    CGI: " << (location.cgi ? "on" : "off") << std::endl;
     
@@ -825,7 +821,8 @@ void print_server_info(const Server_data& server)
     
     std::cout << "Client Max Body Size: " << format_bytes(server.cmbs) << std::endl;
     std::cout << "login_route: " << server.login_route << std::endl;
-    
+    std::cout << "    login_reder: " << server.login_reder << std::endl;
+
     // Print CGI executable paths
     std::cout << "CGI Executables:" << std::endl;
     if (server.cgi_exe_path.empty()) {

@@ -7,6 +7,7 @@ Server_data::Server_data(const Server_data &obj)
 {
     port = obj.port;
     login_route = obj.login_route;
+    login_reder = obj.login_reder;
     is_cmbs = obj.is_cmbs;
     is_listen = obj.is_listen;
     host_port = obj.host_port;
@@ -17,6 +18,8 @@ Server_data::Server_data(const Server_data &obj)
     is_cmbs = obj.is_cmbs;
     is_listen = obj.is_listen;
     cgi_exe_path = obj.cgi_exe_path;
+    is_login_route = obj.is_login_route;
+    is_login_reder = obj.is_login_reder;
 }
 
 Server_data& Server_data::operator=(const Server_data& obj)
@@ -24,10 +27,13 @@ Server_data& Server_data::operator=(const Server_data& obj)
     err_pages = obj.err_pages;
     locations = obj.locations;
     login_route = obj.login_route;
+    login_reder = obj.login_reder;
     cmbs = obj.cmbs;
     is_cmbs = obj.is_cmbs;
     is_listen = obj.is_listen;
     cgi_exe_path = obj.cgi_exe_path;
+    is_login_route = obj.is_login_route;
+    is_login_reder = obj.is_login_reder;
     return *this;
 }
 
@@ -40,11 +46,7 @@ void  Server_data::get_port(std::string _port, std::string filename)
     }
     long t_p =  std::strtol(_port.c_str(), NULL, 10);
     if (t_p < 1024 || t_p > 65535)
-    {
-        if (t_p < 1024)
-            throw std::runtime_error("Webserv: Config file specifies a privileged port ("+ _port +") in " + filename);
         throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
-    }
     std::ostringstream ss;
     ss << t_p;
     port = ss.str();

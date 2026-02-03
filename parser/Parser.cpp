@@ -343,8 +343,13 @@ void Parser::allowed_exe(Location& loc, size_t &i)
             size_t simicolon = state.find(";");
             if (simicolon != npos)
                 state.erase(state.begin() + simicolon);
-            if (state[0] != '.' || state.find(".", 1) != npos || state == ".")
-                throw std::runtime_error("Webserv: not valid extention in \"allowed_exe\" directive");
+            if (state[0] != '.' || state.find(".", 1) != npos || state == "." || (state != ".py" && state != ".sh" && state != ".php"))
+                throw std::runtime_error("Webserv: not a valid extension in \"allowed_exe\" directive (.py | .sh | .php)");
+            for (size_t j = 0; j < loc.allowed_exe.size();j++)
+            {
+                if (loc.allowed_exe[j] == state)
+                    throw std::runtime_error("Webserv: duplicated extension \"" + state + "\" in \"allowed_exe\" directive in location ");
+            }
             loc.allowed_exe.push_back(state);
         }
     }
@@ -359,8 +364,6 @@ void    Parser::add_location(Server_data& srv, size_t &i)
         pos++;
     if (pos > 2 || pos == 0)
         throw std::runtime_error("Webserv: directive \"location\" has invalid path " + tokens[i + pos] + " in " + filename);
-    if (*(tokens[i + pos].end() - 1) != '{' && tokens[i + pos] != "{") 
-        throw std::runtime_error("Webserv: directive \"location\" has no opening \"{\" in " + filename);
     i++;
     if (pos == 1)
     {
@@ -415,6 +418,8 @@ void    Parser::add_location(Server_data& srv, size_t &i)
             throw std::runtime_error("Webserv: root in \"location " + loc.path +"\" is not specified");
         if (!loc.upload_location.empty() && !loc.upload)
             throw std::runtime_error("Webserv: 'upload_location' directive requires 'upload' to be set to 'on'");
+        if (loc.allowed_exe.size() && !loc.cgi)
+            throw std::runtime_error("Webserv: 'allowed_exe' directive requires 'cgi' to be set to 'on'");
     }
     if (loc.accpeted_methods.size() == 0)
             loc.accpeted_methods.push_back("GET");

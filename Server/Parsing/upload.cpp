@@ -206,7 +206,7 @@ void  Server::initialise_session_body(ClientData& data)
 {
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL )
-        throw 400;
+        throw 404;
     if(data.headers.find("content-type") == data.headers.end())
         throw 400;
     std::string& value = data.headers["content-type"];
@@ -224,9 +224,10 @@ void Server::initialise_upload_request(ClientData& data)
     if  (data.req_data.session_body)
         return ;
     Location *location = check_location(data.server_fd, data.path);
-    if (location == NULL || !location->upload )
-        throw 400;
-
+    if (location == NULL )
+        throw 404;
+    if (!location->upload)
+        throw 403;
     if(data.headers.find("content-type") == data.headers.end())
     {
         throw 400;

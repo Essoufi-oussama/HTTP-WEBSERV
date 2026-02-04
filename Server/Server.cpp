@@ -208,12 +208,7 @@ void Server::run()
                 	if (file.bytes_sent == -1)
                         safe_close(fd);
 					else if (file.bytes_to_send == file.bytes_sent)
-					{
-						if (client_map[fd].keep_alive)
-							keep_alive(fd);
-						else
 							safe_close(fd);
-					}
                     else
                         pending_responses.insert(std::make_pair(fd, file));
                 }

@@ -77,7 +77,6 @@ void extract_size(ClientData& data)
     else
         data.req_data.state  =  EXTRACTING_DATA;
     data.req_data.chunk_bytes += data.req_data.chunk_size;
-    std::cout << data.req_data.chunk_bytes  << '\n';
     if (data.req_data.chunk_bytes > data.req_data.max_body_size)
         throw 413;
     buff.erase(0, crlf_pos +  2);
@@ -186,7 +185,6 @@ void Server::client_read(int fd, ClientData& client_data)
         initialise_post_request(client_data);
         if (!handle_post_request(client_data))
             return;
-        std::cout <<   client_data.req_data.read_buffer ;
         make_client_writable(fd,  epoll_fd);
     }
     catch(int code)

@@ -298,7 +298,6 @@ void Server::sending_cgi_response(int fd)
 {
 	size_t			bytes;
 	File 			file;
-	size_t pos;
 
 	file.filename = client_map[fd].cgi_data.cgi_output;
 	file.file_stat();
@@ -308,22 +307,10 @@ void Server::sending_cgi_response(int fd)
 	bytes = file.file->gcount();
 	file.is_reg = true;
 	file.is_cgi = true;
-	pos = client_map[fd].cgi_data.headers.find("Content-Length");
 	if (!check_nph(client_map[fd].cgi_data.req_cgi_file))
 	{
-		if (pos != npos)
-		{
-			client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
-			client_map[fd].write_buffer += "\r\n\r\n";
-		}
-		else
-		{
-			client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
-			client_map[fd].write_buffer += "\r\n";
-			client_map[fd].write_buffer += "Content-Length: ";
-			client_map[fd].write_buffer += std::to_string(file.size);
-			client_map[fd].write_buffer += "\r\n\r\n";
-		}
+		client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
+		client_map[fd].write_buffer += "\r\n\r\n";
 	}
 	client_map[fd].write_buffer.append(file.buff, bytes);
 	file.bytes_to_send = client_map[fd].write_buffer.length();

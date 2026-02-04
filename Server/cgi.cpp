@@ -63,6 +63,7 @@ char **create_env(ClientData& client, Server_data& srv)
     tmp.push_back(std::string("SERVER_PORT=" )+ srv.port);
     tmp.push_back("SERVER_PROTOCOL=HTTP/1.0");
     tmp.push_back("GATEWAY_INTERFACE=CGI/1.1");
+    tmp.push_back("REDIRECT_STATUS=200");
     tmp.push_back(std::string("SCRIPT_NAME=") + trim(client.path));
     tmp.push_back(std::string("SCRIPT_FILENAME=") + trim(client.cgi_data.req_cgi_file));
     for (std::map<std::string, std::string>::iterator it = client.headers.begin(); it != client.headers.end(); it++)

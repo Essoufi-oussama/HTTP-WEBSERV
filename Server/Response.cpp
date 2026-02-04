@@ -320,10 +320,7 @@ void Server::sending_cgi_response(int fd)
 		file.file->close();
 		delete file.file;
 		remove(client_map[fd].cgi_data.cgi_output.c_str());
-		if (client_map[fd].keep_alive && (file.bytes_to_send == file.bytes_sent && bytes == file.size))
-			keep_alive(fd);
-		else
-			safe_close(fd);
+        safe_close(fd);
 		return ;
 	}
 	pending_responses.insert(std::make_pair(fd, file));

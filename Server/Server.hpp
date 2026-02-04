@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <sys/wait.h>
 #include <signal.h>
+#include <ctime>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536
@@ -95,11 +96,12 @@ struct  requestParserData
 
 struct ClientData
 {
-    ClientData() : server_fd(-1), write_buffer(""), keep_alive(false), is_cgi(false), cgi_finish(false)  {};
+    ClientData() : server_fd(-1), write_buffer(""), last_activity(std::time(nullptr)),keep_alive(false), is_cgi(false), cgi_finish(false)  {};
     int server_fd;
     std::string write_buffer;
     std::string path;
     std::string method;
+    std::time_t last_activity;
     cgiData cgi_data;
     StringMap headers;
     UploadHandler upload;

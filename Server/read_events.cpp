@@ -172,6 +172,7 @@ void Server::client_read(int fd, ClientData& client_data)
         std::cout  << "client  read  error\n";
         return;
     }
+    client_data.last_activity = std::time(nullptr);
     if (client_data.req_data.is_chunked)
         client_data.req_data.chunk_buffer.append(buffer, bytes);
     else

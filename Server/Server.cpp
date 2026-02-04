@@ -151,7 +151,7 @@ void Server::run()
 	users.insert(std::make_pair("user", "password"));
     while(gSignalStatus)
     {
-       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, -1);
+       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
        for (int i = 0; i < n ; i++)
        {
             int fd = events[i].data.fd;
@@ -214,6 +214,15 @@ void Server::run()
                 }
             }
        }
+       std::time_t current_time = std::time(nullptr);
+       std::vector<int> clients;
+       for (std::map<int, ClientData>::iterator it = client_map.begin();it != client_map.end(); ++it)
+       {
+            if (current_time - it->second.last_activity > 10)
+                clients.push_back(it->first);
+       }
+       for(size_t i = 0; i < clients.size(); i++)
+        safe_close(clients[i]);
     }
 }
 

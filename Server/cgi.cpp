@@ -32,32 +32,58 @@ char *ft_strdup(std::string str)
 	return (dup);
 }
 
+std::string FormatIpnet(in_addr_t ip)
+{
+    long sendian = ntohl(ip);
+    int b1 = sendian & 0XFF;
+    int b2 = (sendian >> 8) & 0XFF;
+    int b3 = (sendian >> 16) & 0XFF;
+    int b4 = (sendian >> 24) & 0XFF;
+    return (itostring(b4) + "." + itostring(b3) + "." + itostring(b2) + "." + itostring(b1));
+}
+
+char to_upper(char c)
+{
+    return std::toupper(static_cast<unsigned char>(c));
+}
+
 char **create_env(ClientData& client, Server_data& srv)
 {
-    // add remote adddress and port
-    char **env = new char *[22];
+    std::vector<std::string> tmp;
+    tmp.push_back(std::string("REQUEST_METHOD=") + trim(client.method));
+    if (!client.cgi_data.query.empty())
+        tmp.push_back(std::string("QUERY_STRING=" )+ trim(client.cgi_data.query));
+    if (client.req_data.content_length != 0)
+        tmp.push_back(std::string("CONTENT_LENGTH=" )+ itostring(client.req_data.content_length));
+    tmp.push_back("SERVER_SOFTWARE=webserv/1.0");
+    if (srv.host == "0.0.0.0")
+        tmp.push_back(std::string("SERVER_NAME=") + "127.0.0.1");
+    else
+        tmp.push_back(std::string("SERVER_NAME=") + srv.host);
+    tmp.push_back(std::string("SERVER_PORT=" )+ srv.port);
+    tmp.push_back("SERVER_PROTOCOL=HTTP/1.0");
+    tmp.push_back("GATEWAY_INTERFACE=CGI/1.1");
+    tmp.push_back(std::string("SCRIPT_NAME=") + trim(client.path));
+    tmp.push_back(std::string("SCRIPT_FILENAME=") + trim(client.cgi_data.req_cgi_file));
+    for (std::map<std::string, std::string>::iterator it = client.headers.begin(); it != client.headers.end(); it++)
+    {
+        if (it->first == "content_length" || it->first == "content_type")
+            continue;
+        std::string tmpheader = "http_";
+        tmpheader += it->first;
+        std::replace(tmpheader.begin(), tmpheader.end(), '-', '_');
+        std::transform(tmpheader.begin(), tmpheader.end(), tmpheader.begin(), to_upper);
+        tmp.push_back(tmpheader + "=" + trim(it->second));
+    }
+    tmp.push_back(std::string("REMOTE_ADDR=") + FormatIpnet(client.client_addr.sin_addr.s_addr));
+    tmp.push_back(std::string("REMOTE_PORT=") + itostring(ntohs(client.client_addr.sin_port)));
+    char **env = new char *[tmp.size() + 1];
     size_t i = 0;
-    env[i++] = ft_strdup(std::string("REQUEST_METHOD=") + trim(client.method));
-    env[i++] = ft_strdup(std::string("QUERY_STRING=" )+ trim(client.cgi_data.query));
-    env[i++] = ft_strdup(std::string("CONTENT_LENGTH=" )+ itostring(client.req_data.content_length));
-    env[i++] = ft_strdup("SERVER_SOFTWARE=webserv/1.0");
-    env[i++] = ft_strdup(std::string("SERVER_NAME=") + srv.host);
-    env[i++] = ft_strdup(std::string("SERVER_PORT=" )+ srv.port);
-    env[i++] = ft_strdup("SERVER_PROTOCOL=HTTP/1.0");
-    env[i++] = ft_strdup("GATEWAY_INTERFACE=CGI/1.1");
-    env[i++] = ft_strdup(std::string("SCRIPT_NAME=") + trim(client.path));
-    env[i++] = ft_strdup(std::string("PATH_TRANSLATED=") + trim(client.cgi_data.req_cgi_file));
-    env[i++] = ft_strdup(std::string("SCRIPT_FILENAME=") + trim(client.cgi_data.req_cgi_file));
-    env[i++] = ft_strdup(std::string("HTTP_ACCEPT=") + trim(client.headers["accept"]));
-    env[i++] = ft_strdup(std::string("HTTP_HOST=" )+ trim(client.headers["host"]));
-    env[i++] = ft_strdup(std::string("HTTP_COOKIE=") + trim(client.headers["cookie"]));
-    env[i++] = ft_strdup("REDIRECT_STATUS=200");
-    env[i++] = ft_strdup(std::string("HTTP_USER_AGENT=") + trim(client.headers["user-agent"]));
-    env[i++] = ft_strdup(std::string("CONTENT_TYPE=") + trim(client.headers["content-type"]));
-    env[i++] = ft_strdup(std::string("HTTP_ACCEPT_LANGUAGE=") + trim(client.headers["accept-language"]));
-    env[i++] = ft_strdup(std::string("HTTP_ACCEPT_ENCODING=") + trim(client.headers["accept-encoding"]));
-    env[i++] = ft_strdup(std::string("HTTP_CONNECTION=") + trim(client.headers["connection"]));
-    env[i++] = ft_strdup(std::string("HTTP_REFERER=") + trim(client.headers["referer"]));
+    while(i < tmp.size())
+    {
+        env[i] = ft_strdup(tmp[i]);
+        i++;
+    }
     env[i] = NULL;
     return env;
 }

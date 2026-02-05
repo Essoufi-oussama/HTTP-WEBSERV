@@ -146,12 +146,14 @@ void siginthandler(int sig)
 void Server::run()
 {
     struct epoll_event events[MAX_EVENTS];
+	time_t	timestamp;
 
     signal(SIGINT, siginthandler);
 	users.insert(std::make_pair("user", "password"));
+	time(&timestamp);
     while(gSignalStatus)
     {
-       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
+        int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
        for (int i = 0; i < n ; i++)
        {
             int fd = events[i].data.fd;

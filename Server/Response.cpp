@@ -233,13 +233,18 @@ void Server::pending_response(int fd)
 		file.bytes_sent += tmp;
 		return ;
 	}
-	if (file.is_error || file.is_del)
+	if (file.is_del)
 	{
 		pending_responses.erase(fd);
 		if (client_map[fd].keep_alive)
 			keep_alive(fd);
 		else
 			safe_close(fd);
+	}
+	else if (file.is_error)
+	{
+		pending_responses.erase(fd);
+		safe_close(fd);
 	}
 	else if (file.is_autoindex)
 	{

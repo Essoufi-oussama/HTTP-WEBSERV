@@ -101,7 +101,7 @@ struct ClientData
     std::string write_buffer;
     std::string path;
     std::string method;
-    std::time_t last_activity;
+    std::time_t last_activity; // <----- update evey time i write
     cgiData cgi_data;
     StringMap headers;
     UploadHandler upload;

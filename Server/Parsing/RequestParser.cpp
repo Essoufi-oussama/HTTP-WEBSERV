@@ -108,8 +108,7 @@ bool unique_header(const std::string& key)
         key == "proxy-authorization" ||
         key == "content-type" ||
         key == "expect" ||
-        key == "upgrade" ||
-        key == "connection"
+        key == "upgrade"
     );
 }
 
@@ -155,7 +154,7 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
     }    
 }
 
-ssize_t  validate_headers(size_t headers_start, ClientData& data)
+ssize_t  validate_headers(size_t headers_start, ClientData& data, Server_data& server)
 {
     size_t end_pos = data.req_data.parsed_offset;
     std::string& headers = data.req_data.read_buffer;
@@ -177,7 +176,9 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data)
         throw 400;
     else
     {
-        // fix
+        std::string& host = elements["host"];
+        if (host  != server.host &&  server.host != "0.0.0.0")
+            throw 404;
     }
     std::map<std::string, std::string>::iterator transfer_encoding = elements.find("transfer-encoding");
     if (transfer_encoding  != elements.end())
@@ -225,7 +226,7 @@ bool Server::feed(ClientData& data)
     }
     size_t headers_start;
     valid_request_line(buffer.c_str() , headers_start, data);
-    data.req_data.content_length = validate_headers(headers_start, data);
+    data.req_data.content_length = validate_headers(headers_start, data, server_map[data.server_fd]);
     if (data.req_data.content_length < 0)
         throw 400;
     if ( data.req_data.content_length > data.req_data.max_body_size )
@@ -239,10 +240,20 @@ bool Server::feed(ClientData& data)
     }
     if (data.headers.find("connection") != data.headers.end())
     {
+        std::string& connection =  data.headers["connection"];
+        std::transform(connection.begin(),  connection.end(),  connection.begin(), to_lower);
         std::vector<std::string> elements;
-        split(elements, data.headers["connection"], ", ");
+        split(elements, connection, ", ");
+        for (size_t i = 0 ; i < elements.size();  i++)
+        {
+            if (elements[i] == "close")
+            {
+                data.keep_alive = false;
+                break;
+            }
+            data.keep_alive = (elements[i]  == "keep-alive");
+        }
     }
-    data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("keep-alive") != npos ;
     return true;
 }
 

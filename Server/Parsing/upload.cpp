@@ -165,7 +165,7 @@ void stream_file(ClientData& data)
     }
 }
 
-void handle_upload(ClientData& data)
+void handle_multiform_upload(ClientData& data)
 {
     bool progress = false;
     try
@@ -207,10 +207,12 @@ void  Server::initialise_session_body(ClientData& data)
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL )
         throw 404;
-    if(data.headers.find("content-type") == data.headers.end())
+    std::map<std::string, std::string>::iterator it = data.headers.find("content-type");
+    if(it == data.headers.end())
         throw 400;
-    std::string& value = data.headers["content-type"];
-    if (value.find("application/x-www-form-urlencoded") !=  npos)
+    std::string& value = it->second;
+    std::transform(value.begin(), value.end(), value.begin(), to_lower);
+    if (value == "application/x-www-form-urlencoded")
     {
         if (!data.req_data.is_chunked &&  data.req_data.content_length > BUFFER_SIZE)
             throw 400;
@@ -228,12 +230,11 @@ void Server::initialise_upload_request(ClientData& data)
         throw 404;
     if (!location->upload)
         throw 403;
-    if(data.headers.find("content-type") == data.headers.end())
-    {
+    std::map<std::string, std::string>::iterator it = data.headers.find("content-type");
+    if(it == data.headers.end())
         throw 400;
-    }
-    std::string& value = data.headers["content-type"];
-    if(value.find("multipart/form-data") != npos)
+    std::string& value = it->second;
+    if(value == "multipart/form-data")
     {
         size_t boundary_pos = value.find("boundary=");
         if (boundary_pos == npos)
@@ -244,6 +245,11 @@ void Server::initialise_upload_request(ClientData& data)
         data.upload.boundary = "--" + value.substr(boundary_pos, value.length() - boundary_pos);
         data.upload.state = LOOKING_BOUNDARY;
         data.req_data.is_upload = true;
+    }
+    else if (value == "application/octet-stream")
+    {
+        data.req_data.is_upload = true;
+        data.upload.is_octet_stream = true;
     }
     else
         throw 400;

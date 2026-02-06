@@ -139,9 +139,16 @@ bool handle_post_request(ClientData& client_data)
     }
     else if (client_data.req_data.is_upload)
     {
-        handle_upload(client_data);
-        if (client_data.upload.state != DONE)
-            return 0;
+        if (client_data.upload.is_octet_stream)
+        { 
+            handle_octet_upload(client_data);
+        }
+        else
+        {
+            handle_multiform_upload(client_data);
+            if (client_data.upload.state != DONE)
+                return 0;
+        }
     }
     else if(client_data.req_data.session_body)
     {

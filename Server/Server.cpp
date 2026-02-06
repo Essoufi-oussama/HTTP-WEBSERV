@@ -10,7 +10,8 @@ void Server::keep_alive(int fd)
 	new_client.server_fd = client_map[fd].server_fd;
 	new_client.req_data.max_body_size = client_map[fd].req_data.max_body_size;
 	new_client.keep_alive = true;
-    new_client.client_addr = client_map[fd].client_addr; 
+    new_client.client_addr = client_map[fd].client_addr;
+    new_client.last_activity = std::time(nullptr);
 	client_map.erase(fd);
 	client_map.insert(std::make_pair(fd, new_client));
     memset(&event, 0, sizeof(event));
@@ -35,7 +36,10 @@ void Server::safe_close(int fd)
 {
     if (fd == -1) 
         return;
-    ClientData& data = client_map[fd];
+    std::map<int , ClientData>::iterator it = client_map.find(fd);
+    if(it == client_map.end())
+        return;
+    ClientData& data = it->second;
     std::cout << "disconnecting client: ";
     print_client_addr(data);
     std::cout << '\n';
@@ -143,6 +147,19 @@ void siginthandler(int sig)
     gSignalStatus = 0;
 }
 
+void Server::timeout_inactive_clients()
+{
+    std::time_t current_time = std::time(nullptr);
+    std::vector<int> clients;
+    for (std::map<int, ClientData>::iterator it = client_map.begin();it != client_map.end(); ++it)
+    {
+        if (current_time - it->second.last_activity > 10)
+            clients.push_back(it->first);
+    }
+    for(size_t i = 0; i < clients.size(); i++)
+    safe_close(clients[i]);
+}
+
 void Server::run()
 {
     struct epoll_event events[MAX_EVENTS];
@@ -151,6 +168,7 @@ void Server::run()
 	users.insert(std::make_pair("user", "password"));
     while(gSignalStatus)
     {
+       timeout_inactive_clients();
        int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
        for (int i = 0; i < n ; i++)
        {
@@ -214,15 +232,6 @@ void Server::run()
                 }
             }
        }
-       std::time_t current_time = std::time(nullptr);
-       std::vector<int> clients;
-       for (std::map<int, ClientData>::iterator it = client_map.begin();it != client_map.end(); ++it)
-       {
-            if (current_time - it->second.last_activity > 10)
-                clients.push_back(it->first);
-       }
-       for(size_t i = 0; i < clients.size(); i++)
-        safe_close(clients[i]);
     }
 }
 

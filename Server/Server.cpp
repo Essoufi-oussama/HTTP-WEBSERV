@@ -157,7 +157,10 @@ void Server::timeout_inactive_clients()
             clients.push_back(it->first);
     }
     for(size_t i = 0; i < clients.size(); i++)
-    safe_close(clients[i]);
+    {
+        std::cout << clients[i];
+        safe_close(clients[i]);
+    }
 }
 
 void Server::run()
@@ -193,7 +196,8 @@ void Server::run()
                         else
                             write_events(fd);
                     }
-                    client_map[fd].last_activity = std::time(nullptr);
+                    if (client_map.find(fd) != client_map.end())
+                        client_map[fd].last_activity = std::time(nullptr);
                 }
                 else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
                     disconnect_events(fd);

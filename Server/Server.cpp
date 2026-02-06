@@ -161,7 +161,6 @@ void Server::run()
                     read_events(fd);
                 if (events[i].events & EPOLLOUT)
                 {
-
                     if (pending_responses.find(fd) != pending_responses.end())
                         pending_response(fd);
                     else
@@ -176,6 +175,7 @@ void Server::run()
                         else
                             write_events(fd);
                     }
+                    client_map[fd].last_activity = std::time(nullptr);
                 }
                 else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
                     disconnect_events(fd);

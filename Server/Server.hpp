@@ -10,7 +10,6 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include <sys/time.h>
 #include <vector>
 #include <sys/epoll.h>
 #include <ctype.h>
@@ -18,6 +17,7 @@
 #include <sys/wait.h>
 #include <signal.h>
 #include <ctime>
+#include <bitset>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536

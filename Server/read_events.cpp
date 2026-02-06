@@ -122,6 +122,37 @@ void unchunk(ClientData& data)
             return ;
     }
 }
+
+void  handle_octet_upload(ClientData& data)
+{
+    size_t max_write; //check
+    if(!data.req_data.is_chunked)
+    {
+        if (data.req_data.bytes_received >= data.req_data.content_length)
+            return;
+        max_write = data.req_data.content_length - data.req_data.bytes_received;
+    }
+    else
+        max_write = data.req_data.read_buffer.size();
+    size_t bytes_to_write = std::min(data.req_data.read_buffer.size(), max_write);
+    size_t offset = 0;
+    while (offset < bytes_to_write)
+    {
+        ssize_t n = write(data.upload.curr_file, data.req_data.read_buffer.data() + offset, bytes_to_write - offset);
+        if (n > 0)
+        {
+            offset += n;
+            if (!data.req_data.is_chunked)
+                data.req_data.bytes_received += n;
+        }
+        if (n <= 0)
+        {
+            throw 500;
+        }
+    }
+    data.req_data.read_buffer.erase(0, offset);
+}
+
 bool handle_post_request(ClientData& client_data)
 {
     if (client_data.cgi_data.cgi_fd != -1)
@@ -140,8 +171,13 @@ bool handle_post_request(ClientData& client_data)
     else if (client_data.req_data.is_upload)
     {
         if (client_data.upload.is_octet_stream)
-        { 
+        {
             handle_octet_upload(client_data);
+            if(!client_data.req_data.is_chunked && (ssize_t) client_data.req_data.bytes_received <  client_data.req_data.content_length)
+                return 0;
+            else if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
+                return 0;
+            close(client_data.upload.curr_file);
         }
         else
         {

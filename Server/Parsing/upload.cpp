@@ -221,6 +221,28 @@ void  Server::initialise_session_body(ClientData& data)
     }
 }
 
+void   open_octet_file(ClientData& data)
+{
+    std::string filename("") ;
+    std::map<std::string, std::string>::iterator it = data.headers.find("content-disposition");
+
+    if (it != data.headers.end())
+    {
+        std::string& val = it->second;
+        size_t filename_pos = val.find("filename=\"");
+        if (filename_pos != npos)
+        {
+            size_t closing_quote = val.find("\"", filename_pos + 10);
+            if (closing_quote != npos)
+                filename = val.substr(filename_pos +  10, closing_quote);\
+        }
+    }
+    sanitize_filename(filename, data.upload.upload_path);
+    data.upload.curr_file = open(filename.c_str(),  O_CREAT |  O_RDWR , 0644);
+    if (data.upload.curr_file == -1)
+        throw  500;
+}
+
 void Server::initialise_upload_request(ClientData& data)
 {
     if  (data.req_data.session_body)
@@ -259,4 +281,8 @@ void Server::initialise_upload_request(ClientData& data)
         data.upload.upload_path = location->root;
     if(data.upload.upload_path.back() != '/')
         data.upload.upload_path += '/';
+    if (data.upload.is_octet_stream)
+    {
+        open_octet_file(data);
+    }
 }

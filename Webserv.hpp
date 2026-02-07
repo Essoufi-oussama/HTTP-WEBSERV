@@ -159,6 +159,7 @@ class Server
         void safe_close(int fd);
 		void keep_alive(int fd);
         void read_events(int fd);
+		void free_files();
 		void pending_response(int fd);
 		bool login_required(int fd, File &file);
 		bool login(int fd, File &file);

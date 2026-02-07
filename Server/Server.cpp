@@ -226,7 +226,20 @@ void Server::run()
        for(size_t i = 0; i < clients.size(); i++)
         safe_close(clients[i]);
     }
+	free_files();
 }
+
+void Server::free_files()
+{
+	ResponseMap::iterator i;
+
+	for (i = pending_responses.begin(); i != pending_responses.end(); i++)
+	{
+		if (i->second.is_reg)
+			delete i->second.file;
+	}
+}
+
 
 Server::~Server()
 {

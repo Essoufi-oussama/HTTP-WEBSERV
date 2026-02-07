@@ -51,10 +51,11 @@ char **create_env(ClientData& client, Server_data& srv)
 {
     std::vector<std::string> tmp;
     tmp.push_back(std::string("REQUEST_METHOD=") + trim(client.method));
-    if (!client.cgi_data.query.empty())
-        tmp.push_back(std::string("QUERY_STRING=" )+ trim(client.cgi_data.query));
-    if (client.req_data.content_length != 0)
+    tmp.push_back(std::string("QUERY_STRING=" )+ trim(client.cgi_data.query));
+    if (client.method == "POST" && client.req_data.content_length != 0)
         tmp.push_back(std::string("CONTENT_LENGTH=" )+ itostring(client.req_data.content_length));
+    if (client.method == "POST" && client.headers.find("content-type") != client.headers.end())
+        tmp.push_back(std::string("CONTENT-TYPE=" )+ trim(client.headers["content-type"]));
     tmp.push_back("SERVER_SOFTWARE=webserv/1.0");
     if (srv.host == "0.0.0.0")
         tmp.push_back(std::string("SERVER_NAME=") + "127.0.0.1");
@@ -68,8 +69,8 @@ char **create_env(ClientData& client, Server_data& srv)
     tmp.push_back(std::string("SCRIPT_FILENAME=") + trim(client.cgi_data.req_cgi_file));
     for (std::map<std::string, std::string>::iterator it = client.headers.begin(); it != client.headers.end(); it++)
     {
-        if (it->first == "content_length" || it->first == "content_type")
-            continue;
+        if (it->first == "content-length" || it->first == "content-type")
+            continue ;
         std::string tmpheader = "http_";
         tmpheader += it->first;
         std::replace(tmpheader.begin(), tmpheader.end(), '-', '_');
@@ -278,7 +279,7 @@ void Server::cgi(int fd)
     check_file(path);
     int p_fd[2];
     int in_fd = -1;
-    if (!client_map[fd].cgi_data.cgi_filename.empty())
+    if (client_map[fd].method == "POST" && !client_map[fd].cgi_data.cgi_filename.empty())
     {
         in_fd = open(client_map[fd].cgi_data.cgi_filename.c_str(), O_RDONLY);
         if (in_fd == -1)
@@ -317,7 +318,7 @@ void Server::cgi(int fd)
     {
         signal(SIGALRM, sigalarm_trigger);
         alarm(5);
-        if (in_fd != -1)
+        if (client_map[fd].method == "POST" && in_fd != -1)
         {
             if (dup2(in_fd , STDIN_FILENO) == -1)
             {

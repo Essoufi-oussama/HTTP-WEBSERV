@@ -67,6 +67,7 @@ struct cgiData
     std::string cgi_output;
     std::string headers;
     std::string cgi_filename;
+    std::string path_info;
     int cache;
     bool first;
 };

@@ -175,7 +175,6 @@ void Server::run()
     {
         int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
        timeout_inactive_clients();
-       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
        for (int i = 0; i < n ; i++)
        {
             int fd = events[i].data.fd;

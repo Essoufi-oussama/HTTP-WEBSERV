@@ -6,6 +6,8 @@
 #include "Server/Parsing/Parser.hpp"
 #include "Server/Server.hpp"
 
+#define TOKEN_EXP_MIN 1
+
 typedef std::string str;
 
 str itostring(int number);
@@ -118,6 +120,23 @@ class File
 		void	file_stat();
 };
 
+str get_random_tokken();
+
+struct Token
+{
+	time_t timestamp;
+	str tk;
+	Token(str &vl):tk(vl) 
+	{
+		time(&timestamp);
+	}
+	Token()
+	{
+		tk = get_random_tokken();
+		time(&timestamp);
+	}
+};
+
 typedef std::map<int, File> ResponseMap;
 
 class Server
@@ -132,7 +151,7 @@ class Server
         ClientDataMap client_map;
         ServerMap server_map;
 		ResponseMap pending_responses;
-		std::vector <str> tokkens;
+		std::vector <Token> tokkens;
 		std::map <str,str> users;
         void add_new_connection(int fd);
         void client_read(int fd, ClientData& client_data);
@@ -140,11 +159,12 @@ class Server
         void safe_close(int fd);
 		void keep_alive(int fd);
         void read_events(int fd);
+		void free_files();
 		void pending_response(int fd);
 		bool login_required(int fd, File &file);
 		bool login(int fd, File &file);
 		bool token_validity(str tokken);
-		str	new_tokken();
+		Token	new_tokken();
 		str get_cookie_value(int fd, str cookie);
 		void set_cookie(int fd, str &key, str &val);
         void write_events(int fd);
@@ -161,6 +181,7 @@ class Server
 		void initialise_upload_request(ClientData& data);
 		void print_client_addr(ClientData& data);
 		void  initialise_session_body(ClientData& data);
+		void timeout_inactive_clients();
 };
 str get_file_form_uri(str &location, str &uri, str &root);
 char to_lower(char c);

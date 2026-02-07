@@ -1,5 +1,24 @@
 #include <iomanip>
+#include <ctime>
 #include "../Webserv.hpp"
+
+/*
+	void Server::tokens_expiration()
+	{
+		time_t timestamp = time(NULL);	
+		time_t diff_min;
+
+		for (size_t i  = 0; i < tokkens.size(); i++)
+		{
+			diff_min = (timestamp - tokkens[i].timestamp) / 60;
+			if (diff_min >= TOKEN_EXP_MIN)
+			{
+				std::cout << "TOKKEN DELETED" << std::endl;
+				tokkens.erase(tokkens.begin() + i);
+			}
+		}
+	}
+*/
 
 bool Server::login(int fd, File &file)
 {
@@ -44,7 +63,7 @@ bool Server::login(int fd, File &file)
 			if (client_map[fd].keep_alive)
 				client_map[fd].write_buffer += "Connection: keep-alive\r\n";
 			key = "session_token";
-			password = new_tokken();
+			password = new_tokken().tk;
 			set_cookie(fd, key, password);
 			client_map[fd].write_buffer += "Content-Length: 0\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
@@ -137,22 +156,32 @@ str get_random_tokken()
 
 bool Server::token_validity(str tokken)
 {
+	time_t diff_min;
+
 	if (tokken.empty())
 		return false;
 	for (size_t i = 0; i < tokkens.size(); i++)
 	{
-		if (tokkens[i] == tokken)
+		if (tokkens[i].tk == tokken)
+		{
+			diff_min = (time(NULL) - tokkens[i].timestamp) / 60;
+			if (diff_min >= TOKEN_EXP_MIN)
+			{
+				tokkens.erase(tokkens.begin() + i);
+				return false;
+			}
 			return true;
+		}
 	}
 	return false;
 }
 
-str Server::new_tokken()
+Token Server::new_tokken()
 {
-	str tok = get_random_tokken();
+	Token token;
 
-	tokkens.push_back(tok);
-	return tok;
+	tokkens.push_back(token);
+	return token;
 }
 
 void Server::set_cookie(int fd, str &key, str &val)

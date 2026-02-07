@@ -165,7 +165,7 @@ void stream_file(ClientData& data)
     }
 }
 
-void handle_upload(ClientData& data)
+void handle_multiform_upload(ClientData& data)
 {
     bool progress = false;
     try
@@ -207,16 +207,40 @@ void  Server::initialise_session_body(ClientData& data)
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL )
         throw 404;
-    if(data.headers.find("content-type") == data.headers.end())
+    std::map<std::string, std::string>::iterator it = data.headers.find("content-type");
+    if(it == data.headers.end())
         throw 400;
-    std::string& value = data.headers["content-type"];
-    if (value.find("application/x-www-form-urlencoded") !=  npos)
+    std::string& value = it->second;
+    std::transform(value.begin(), value.end(), value.begin(), to_lower);
+    if (value == "application/x-www-form-urlencoded")
     {
         if (!data.req_data.is_chunked &&  data.req_data.content_length > BUFFER_SIZE)
             throw 400;
         data.req_data.session_body = true;
         return ;
     }
+}
+
+void   open_octet_file(ClientData& data)
+{
+    std::string filename("") ;
+    std::map<std::string, std::string>::iterator it = data.headers.find("content-disposition");
+
+    if (it != data.headers.end())
+    {
+        std::string& val = it->second;
+        size_t filename_pos = val.find("filename=\"");
+        if (filename_pos != npos)
+        {
+            size_t closing_quote = val.find("\"", filename_pos + 10);
+            if (closing_quote != npos)
+                filename = val.substr(filename_pos +  10, closing_quote);\
+        }
+    }
+    sanitize_filename(filename, data.upload.upload_path);
+    data.upload.curr_file = open(filename.c_str(),  O_CREAT |  O_RDWR , 0644);
+    if (data.upload.curr_file == -1)
+        throw  500;
 }
 
 void Server::initialise_upload_request(ClientData& data)
@@ -228,12 +252,11 @@ void Server::initialise_upload_request(ClientData& data)
         throw 404;
     if (!location->upload)
         throw 403;
-    if(data.headers.find("content-type") == data.headers.end())
-    {
+    std::map<std::string, std::string>::iterator it = data.headers.find("content-type");
+    if(it == data.headers.end())
         throw 400;
-    }
-    std::string& value = data.headers["content-type"];
-    if(value.find("multipart/form-data") != npos)
+    std::string& value = it->second;
+    if(value == "multipart/form-data")
     {
         size_t boundary_pos = value.find("boundary=");
         if (boundary_pos == npos)
@@ -245,6 +268,11 @@ void Server::initialise_upload_request(ClientData& data)
         data.upload.state = LOOKING_BOUNDARY;
         data.req_data.is_upload = true;
     }
+    else if (value == "application/octet-stream")
+    {
+        data.req_data.is_upload = true;
+        data.upload.is_octet_stream = true;
+    }
     else
         throw 400;
     if(location->is_upload_location)
@@ -253,4 +281,8 @@ void Server::initialise_upload_request(ClientData& data)
         data.upload.upload_path = location->root;
     if(data.upload.upload_path.back() != '/')
         data.upload.upload_path += '/';
+    if (data.upload.is_octet_stream)
+    {
+        open_octet_file(data);
+    }
 }

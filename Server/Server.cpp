@@ -10,7 +10,8 @@ void Server::keep_alive(int fd)
 	new_client.server_fd = client_map[fd].server_fd;
 	new_client.req_data.max_body_size = client_map[fd].req_data.max_body_size;
 	new_client.keep_alive = true;
-    new_client.client_addr = client_map[fd].client_addr; 
+    new_client.client_addr = client_map[fd].client_addr;
+    new_client.last_activity = std::time(nullptr);
 	client_map.erase(fd);
 	client_map.insert(std::make_pair(fd, new_client));
     memset(&event, 0, sizeof(event));
@@ -35,7 +36,10 @@ void Server::safe_close(int fd)
 {
     if (fd == -1) 
         return;
-    ClientData& data = client_map[fd];
+    std::map<int , ClientData>::iterator it = client_map.find(fd);
+    if(it == client_map.end())
+        return;
+    ClientData& data = it->second;
     std::cout << "disconnecting client: ";
     print_client_addr(data);
     std::cout << '\n';
@@ -143,15 +147,34 @@ void siginthandler(int sig)
     gSignalStatus = 0;
 }
 
+void Server::timeout_inactive_clients()
+{
+    std::time_t current_time = std::time(nullptr);
+    std::vector<int> clients;
+    for (std::map<int, ClientData>::iterator it = client_map.begin();it != client_map.end(); ++it)
+    {
+        if (current_time - it->second.last_activity > 10)
+            clients.push_back(it->first);
+    }
+    for(size_t i = 0; i < clients.size(); i++)
+    {
+        std::cout << clients[i];
+        safe_close(clients[i]);
+    }
+}
+
 void Server::run()
 {
     struct epoll_event events[MAX_EVENTS];
+	time_t	timestamp;
 
     signal(SIGINT, siginthandler);
 	users.insert(std::make_pair("user", "password"));
+	time(&timestamp);
     while(gSignalStatus)
     {
-       int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
+        int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
+       timeout_inactive_clients();
        for (int i = 0; i < n ; i++)
        {
             int fd = events[i].data.fd;
@@ -161,7 +184,6 @@ void Server::run()
                     read_events(fd);
                 if (events[i].events & EPOLLOUT)
                 {
-
                     if (pending_responses.find(fd) != pending_responses.end())
                         pending_response(fd);
                     else
@@ -176,6 +198,8 @@ void Server::run()
                         else
                             write_events(fd);
                     }
+                    if (client_map.find(fd) != client_map.end())
+                        client_map[fd].last_activity = std::time(nullptr);
                 }
                 else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
                     disconnect_events(fd);
@@ -214,17 +238,21 @@ void Server::run()
                 }
             }
        }
-       std::time_t current_time = std::time(nullptr);
-       std::vector<int> clients;
-       for (std::map<int, ClientData>::iterator it = client_map.begin();it != client_map.end(); ++it)
-       {
-            if (current_time - it->second.last_activity > 10)
-                clients.push_back(it->first);
-       }
-       for(size_t i = 0; i < clients.size(); i++)
-        safe_close(clients[i]);
     }
+	free_files();
 }
+
+void Server::free_files()
+{
+	ResponseMap::iterator i;
+
+	for (i = pending_responses.begin(); i != pending_responses.end(); i++)
+	{
+		if (i->second.is_reg)
+			delete i->second.file;
+	}
+}
+
 
 Server::~Server()
 {

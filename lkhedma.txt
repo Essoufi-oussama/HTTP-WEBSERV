@@ -1,1 +1,2 @@
-error close connection
+>> curl 127.0.0.1:5050 -H "transfer-encoding: chunkedddddddddddd" -vv
+<< client_data.req_data.is_chunked == 1

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>504 - Error</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            min-height:  100vh;
+            background-color: #222831;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        .container {
+            text-align: center;
+        }
+        h1 {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 72px;
+            color: aliceblue;
+            margin: 10px 0;
+        }
+        .error-code {
+            font-size: 120px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="error-code">504</h1>
+        <h1>Gateway Timeout</h1>
+    </div>
+</body>
+</html>

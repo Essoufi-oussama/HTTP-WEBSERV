@@ -888,5 +888,6 @@ Parser::Parser(int ac, char **av)
     init(ac, av);
     syntax_check();
     parsing();
+    config_file.close();
     print_all_servers(servers);
 }

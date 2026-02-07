@@ -120,9 +120,13 @@ void handle_headers(std::string& buff, ClientData& client)
     }
     if (pos == npos)
     {
+        kill(client.cgi_data.pid, SIGKILL);
+        waitpid(client.cgi_data.pid, NULL, 0);
+        close(client.cgi_data.read_fd);
         close(client.cgi_data.cache);
         client.cgi_data.cache = -1;
         std::remove(client.cgi_data.cgi_output.c_str());
+        client.cgi_data.cgi_output.clear();
         throw 502;
     }
     else
@@ -144,9 +148,13 @@ void handle_headers(std::string& buff, ClientData& client)
                 split(t, headers[i], ":");
                 if (t.size() > 2)
                 {
+                    kill(client.cgi_data.pid, SIGKILL);
+                    waitpid(client.cgi_data.pid, NULL, 0);
+                    close(client.cgi_data.read_fd);
                     close(client.cgi_data.cache);
                     client.cgi_data.cache = -1;
                     std::remove(client.cgi_data.cgi_output.c_str());
+                    client.cgi_data.cgi_output.clear();
                     throw 502;
                 }
                 headers[i] = "http/1.0 " + t[1];
@@ -161,9 +169,13 @@ void handle_headers(std::string& buff, ClientData& client)
             split(t, headers[i], ":");
             if (t.size() > 2)
             {
+                kill(client.cgi_data.pid, SIGKILL);
+                waitpid(client.cgi_data.pid, NULL, 0);
+                close(client.cgi_data.read_fd);
                 close(client.cgi_data.cache);
                 client.cgi_data.cache = -1;
                 std::remove(client.cgi_data.cgi_output.c_str());
+                client.cgi_data.cgi_output.clear();
                 throw 502;
             }
             std::transform(t[0].begin(), t[0].end(), t[0].begin(), to_lower);
@@ -199,9 +211,13 @@ void Server::cgi_response(int fd)
         client_map[fd].write_buffer.clear();
         if (wlen == -1)
         {
+            kill(client_map[fd].cgi_data.pid, SIGKILL);
+            waitpid(client_map[fd].cgi_data.pid, NULL, 0);
+            close(client_map[fd].cgi_data.read_fd);
             close(client_map[fd].cgi_data.cache);
             client_map[fd].cgi_data.cache = -1;
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+            client_map[fd].cgi_data.cgi_output.clear();
             throw 500;
         }
         return;
@@ -209,10 +225,12 @@ void Server::cgi_response(int fd)
     int len = read(client_map[fd].cgi_data.read_fd, buff, 32000);
     if (len == 0)
     {
+        close(client_map[fd].cgi_data.read_fd);
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
         if (WIFSIGNALED(status))
         {
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+            client_map[fd].cgi_data.cgi_output.clear();
             if ((WTERMSIG(status) == SIGALRM || WTERMSIG(status) == SIGKILL))
                 throw 504;
             else
@@ -223,6 +241,7 @@ void Server::cgi_response(int fd)
             if (WEXITSTATUS(status) != 0)
             {
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                client_map[fd].cgi_data.cgi_output.clear();
                 throw 500;
             }
         }
@@ -240,6 +259,7 @@ void Server::cgi_response(int fd)
                 close(client_map[fd].cgi_data.cache);
                 client_map[fd].cgi_data.cache = -1;
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                client_map[fd].cgi_data.cgi_output.clear();
                 throw 500;
             }
         }
@@ -285,6 +305,7 @@ void Server::cgi(int fd)
         if (in_fd == -1)
             throw 500;
         std::remove(client_map[fd].cgi_data.cgi_filename.c_str());
+        client_map[fd].cgi_data.cgi_filename.clear();
     }
     std::string executable;
     size_t p = path.find_last_of('.');
@@ -316,8 +337,13 @@ void Server::cgi(int fd)
     }
     else if (client_map[fd].cgi_data.pid == 0)
     {
+        //TODO : fd leaks
+        for (std::map<int, ClientData>::iterator it = client_map.begin(); it != client_map.end(); it++)
+            close(it->first);
+        for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); it++)
+            close(it->first);
         signal(SIGALRM, sigalarm_trigger);
-        alarm(5);
+        alarm(20);
         if (client_map[fd].method == "POST" && in_fd != -1)
         {
             if (dup2(in_fd , STDIN_FILENO) == -1)

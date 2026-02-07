@@ -1,9 +1,3 @@
-#!/bin/bash
-# nph-hello.cgi
-
-# NPH scripts must output the FULL HTTP response
-# Including the status line! 
-
 echo "HTTP/1.0 200 OK"
 echo "Content-Type: text/html"
 echo "Server: My-NPH-Script/1.0"

@@ -35,10 +35,6 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     return true;
 }
 
-/*
-[ERROR] 127.0.0.1:38888 GET /favicon.ico 404
-[ERROR] 127.0.0.1:38888 POST /upload 400
-[ERROR] 127.0.0.1:38888 ------WebKitFormBoundarych9jBUG9HA2Lpsg0*/
 void Server::valid_method(ClientData& data)
 {
     std::string& method = data.method;
@@ -112,8 +108,7 @@ bool unique_header(const std::string& key)
         key == "proxy-authorization" ||
         key == "content-type" ||
         key == "expect" ||
-        key == "upgrade" ||
-        key == "connection"
+        key == "upgrade"
     );
 }
 
@@ -147,6 +142,7 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
     }
     std::string key = header.substr(0, semicolon_pos);
     std::string value = header.substr(semicolon_pos + 1, line_end - semicolon_pos - 1);
+    value = trim(value);
     std::transform(key.begin(), key.end(), key.begin(), to_lower);
     if (headers.find(key) == headers.end())
         headers[key] = value;
@@ -158,7 +154,7 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
     }    
 }
 
-ssize_t  validate_headers(size_t headers_start, ClientData& data)
+ssize_t  validate_headers(size_t headers_start, ClientData& data, Server_data& server)
 {
     size_t end_pos = data.req_data.parsed_offset;
     std::string& headers = data.req_data.read_buffer;
@@ -178,6 +174,12 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data)
     StringMap& elements = data.headers;
     if (elements.find("host") == elements.end())
         throw 400;
+    else
+    {
+        std::string& host = elements["host"];
+        if (host  != server.host &&  server.host != "0.0.0.0")
+            throw 404;
+    }
     std::map<std::string, std::string>::iterator transfer_encoding = elements.find("transfer-encoding");
     if (transfer_encoding  != elements.end())
     {
@@ -224,7 +226,7 @@ bool Server::feed(ClientData& data)
     }
     size_t headers_start;
     valid_request_line(buffer.c_str() , headers_start, data);
-    data.req_data.content_length = validate_headers(headers_start, data);
+    data.req_data.content_length = validate_headers(headers_start, data, server_map[data.server_fd]);
     if (data.req_data.content_length < 0)
         throw 400;
     if ( data.req_data.content_length > data.req_data.max_body_size )
@@ -236,7 +238,22 @@ bool Server::feed(ClientData& data)
         data.req_data.chunk_buffer = data.req_data.read_buffer;
         data.req_data.read_buffer.clear();
     }
-    data.keep_alive = data.headers.find("connection") != data.headers.end() && data.headers["connection"].find("keep-alive") != npos ;
+    if (data.headers.find("connection") != data.headers.end())
+    {
+        std::string& connection =  data.headers["connection"];
+        std::transform(connection.begin(),  connection.end(),  connection.begin(), to_lower);
+        std::vector<std::string> elements;
+        split(elements, connection, ", ");
+        for (size_t i = 0 ; i < elements.size();  i++)
+        {
+            if (elements[i] == "close")
+            {
+                data.keep_alive = false;
+                break;
+            }
+            data.keep_alive = (elements[i]  == "keep-alive");
+        }
+    }
     return true;
 }
 

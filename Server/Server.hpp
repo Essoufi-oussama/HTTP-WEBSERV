@@ -10,7 +10,6 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include <sys/time.h>
 #include <vector>
 #include <sys/epoll.h>
 #include <ctype.h>
@@ -18,6 +17,7 @@
 #include <sys/wait.h>
 #include <signal.h>
 #include <ctime>
+#include <bitset>
 #define BACKLOG 4096
 #define MAX_EVENTS 256
 #define BUFFER_SIZE 65536
@@ -44,7 +44,7 @@ enum  chunk_state
 
 struct UploadHandler
 {
-    UploadHandler() : boundary(""),   end_boundary(""), upload_path(""), curr_file(-1), is_name_field(false) {}
+    UploadHandler() : boundary(""),   end_boundary(""), upload_path(""), curr_file(-1), is_name_field(false), is_octet_stream(false) {}
     upload_state state;
     std::string boundary;
     std::string end_boundary;
@@ -53,6 +53,7 @@ struct UploadHandler
     std::vector <std::string> filenames;
     StringMap headers;
     bool is_name_field;
+    bool  is_octet_stream;
 };
 
 struct cgiData
@@ -96,7 +97,7 @@ struct  requestParserData
 
 struct ClientData
 {
-    ClientData() : server_fd(-1), write_buffer(""), last_activity(std::time(nullptr)),keep_alive(false), is_cgi(false), cgi_finish(false)  {};
+    ClientData() : server_fd(-1), write_buffer(""), last_activity(std::time(nullptr)),keep_alive(false), is_cgi(false), cgi_finish(false)  {std::memset(&client_addr, 0, sizeof(client_addr));};
     int server_fd;
     std::string write_buffer;
     std::string path;

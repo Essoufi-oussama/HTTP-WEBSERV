@@ -52,7 +52,8 @@ void Server::safe_close(int fd)
         close(data.upload.curr_file);
     if (!client_map[fd].cgi_data.cgi_output.empty())
         std::remove(client_map[fd].cgi_data.cgi_output.c_str());
-    if (data.req_data.is_upload && data.upload.state != DONE)
+    bool incomplete_octet_stream = (data.upload.is_octet_stream && ((data.req_data.is_chunked && data.req_data.state != CHUNKING_DONE ) || (!data.req_data.is_chunked && data.req_data.bytes_received < data.req_data.content_length)));
+    if (data.req_data.is_upload && (data.upload.state != DONE  || incomplete_octet_stream))
     {
         for (size_t i = 0; i < data.upload.filenames.size(); i++)
         {
@@ -257,7 +258,6 @@ void Server::free_files()
 Server::~Server()
 {
     std::cout << "\nClosing server\n";
-    // close clients
     std::vector<int> fds;
 
     for (std::map<int, ClientData>::iterator it = client_map.begin();

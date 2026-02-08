@@ -164,7 +164,7 @@ bool Server::token_validity(str tokken)
 	{
 		if (tokkens[i].tk == tokken)
 		{
-			diff_min = (time(NULL) - tokkens[i].timestamp) / 60;
+			diff_min = (std::time(NULL) - tokkens[i].timestamp) / 60;
 			if (diff_min >= TOKEN_EXP_MIN)
 			{
 				tokkens.erase(tokkens.begin() + i);

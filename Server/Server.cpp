@@ -167,7 +167,7 @@ void Server::run()
 
     signal(SIGINT, siginthandler);
 	users.insert(std::make_pair("user", "password"));
-	time(&timestamp);
+	std::time(&timestamp);
     while(gSignalStatus)
     {
         int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);

@@ -128,12 +128,12 @@ struct Token
 	str tk;
 	Token(str &vl):tk(vl) 
 	{
-		time(&timestamp);
+		std::time(&timestamp);
 	}
 	Token()
 	{
 		tk = get_random_tokken();
-		time(&timestamp);
+		std::time(&timestamp);
 	}
 };
 

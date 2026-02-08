@@ -4,6 +4,8 @@
 bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, ClientData& client)
 {
     std::vector<std::string> allowed_extensions;
+    std::string extension;
+    size_t info_slash = npos;
 
     if (loc->allowed_exe.empty())
     {
@@ -12,25 +14,45 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     }
     else
         allowed_extensions = loc->allowed_exe;
-
     size_t dot_location = path.find_last_of('.');
     if (dot_location == npos)
         return false;
-    std::string extension;
     size_t query_loc = path.find('?');
     size_t slash = path.find_last_of('/');
     while (query_loc != npos && query_loc < slash)
         query_loc = path.find('?', query_loc + 1);
+    if (slash > dot_location)
+    {
+        slash = path.find_last_of("/", dot_location);
+        info_slash = path.find("/", dot_location);
+    }
     if (query_loc == npos)
+    {
+        if (info_slash != npos)
+        {
+            client.cgi_data.path_info = path.substr(info_slash);
+            path.erase(info_slash, client.cgi_data.path_info.size() + 1);
+        }
         extension = path.substr(dot_location);
+    }
     else
-        extension = path.substr(dot_location, query_loc - dot_location);
+    {
+        if (info_slash != npos)
+            extension = path.substr(dot_location, info_slash - dot_location);
+        else
+            extension = path.substr(dot_location, query_loc - dot_location);
+    }
     if (std::find(allowed_extensions.begin(), allowed_extensions.end(), extension) == allowed_extensions.end())
         return false;
     if (query_loc != npos)
     {
         client.cgi_data.query = path.substr(query_loc + 1);
         path.erase(query_loc, client.cgi_data.query.size() + 1);
+        if (info_slash != npos)
+        {
+            client.cgi_data.path_info = path.substr(info_slash);
+            path.erase(info_slash, client.cgi_data.path_info.size() + 1);
+        }
     }
     return true;
 }

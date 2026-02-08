@@ -47,11 +47,14 @@ char to_upper(char c)
     return std::toupper(static_cast<unsigned char>(c));
 }
 
-char **create_env(ClientData& client, Server_data& srv)
+char **create_env(ClientData& client, Server_data& srv, Location *loc)
 {
     std::vector<std::string> tmp;
     tmp.push_back(std::string("REQUEST_METHOD=") + trim(client.method));
-    tmp.push_back(std::string("QUERY_STRING=" )+ trim(client.cgi_data.query));
+    tmp.push_back(std::string("QUERY_STRING=" )+ client.cgi_data.query);
+    tmp.push_back(std::string("PATH_INFO=" )+ client.cgi_data.path_info);
+    if (!client.cgi_data.path_info.empty())
+        tmp.push_back(std::string("PATH_TRANSLATED=" )+ loc->root + client.cgi_data.path_info);
     if (client.method == "POST" && client.req_data.content_length != 0)
         tmp.push_back(std::string("CONTENT_LENGTH=" )+ itostring(client.req_data.content_length));
     if (client.method == "POST" && client.headers.find("content-type") != client.headers.end())
@@ -312,7 +315,7 @@ void Server::cgi(int fd)
     if (p == npos)
         throw 500;
     std::string exet = path.substr(p);
-    char **env = create_env(client_map[fd], server_map[client_map[fd].server_fd]);
+    char **env = create_env(client_map[fd], server_map[client_map[fd].server_fd], l);
     executable = server_map[client_map[fd].server_fd].cgi_exe_path[exet];
     char *arg[] = {(char *)executable.c_str(), (char *)path.c_str(), NULL};
     if (pipe(p_fd) != 0)

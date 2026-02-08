@@ -24,4 +24,4 @@ fclean: clean
 
 re: fclean all
 
-. PHONY: test test_invalid clean_tests fclean_tests all clean fclean re
+.PHONY: all clean fclean re

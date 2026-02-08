@@ -64,10 +64,6 @@ void Server::safe_close(int fd)
     close(fd);
 }
 
-Server::Server()
-{
-}
-
 void Server::disconnect_events(int fd)
 {
     if (client_map.find(fd) != client_map.end())

@@ -106,7 +106,6 @@ void unchunk(ClientData& data)
     data.req_data.break_chunk_loop =  false;
     while(1)
     {
-        
         switch (data.req_data.state)
         {
             case EXTRACTING_SIZE:
@@ -220,6 +219,7 @@ void Server::client_read(int fd, ClientData& client_data)
         client_data.req_data.chunk_buffer.append(buffer, bytes);
     else
         client_data.req_data.read_buffer.append(buffer, bytes);
+    std::cout << client_data.req_data.read_buffer;
     try
     {
         if (!client_data.req_data.headers_done && !feed(client_data))
@@ -269,9 +269,7 @@ void Server::add_new_connection(int server_fd)
 void Server::read_events(int fd)
 {
     if (server_map.find(fd) != server_map.end())
-    {
         add_new_connection(fd);
-    }
     else if (client_map.find(fd) != client_map.end())
         client_read(fd, client_map[fd]);
 }

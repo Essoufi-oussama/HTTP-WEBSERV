@@ -13,7 +13,7 @@ void boundary_search(ClientData& data)
     size_t end_boundary = data.req_data.read_buffer.find(data.upload.boundary + "--") ;
     if (end_boundary != npos && boundary_pos == end_boundary)
     {
-        // check if at after end_boundary is ]r and at +1 \n
+
         size_t check_pos =  end_boundary + boundary_end  + 2;
         if (data.req_data.read_buffer.length()  <= check_pos + 1 || data.req_data.read_buffer[check_pos] != '\r' ||  data.req_data.read_buffer[check_pos + 1] != '\n' )
             return;
@@ -73,18 +73,18 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
     }
     if (data.upload.headers.find("content-disposition") == data.upload.headers.end())
     {
-        throw 400;
+        throw 440;
     }
     std::string& val = data.upload.headers["content-disposition"]; 
     size_t start_index = (data.upload.headers["content-disposition"][0] == ' ') ? 1 : 0;
     if (val.compare(start_index, 10, "form-data;") != 0)
-        throw 400;
+        throw 441;
     size_t name_pos = val.find("name=\"", start_index + 10);
     if (name_pos == npos)
-        throw 400;
+        throw 442;
     size_t closing_quote  = val.find('\"', name_pos + 6);
     if (closing_quote == npos)
-        throw 400;
+        throw 443;
     size_t filename_pos = val.find("filename=\"", closing_quote);
     if (filename_pos == npos)
     {
@@ -127,7 +127,7 @@ void stream_file(ClientData& data)
     std::string &boundary = data.upload.boundary;
 
     size_t found_boundary = data.req_data.read_buffer.find(boundary);
-    // size_t bytes_to_write (0);
+
     if (found_boundary == npos)
     {
         if (data.upload.is_name_field)
@@ -140,7 +140,7 @@ void stream_file(ClientData& data)
             return;
         }
         int bytes = write(data.upload.curr_file, data.req_data.read_buffer.c_str(), data.req_data.read_buffer.size() - boundary.size());
-        if (bytes <= 0) // check_later
+        if (bytes <= 0)
             throw 500 ;
         data.req_data.read_buffer.erase(0, bytes);
         }
@@ -156,7 +156,7 @@ void stream_file(ClientData& data)
             return;
         }
         int bytes = write(data.upload.curr_file, data.req_data.read_buffer.c_str(), found_boundary - 2);
-        if (bytes <= 0) // check_later
+        if (bytes <= 0)
             throw 500 ;
         close(data.upload.curr_file);
         data.upload.curr_file = -1;
@@ -199,7 +199,6 @@ void handle_multiform_upload(ClientData& data)
         }
         throw status_code;
     }
-    
 }
 
 void  Server::initialise_session_body(ClientData& data)
@@ -207,9 +206,9 @@ void  Server::initialise_session_body(ClientData& data)
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL )
         throw 404;
-    std::map<std::string, std::string>::iterator it = data.headers.find("content-type");
+    StringMap::iterator it = data.headers.find("content-type");
     if(it == data.headers.end())
-        throw 400;
+        throw 450;
     std::string& value = it->second;
     std::transform(value.begin(), value.end(), value.begin(), to_lower);
     if (value == "application/x-www-form-urlencoded")
@@ -224,7 +223,7 @@ void  Server::initialise_session_body(ClientData& data)
 void   open_octet_file(ClientData& data)
 {
     std::string filename("") ;
-    std::map<std::string, std::string>::iterator it = data.headers.find("content-disposition");
+    StringMap::iterator it = data.headers.find("content-disposition");
 
     if (it != data.headers.end())
     {
@@ -241,6 +240,7 @@ void   open_octet_file(ClientData& data)
     data.upload.curr_file = open(filename.c_str(),  O_CREAT |  O_RDWR , 0644);
     if (data.upload.curr_file == -1)
         throw  500;
+    data.upload.filenames.push_back(filename);
 }
 
 void Server::initialise_upload_request(ClientData& data)
@@ -252,29 +252,30 @@ void Server::initialise_upload_request(ClientData& data)
         throw 404;
     if (!location->upload)
         throw 403;
-    std::map<std::string, std::string>::iterator it = data.headers.find("content-type");
+    StringMap::iterator it = data.headers.find("content-type");
     if(it == data.headers.end())
         throw 400;
     std::string& value = it->second;
-    if(value == "multipart/form-data")
+    
+    if(value.find("multipart/form-data"))
     {
         size_t boundary_pos = value.find("boundary=");
         if (boundary_pos == npos)
         {
-            throw 400;
+            throw 432;
         }
         boundary_pos += 9;
         data.upload.boundary = "--" + value.substr(boundary_pos, value.length() - boundary_pos);
         data.upload.state = LOOKING_BOUNDARY;
         data.req_data.is_upload = true;
     }
-    else if (value == "application/octet-stream")
+    else if (value.find("application/octet-stream"))
     {
         data.req_data.is_upload = true;
         data.upload.is_octet_stream = true;
     }
     else
-        throw 400;
+        throw 33;
     if(location->is_upload_location)
         data.upload.upload_path = location->upload_location;
     else

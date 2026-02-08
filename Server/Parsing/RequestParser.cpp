@@ -9,7 +9,7 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
 
     if (loc->allowed_exe.empty())
     {
-        for (std::map<str, str>::iterator it = srv.cgi_exe_path.begin(); it != srv.cgi_exe_path.end(); it++)
+        for (StringMap::iterator it = srv.cgi_exe_path.begin(); it != srv.cgi_exe_path.end(); it++)
             allowed_extensions.push_back(it->first);
     }
     else
@@ -110,10 +110,10 @@ void Server::valid_request_line(const std::string& buffer, size_t& headers_start
 
 size_t extract_content_length(const std::string& content_length)
 {
-    size_t i = 0;
-    if (content_length[0] == ' ')
-        i++;
-    for (; i < content_length.length(); i++)
+    
+    if (!content_length.size())
+        throw 400;
+    for (size_t i = 0; i < content_length.length(); i++)
     {
         if (!std::isdigit((unsigned char)content_length[i]))
             throw 400;
@@ -194,20 +194,27 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data, Server_data& s
     }
 
     StringMap& elements = data.headers;
-    if (elements.find("host") == elements.end())
-        throw 400;
-    else
+    if (elements.find("host") != elements.end()) //http 1.0 host not mandatory
     {
         std::string& host = elements["host"];
-        if (host  != server.host &&  server.host != "0.0.0.0")
+        if (host != server.host &&  server.host != "0.0.0.0")
             throw 404;
     }
-    std::map<std::string, std::string>::iterator transfer_encoding = elements.find("transfer-encoding");
-    if (transfer_encoding  != elements.end())
+    StringMap::iterator transfer_encoding = elements.find("transfer-encoding");
+    if (transfer_encoding != elements.end())
     {
         std::string& str  = transfer_encoding->second;
         std::transform(str.begin(),  str.end(),  str.begin(), to_lower);
-        data.req_data.is_chunked = str.find("chunked") != npos;
+        std::vector<std::string> elements;
+        split(elements, str, ",");
+        for (size_t i = 0 ; i <elements.size(); i++)
+        {
+            if (trim(elements[i]) == "chunked")
+            {
+                data.req_data.is_chunked = true;
+                break;
+            }
+        }
     }
     if(data.method == "POST" || data.is_cgi)
     {
@@ -217,7 +224,7 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data, Server_data& s
         {
             if (data.is_cgi && data.method != "POST")
                 return 0;
-            throw 411;
+            throw 400;
         }
         return (extract_content_length(elements["content-length"]));
     }
@@ -251,8 +258,8 @@ bool Server::feed(ClientData& data)
     data.req_data.content_length = validate_headers(headers_start, data, server_map[data.server_fd]);
     if (data.req_data.content_length < 0)
         throw 400;
-    if ( data.req_data.content_length > data.req_data.max_body_size )
-        throw 413;
+    if (data.req_data.content_length > data.req_data.max_body_size )
+        throw 400;
     data.req_data.headers_done = true;
     data.req_data.read_buffer.erase(0, data.req_data.parsed_offset + 4);
     if  (data.req_data.is_chunked)

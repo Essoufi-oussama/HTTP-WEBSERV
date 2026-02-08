@@ -78,7 +78,7 @@ void extract_size(ClientData& data)
         data.req_data.state  =  EXTRACTING_DATA;
     data.req_data.chunk_bytes += data.req_data.chunk_size;
     if (data.req_data.chunk_bytes > data.req_data.max_body_size)
-        throw 413;
+        throw 400;
     buff.erase(0, crlf_pos +  2);
 }
 
@@ -172,7 +172,7 @@ bool handle_post_request(ClientData& client_data)
         if (client_data.upload.is_octet_stream)
         {
             handle_octet_upload(client_data);
-            if(!client_data.req_data.is_chunked && (ssize_t) client_data.req_data.bytes_received <  client_data.req_data.content_length)
+            if(!client_data.req_data.is_chunked && client_data.req_data.bytes_received <  client_data.req_data.content_length)
                 return 0;
             else if  (client_data.req_data.is_chunked && client_data.req_data.state != CHUNKING_DONE)
                 return 0;
@@ -219,7 +219,6 @@ void Server::client_read(int fd, ClientData& client_data)
         client_data.req_data.chunk_buffer.append(buffer, bytes);
     else
         client_data.req_data.read_buffer.append(buffer, bytes);
-    std::cout << client_data.req_data.read_buffer;
     try
     {
         if (!client_data.req_data.headers_done && !feed(client_data))

@@ -36,7 +36,7 @@ void Server::safe_close(int fd)
 {
     if (fd == -1) 
         return;
-    std::map<int , ClientData>::iterator it = client_map.find(fd);
+    ClientDataMap::iterator it = client_map.find(fd);
     if(it == client_map.end())
         return;
     ClientData& data = it->second;
@@ -152,7 +152,7 @@ void Server::timeout_inactive_clients()
 {
     std::time_t current_time = std::time(nullptr);
     std::vector<int> clients;
-    for (std::map<int, ClientData>::iterator it = client_map.begin();it != client_map.end(); ++it)
+    for (ClientDataMap::iterator it = client_map.begin();it != client_map.end(); ++it)
     {
         if (current_time - it->second.last_activity > 10)
             clients.push_back(it->first);
@@ -260,7 +260,7 @@ Server::~Server()
     std::cout << "\nClosing server\n";
     std::vector<int> fds;
 
-    for (std::map<int, ClientData>::iterator it = client_map.begin();
+    for (ClientDataMap::iterator it = client_map.begin();
         it != client_map.end(); ++it)
     {
         fds.push_back(it->first);
@@ -270,7 +270,7 @@ Server::~Server()
     {
         safe_close(fds[i]);
     }
-    for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); )
+    for (ServerMap::iterator it = server_map.begin(); it != server_map.end(); )
     {
         epoll_ctl(epoll_fd, EPOLL_CTL_DEL, it->first, NULL);
         close(it->first);

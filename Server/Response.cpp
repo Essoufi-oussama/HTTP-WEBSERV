@@ -226,6 +226,8 @@ void Server::pending_response(int fd)
 				if (file.is_cgi)
 					remove(client_map[fd].cgi_data.cgi_output.c_str());
 			}
+			else if (file.d)
+				closedir(file.d);
 			pending_responses.erase(fd);
 			safe_close(fd);
 			return ;

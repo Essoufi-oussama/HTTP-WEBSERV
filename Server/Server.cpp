@@ -247,6 +247,8 @@ void Server::free_files()
 	{
 		if (i->second.is_reg)
 			delete i->second.file;
+		else if (i->second.d)
+			closedir(i->second.d);
 	}
 }
 

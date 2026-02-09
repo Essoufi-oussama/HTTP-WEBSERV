@@ -155,7 +155,6 @@ void Server::timeout_inactive_clients()
     }
     for(size_t i = 0; i < clients.size(); i++)
     {
-        std::cout << clients[i];
         safe_close(clients[i]);
     }
 }

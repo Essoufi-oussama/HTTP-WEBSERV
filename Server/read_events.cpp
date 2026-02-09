@@ -182,7 +182,10 @@ bool handle_post_request(ClientData& client_data)
         {
             handle_multiform_upload(client_data);
             if (client_data.upload.state != DONE)
+            {
+                std::cout << client_data.req_data.read_buffer;
                 return 0;
+            }
         }
     }
     else if(client_data.req_data.session_body)

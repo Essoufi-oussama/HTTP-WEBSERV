@@ -73,18 +73,18 @@ std::string validate_upload_headers(ClientData& data, size_t end_headers)
     }
     if (data.upload.headers.find("content-disposition") == data.upload.headers.end())
     {
-        throw 440;
+        throw 400;
     }
     std::string& val = data.upload.headers["content-disposition"]; 
     size_t start_index = (data.upload.headers["content-disposition"][0] == ' ') ? 1 : 0;
     if (val.compare(start_index, 10, "form-data;") != 0)
-        throw 441;
+        throw 400;
     size_t name_pos = val.find("name=\"", start_index + 10);
     if (name_pos == npos)
-        throw 442;
+        throw 400;
     size_t closing_quote  = val.find('\"', name_pos + 6);
     if (closing_quote == npos)
-        throw 443;
+        throw 400;
     size_t filename_pos = val.find("filename=\"", closing_quote);
     if (filename_pos == npos)
     {
@@ -208,8 +208,8 @@ void  Server::initialise_session_body(ClientData& data)
         throw 404;
     StringMap::iterator it = data.headers.find("content-type");
     if(it == data.headers.end())
-        throw 450;
-    std::string& value = it->second;
+        throw 400;
+    std::string value = it->second;
     std::transform(value.begin(), value.end(), value.begin(), to_lower);
     if (value == "application/x-www-form-urlencoded")
     {
@@ -256,26 +256,30 @@ void Server::initialise_upload_request(ClientData& data)
     if(it == data.headers.end())
         throw 400;
     std::string& value = it->second;
-    
-    if(value.find("multipart/form-data"))
+    std::string content_type = value;
+    size_t semicolon = content_type.find(';');
+    if (semicolon != npos)
+        content_type = content_type.substr(0, semicolon);
+    std::transform(content_type.begin(), content_type.end(), content_type.begin(), to_lower);
+    if(content_type == "multipart/form-data")
     {
         size_t boundary_pos = value.find("boundary=");
         if (boundary_pos == npos)
         {
-            throw 432;
+            throw 400;
         }
         boundary_pos += 9;
         data.upload.boundary = "--" + value.substr(boundary_pos, value.length() - boundary_pos);
         data.upload.state = LOOKING_BOUNDARY;
         data.req_data.is_upload = true;
     }
-    else if (value.find("application/octet-stream"))
+    else if (content_type == "application/octet-stream")
     {
         data.req_data.is_upload = true;
         data.upload.is_octet_stream = true;
     }
     else
-        throw 33;
+        throw 400;
     if(location->is_upload_location)
         data.upload.upload_path = location->upload_location;
     else

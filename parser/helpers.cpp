@@ -16,7 +16,7 @@ void split(std::vector<std::string>& lines, std::string &content, std::string se
         tmp = content.substr(start, (pos - start));
         if (!tmp.empty())
             lines.push_back(tmp);
-        start = pos + 1;
+        start = pos + sep.size();
         pos = content.find(sep, start);
     }
     tmp = content.substr(start);

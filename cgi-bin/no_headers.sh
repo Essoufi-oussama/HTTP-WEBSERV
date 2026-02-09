@@ -1,0 +1,7 @@
+echo "<html>"
+echo "<head><title>NPH Hello</title></head>"
+echo "<body>"
+echo "<h1>Hello from NPH-CGI!</h1>"
+echo "<p>This is a No Parsed Headers script.</p>"
+echo "</body>"
+echo "</html>"

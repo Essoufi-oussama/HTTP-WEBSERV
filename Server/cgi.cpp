@@ -61,7 +61,7 @@ char **create_env(ClientData& client, Server_data& srv, Location *loc)
         tmp.push_back(std::string("CONTENT-TYPE=" )+ trim(client.headers["content-type"]));
     tmp.push_back("SERVER_SOFTWARE=webserv/1.0");
     if (srv.host == "0.0.0.0")
-        tmp.push_back(std::string("SERVER_NAME=") + "127.0.0.1");
+        tmp.push_back(std::string("SERVER_NAME=") + "localhost");
     else
         tmp.push_back(std::string("SERVER_NAME=") + srv.host);
     tmp.push_back(std::string("SERVER_PORT=" )+ srv.port);
@@ -122,70 +122,51 @@ void handle_headers(std::string& buff, ClientData& client)
         separator_len = 2;
     }
     if (pos == npos)
-    {
-        kill(client.cgi_data.pid, SIGKILL);
-        waitpid(client.cgi_data.pid, NULL, 0);
-        close(client.cgi_data.read_fd);
-        close(client.cgi_data.cache);
-        client.cgi_data.cache = -1;
-        std::remove(client.cgi_data.cgi_output.c_str());
-        client.cgi_data.cgi_output.clear();
         throw 502;
-    }
     else
     {
         std::string tmp = buff.substr(0, pos);
         body = buff.substr(pos + separator_len);
         std::vector<std::string> headers;
+        std::vector<std::string> tmp_arr;
         int flag_status = 0;
         int flag_type = 0;
-        classic_split(headers, tmp, "\r\n");
+        if (separator_len == 4)
+            split(headers, tmp, "\r\n");
+        else
+            split(headers, tmp, "\n");
         for (size_t i = 0; i < headers.size(); i++)
         {
+            if (headers[i].size() > MAX_HEADER_LENGTH)
+                throw 502;
+            if (headers[i].find("\r")  != npos || headers[i].find("\n") != npos)
+                throw 502;
             std::string str = headers[i];
             std::transform(str.begin(), str.end(), str.begin(), to_lower);
-            size_t pos = str.find("status");
-            if (pos != npos)
+            std::vector<std::string> t;
+            size_t colon = str.find(":");
+            if (colon == npos)
+                throw 502;
+            t.push_back(str.substr(0, colon));
+            t.push_back(str.substr(colon + 1));
+            if (trim(t[1]).empty())
+                throw 502;
+            if (trim(t[0]) == "content-type")
+                flag_type = 1;
+            if (trim(t[0]) == "status")
             {
-                std::vector<std::string> t;
-                split(t, headers[i], ":");
-                if (t.size() > 2)
-                {
-                    kill(client.cgi_data.pid, SIGKILL);
-                    waitpid(client.cgi_data.pid, NULL, 0);
-                    close(client.cgi_data.read_fd);
-                    close(client.cgi_data.cache);
-                    client.cgi_data.cache = -1;
-                    std::remove(client.cgi_data.cgi_output.c_str());
-                    client.cgi_data.cgi_output.clear();
-                    throw 502;
-                }
-                headers[i] = "http/1.0 " + t[1];
+                size_t sec = headers[i].find(":");
+                std::string status = headers[i].substr(sec + 1);
+                arr.push_back("HTTP/1.0 " + trim(status));
                 flag_status = 1;
             }
+            else
+                tmp_arr.push_back(headers[i]);
         }
         if (!flag_status)
-            arr.push_back("http/1.0 200 OK");
-        for (size_t i = 0; i < headers.size(); i++)
-        {
-            std::vector<std::string> t;
-            split(t, headers[i], ":");
-            if (t.size() > 2)
-            {
-                kill(client.cgi_data.pid, SIGKILL);
-                waitpid(client.cgi_data.pid, NULL, 0);
-                close(client.cgi_data.read_fd);
-                close(client.cgi_data.cache);
-                client.cgi_data.cache = -1;
-                std::remove(client.cgi_data.cgi_output.c_str());
-                client.cgi_data.cgi_output.clear();
-                throw 502;
-            }
-            std::transform(t[0].begin(), t[0].end(), t[0].begin(), to_lower);
-            if (t[0] == "content-type")
-                flag_type = 1;
-            arr.push_back(headers[i]);
-        }
+            arr.push_back("HTTP/1.0 200 OK");
+        for (size_t i = 0; i < tmp_arr.size(); i++)
+            arr.push_back(tmp_arr[i]);
         if (!flag_type)
             arr.push_back("Content-Type: text/html");
     }
@@ -207,7 +188,19 @@ void Server::cgi_response(int fd)
     {
         if (!check_nph(client_map[fd].cgi_data.req_cgi_file) && !client_map[fd].cgi_data.first)
         {
-            handle_headers(client_map[fd].write_buffer, client_map[fd]);
+            try{
+                handle_headers(client_map[fd].write_buffer, client_map[fd]);
+            }catch(int err)
+            {
+                kill(client_map[fd].cgi_data.pid, SIGKILL);
+                waitpid(client_map[fd].cgi_data.pid, NULL, 0);
+                close(client_map[fd].cgi_data.read_fd);
+                close(client_map[fd].cgi_data.cache);
+                client_map[fd].cgi_data.cache = -1;
+                std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+                client_map[fd].cgi_data.cgi_output.clear();
+                throw err;
+            }
             client_map[fd].cgi_data.first = true;
         }
         int wlen = write(client_map[fd].cgi_data.cache, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.size());
@@ -340,7 +333,7 @@ void Server::cgi(int fd)
     }
     else if (client_map[fd].cgi_data.pid == 0)
     {
-        //TODO : fd leaks
+        close(epoll_fd);
         for (std::map<int, ClientData>::iterator it = client_map.begin(); it != client_map.end(); it++)
             close(it->first);
         for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); it++)

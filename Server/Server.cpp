@@ -229,7 +229,7 @@ void Server::run()
                 	if (file.bytes_sent == -1)
                         safe_close(fd);
 					else if (file.bytes_to_send == file.bytes_sent)
-							safe_close(fd);
+						safe_close(fd);
                     else
                         pending_responses.insert(std::make_pair(fd, file));
                 }

@@ -306,7 +306,9 @@ void Server::sending_cgi_response(int fd)
 
 	file.filename = client_map[fd].cgi_data.cgi_output;
 	file.file_stat();
-	file.file = new std::ifstream;
+	file.file = new(std::nothrow) std::ifstream;
+	if (file.file == NULL)
+		throw 500;
 	file.file->open(file.filename);
 	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 	bytes = file.file->gcount();
@@ -336,7 +338,9 @@ void Server::start_sending_file(int fd, File &file, int status)
 {
 	size_t			bytes;
 
-	file.file = new std::ifstream;
+	file.file = new(std::nothrow) std::ifstream;
+	if (file.file == NULL)
+		throw 500;
 	file.file->open(file.filename);
 	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 	bytes = file.file->gcount();

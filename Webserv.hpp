@@ -182,6 +182,7 @@ class Server
 		void print_client_addr(ClientData& data);
 		void  initialise_session_body(ClientData& data);
 		void timeout_inactive_clients();
+		void send_error_page(int fd, int code);
 };
 str get_file_form_uri(str &location, str &uri, str &root);
 char to_lower(char c);

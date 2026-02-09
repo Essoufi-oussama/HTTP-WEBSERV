@@ -159,6 +159,43 @@ void Server::timeout_inactive_clients()
     }
 }
 
+void Server::send_error_page(int fd, int code)
+{
+    if (client_map.find(fd) == client_map.end())
+        return ;
+    ClientData& data = client_map[fd];
+    std::cout << "[ERROR] ";
+    print_client_addr(client_map[fd]);
+    std::cout << ' ' << data.method << ' ' << data.path << ' ' << code << (data.is_cgi ? "CGI" : "") << '\n';
+    File file;
+    if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
+    {
+        file.filename = server_map[client_map[fd].server_fd].err_pages[code];
+        file.file_stat();
+        start_sending_file(fd, file, code);
+    }
+    else
+    {
+        file.is_error = true;
+        str error_page = err_page(code, http_status_text(code));
+        client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) + " " + http_status_text(code) + "\r\nContent-Type: text/html\r\nContent-Length: ";
+        client_map[fd].write_buffer += itostring(error_page.length());
+        if (client_map[fd].keep_alive)
+            client_map[fd].write_buffer += "\r\nConnection: keep-alive";
+        client_map[fd].write_buffer += "\r\n\r\n";
+        client_map[fd].write_buffer += error_page;
+        file.bytes_to_send = client_map[fd].write_buffer.length();
+        file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+        if (file.bytes_sent == -1)
+            safe_close(fd);
+        else if (file.bytes_to_send == file.bytes_sent)
+            safe_close(fd);
+        else
+            pending_responses.insert(std::make_pair(fd, file));
+    }
+}
+
+
 void Server::run()
 {
     struct epoll_event events[MAX_EVENTS];
@@ -170,9 +207,9 @@ void Server::run()
     while(gSignalStatus)
     {
         int n = epoll_wait(epoll_fd, events, MAX_EVENTS, 1000);
-       timeout_inactive_clients();
-       for (int i = 0; i < n ; i++)
-       {
+        timeout_inactive_clients();
+        for (int i = 0; i < n ; i++)
+        {
             int fd = events[i].data.fd;
             try
             {
@@ -202,38 +239,9 @@ void Server::run()
             }
             catch(int code)
             {
-                ClientData& data = client_map[fd];
-                std::cout << "[ERROR] ";
-                print_client_addr(client_map[fd]);
-                std::cout << ' ' << data.method << ' ' << data.path << ' ' << code << (data.is_cgi ? "CGI" : "") << '\n';
-                File file;
-                if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
-                {
-                    file.filename = server_map[client_map[fd].server_fd].err_pages[code];
-					file.file_stat();
-                    start_sending_file(fd, file, code);
-                }
-                else
-                {
-                    file.is_error = true;
-                    str error_page = err_page(code, http_status_text(code));
-                    client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(code) + " " + http_status_text(code) + "\r\nContent-Type: text/html\r\nContent-Length: ";
-                    client_map[fd].write_buffer += itostring(error_page.length());
-					if (client_map[fd].keep_alive)
-						client_map[fd].write_buffer += "\r\nConnection: keep-alive";
-                    client_map[fd].write_buffer += "\r\n\r\n";
-                    client_map[fd].write_buffer += error_page;
-                    file.bytes_to_send = client_map[fd].write_buffer.length();
-                    file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-                	if (file.bytes_sent == -1)
-                        safe_close(fd);
-					else if (file.bytes_to_send == file.bytes_sent)
-						safe_close(fd);
-                    else
-                        pending_responses.insert(std::make_pair(fd, file));
-                }
+                send_error_page(fd, code);
             }
-       }
+        }
     }
 	free_files();
 }

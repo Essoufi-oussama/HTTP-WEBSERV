@@ -154,12 +154,14 @@ void check_header(const std::string& header, size_t& headers_length, StringMap& 
     // check-validity
     for (size_t i = 0; i < semicolon_pos; i++)
     {
-        if (std::isspace(header[i]))
+        unsigned char c = static_cast<unsigned char>(header[i]);
+        if (std::isspace(c))
             throw 400;
     }
     for (size_t i = semicolon_pos; i < line_end; i++)
     {
-        if ((header[i] < 32 && header[i] != 9) || header[i] == 127) // contol char
+        unsigned char c = static_cast<unsigned char>(header[i]);
+        if ((c < 32 && c!= 9) || c == 127) // contol char
             throw 400;
     }
     std::string key = header.substr(0, semicolon_pos);

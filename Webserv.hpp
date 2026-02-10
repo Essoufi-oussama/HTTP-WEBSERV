@@ -25,7 +25,7 @@ class Webserv
         // Webserv &operator=(const Webserv &obj);
 };
 
-#define RESPONSE_BUFFER_SIZE 65000
+#define RESPONSE_BUFFER_SIZE 1046
 
 str get_random_tokken();
 class File
@@ -34,6 +34,7 @@ class File
         File()
 		{
 			bytes_sent = 0;
+			buff = NULL;
 			bytes_to_send = 0;
 			is_dir = false;
 			is_read = false;
@@ -68,10 +69,7 @@ class File
 			this->d = obj.d;
 			this->is_del = obj.is_del;
 			this->is_error = obj.is_error;
-			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
-			{
-				this->buff[i] = obj.buff[i];
-			}
+			this->buff = obj.buff;
         }
         File &operator=(const File &obj)
         {
@@ -93,13 +91,10 @@ class File
 			this->d = obj.d;
 			this->is_del = obj.is_del;
 			this->is_error = obj.is_error;
-			for (int i = 0; i < RESPONSE_BUFFER_SIZE; i++)
-			{
-				this->buff[i] = obj.buff[i];
-			}
+			this->buff = obj.buff;
 			return *this;
 		}
-		char	buff[RESPONSE_BUFFER_SIZE];
+		char	*buff;
 		str		filename;
 		str		path;
 		std::ifstream *file;

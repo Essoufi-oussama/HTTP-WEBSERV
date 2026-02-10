@@ -60,7 +60,7 @@ str	size_of_all_links_in_autoindex(str &path, str client_path)
 		s += (strlen(rent->d_name) * 2) + (client_path.length()) + 20; // 20 for "<a href=''></a><br>\n"
 	}
 	closedir(d);
-	return itostring(s + 669); // 853 size of the index template
+	return itostring(s + 626); // 853 size of the index template
 }
 
 bool list_dir(str &path, ClientData &client, File &response)
@@ -90,7 +90,6 @@ bool list_dir(str &path, ClientData &client, File &response)
         "            min-height:  100vh;\n"
         "            background-color: #222831;\n"
         "            display: flex;\n"
-        "            overflow: hidden;\n"
         "        }\n"
         "        a {\n"
         "            font-family: 'Courier New', Courier, monospace;\n"
@@ -99,7 +98,6 @@ bool list_dir(str &path, ClientData &client, File &response)
         "            margin: 20px;\n"
         "        }\n"
         "    </style>\n"
-		"    </style>\n"
 		"</head>\n"
 		"<body>\n"
 		"    <div class=\"container\">\n";
@@ -217,7 +215,6 @@ void Server::pending_response(int fd)
 
 	if (file.bytes_sent < file.bytes_to_send)
 	{
-		
 		tmp = send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
 		if (tmp == -1)
 		{
@@ -225,6 +222,7 @@ void Server::pending_response(int fd)
 			{
 				file.file->close();
 				delete file.file;
+				delete file.buff;
 				if (file.is_cgi)
 					remove(client_map[fd].cgi_data.cgi_output.c_str());
 			}
@@ -275,8 +273,8 @@ void Server::pending_response(int fd)
 		bytes = file.file->gcount();
 		if (bytes == 0)
 		{
-			file.file->close();
 			delete file.file;
+			delete file.buff;
 			if (file.is_cgi)
 				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
@@ -292,8 +290,8 @@ void Server::pending_response(int fd)
 		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)
 		{
-			file.file->close();
 			delete file.file;
+			delete file.buff;
 			if (file.is_cgi)
 				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
@@ -314,6 +312,12 @@ void Server::sending_cgi_response(int fd)
 	if (file.file == NULL)
 		throw 500;
 	file.file->open(file.filename);
+	file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
+	if (file.buff == NULL)
+	{
+		delete file.file;
+		throw 500;
+	}
 	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 	bytes = file.file->gcount();
 	file.is_reg = true;
@@ -328,8 +332,8 @@ void Server::sending_cgi_response(int fd)
 	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 	if (file.bytes_sent == -1 || (file.bytes_to_send == file.bytes_sent && bytes == file.size))
 	{
-		file.file->close();
 		delete file.file;
+		delete file.buff;
 		remove(client_map[fd].cgi_data.cgi_output.c_str());
         safe_close(fd);
 		return ;
@@ -346,6 +350,12 @@ void Server::start_sending_file(int fd, File &file, int status)
 	if (file.file == NULL)
 		throw 500;
 	file.file->open(file.filename);
+	file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
+	if (file.buff == NULL)
+	{
+		delete file.file;
+		throw 500;
+	}
 	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 	bytes = file.file->gcount();
 	file.is_reg = true;
@@ -361,6 +371,7 @@ void Server::start_sending_file(int fd, File &file, int status)
 	{
 		file.file->close();
 		delete file.file;
+		delete file.buff;
 		if (client_map[fd].keep_alive && (file.bytes_to_send == file.bytes_sent && bytes == file.size))
 			keep_alive(fd);
 		else

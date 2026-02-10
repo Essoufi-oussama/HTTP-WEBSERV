@@ -104,6 +104,7 @@ Server::Server(std::vector<Server_data>& server_configs)
             {
                 close(sockfd);
                 perror("setosockopt");
+                freeaddrinfo(res);
                 throw std::runtime_error("setsockopt failed\n");
             }
             if (bind(sockfd, p->ai_addr, p->ai_addrlen) == -1)

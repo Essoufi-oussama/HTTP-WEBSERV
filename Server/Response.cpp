@@ -222,7 +222,7 @@ void Server::pending_response(int fd)
 			{
 				file.file->close();
 				delete file.file;
-				delete file.buff;
+				delete[] file.buff;
 				if (file.is_cgi)
 					remove(client_map[fd].cgi_data.cgi_output.c_str());
 			}
@@ -274,7 +274,7 @@ void Server::pending_response(int fd)
 		if (bytes == 0)
 		{
 			delete file.file;
-			delete file.buff;
+			delete[] file.buff;
 			if (file.is_cgi)
 				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
@@ -291,7 +291,7 @@ void Server::pending_response(int fd)
 		if (file.bytes_sent == -1)
 		{
 			delete file.file;
-			delete file.buff;
+			delete[] file.buff;
 			if (file.is_cgi)
 				remove(client_map[fd].cgi_data.cgi_output.c_str());
 			pending_responses.erase(fd);
@@ -333,7 +333,7 @@ void Server::sending_cgi_response(int fd)
 	if (file.bytes_sent == -1 || (file.bytes_to_send == file.bytes_sent && bytes == file.size))
 	{
 		delete file.file;
-		delete file.buff;
+		delete[] file.buff;
 		remove(client_map[fd].cgi_data.cgi_output.c_str());
         safe_close(fd);
 		return ;
@@ -371,7 +371,7 @@ void Server::start_sending_file(int fd, File &file, int status)
 	{
 		file.file->close();
 		delete file.file;
-		delete file.buff;
+		delete[] file.buff;
 		if (client_map[fd].keep_alive && (file.bytes_to_send == file.bytes_sent && bytes == file.size))
 			keep_alive(fd);
 		else

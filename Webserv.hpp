@@ -25,7 +25,7 @@ class Webserv
         // Webserv &operator=(const Webserv &obj);
 };
 
-#define RESPONSE_BUFFER_SIZE 1046
+#define RESPONSE_BUFFER_SIZE 65000
 
 str get_random_tokken();
 class File

@@ -170,6 +170,8 @@ str content_type(str &file)
 		return "image/png";
 	else if (ext == "mp4")
 		return "video/mp4";
+	else if (ext == "mp3")
+		return "audio/mpeg";
 	else if (ext == "css")
 		return "text/css";
 	else if (ext == "html")
@@ -514,7 +516,7 @@ void Server::write_events(int fd)
 		{
 			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 7";
 			if (client_map[fd].keep_alive)
-					client_map[fd].write_buffer += "\r\nConnection: keep-alive";
+				client_map[fd].write_buffer += "\r\nConnection: keep-alive";
 			client_map[fd].write_buffer += "\r\n\r\nSUCCESS";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
@@ -535,5 +537,5 @@ void Server::write_events(int fd)
 			return ;
 		}
 	}
-	throw 404;
+	throw 400;
 }

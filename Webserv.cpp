@@ -1,6 +1,6 @@
 #include "Webserv.hpp"
 
-str itostring(int number)
+str itostring(long long number)
 {
 	std::ostringstream ss;
     ss << number;

@@ -10,7 +10,7 @@
 
 typedef std::string str;
 
-str itostring(int number);
+str itostring(long long number);
 std::string err_page(size_t err_code, std::string message);
 std::string http_status_text(int code);
 
@@ -25,7 +25,7 @@ class Webserv
         // Webserv &operator=(const Webserv &obj);
 };
 
-#define RESPONSE_BUFFER_SIZE 1024
+#define RESPONSE_BUFFER_SIZE 65000
 
 str get_random_tokken();
 class File

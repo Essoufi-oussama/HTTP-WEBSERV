@@ -212,17 +212,24 @@ void Server::pending_response(int fd)
 	ssize_t			tmp = 0;
 	size_t			bytes = 0;
 	File			&file = pending_responses[fd];
+	const char 		*buff;
 
+	if (file.is_head)
+		buff = client_map[fd].write_buffer.c_str();
+	else
+		buff = file.buff;
 	if (file.bytes_sent < file.bytes_to_send)
 	{
-		tmp = send(fd, client_map[fd].write_buffer.c_str() + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
+		tmp = send(fd, buff + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
 		if (tmp == -1)
 		{
 			if (file.is_reg)
 			{
-				file.file->close();
-				delete file.file;
-				delete[] file.buff;
+				if (!file.is_head)
+				{
+					delete file.file;
+					delete[] file.buff;
+				}
 				if (file.is_cgi)
 					remove(client_map[fd].cgi_data.cgi_output.c_str());
 			}
@@ -269,6 +276,20 @@ void Server::pending_response(int fd)
 	}
 	else if (file.is_reg)
 	{
+		if (file.is_head)
+		{
+			file.file = new(std::nothrow) std::ifstream;
+			if (file.file == NULL)
+				throw 500;
+			file.file->open(file.filename);
+			file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
+			if (file.buff == NULL)
+			{
+				delete file.file;
+				throw 500;
+			}
+			file.is_head = false;
+		}
 		file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 		bytes = file.file->gcount();
 		if (bytes == 0)
@@ -285,9 +306,8 @@ void Server::pending_response(int fd)
 			return ;
 		}
 		client_map[fd].write_buffer.clear();
-		client_map[fd].write_buffer.append(file.buff, bytes);
-		file.bytes_to_send = client_map[fd].write_buffer.length();
-		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+		file.bytes_to_send = bytes;
+		file.bytes_sent = send(fd, file.buff, bytes, MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)
 		{
 			delete file.file;
@@ -303,37 +323,29 @@ void Server::pending_response(int fd)
 
 void Server::sending_cgi_response(int fd)
 {
-	size_t			bytes;
 	File 			file;
 
-	file.filename = client_map[fd].cgi_data.cgi_output;
-	file.file_stat();
-	file.file = new(std::nothrow) std::ifstream;
-	if (file.file == NULL)
-		throw 500;
-	file.file->open(file.filename);
-	file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
-	if (file.buff == NULL)
-	{
-		delete file.file;
-		throw 500;
-	}
-	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
-	bytes = file.file->gcount();
 	file.is_reg = true;
 	file.is_cgi = true;
+	file.is_head = true;
+	file.filename = client_map[fd].cgi_data.cgi_output;
+	file.file_stat();
 	if (!check_nph(client_map[fd].cgi_data.req_cgi_file))
 	{
 		client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
 		client_map[fd].write_buffer += "\r\n\r\n";
 	}
-	client_map[fd].write_buffer.append(file.buff, bytes);
+	else
+	{
+		file.bytes_to_send = 0;
+		file.bytes_sent = 0;
+		pending_responses.insert(std::make_pair(fd, file));
+		return ;
+	}
 	file.bytes_to_send = client_map[fd].write_buffer.length();
 	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-	if (file.bytes_sent == -1 || (file.bytes_to_send == file.bytes_sent && bytes == file.size))
+	if (file.bytes_sent == -1)
 	{
-		delete file.file;
-		delete[] file.buff;
 		remove(client_map[fd].cgi_data.cgi_output.c_str());
         safe_close(fd);
 		return ;
@@ -344,38 +356,18 @@ void Server::sending_cgi_response(int fd)
 
 void Server::start_sending_file(int fd, File &file, int status)
 {
-	size_t			bytes;
-
-	file.file = new(std::nothrow) std::ifstream;
-	if (file.file == NULL)
-		throw 500;
-	file.file->open(file.filename);
-	file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
-	if (file.buff == NULL)
-	{
-		delete file.file;
-		throw 500;
-	}
-	file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
-	bytes = file.file->gcount();
 	file.is_reg = true;
+	file.is_head = true;
 	client_map[fd].write_buffer = "HTTP/1.0 "+ itostring(status) +" "+ http_status_text(status) +"\r\nContent-Type: "+ content_type(file.filename) +"\r\nContent-Length: ";
-	client_map[fd].write_buffer += std::to_string(file.size);
+	client_map[fd].write_buffer += itostring(file.size);
 	if (client_map[fd].keep_alive)
 		client_map[fd].write_buffer += "\r\nConnection: keep-alive";
 	client_map[fd].write_buffer += "\r\n\r\n";
-	client_map[fd].write_buffer.append(file.buff, bytes);
 	file.bytes_to_send = client_map[fd].write_buffer.length();
 	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
-	if (file.bytes_sent == -1 || (file.bytes_to_send == file.bytes_sent && bytes == file.size))
+	if (file.bytes_sent == -1)
 	{
-		file.file->close();
-		delete file.file;
-		delete[] file.buff;
-		if (client_map[fd].keep_alive && (file.bytes_to_send == file.bytes_sent && bytes == file.size))
-			keep_alive(fd);
-		else
-			safe_close(fd);
+		safe_close(fd);
 		return ;
 	}
 	pending_responses.insert(std::make_pair(fd, file));

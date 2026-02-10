@@ -46,6 +46,7 @@ class File
 			is_autoindex = false;
 			is_exec = false;
 			is_reg = false;
+			is_head = false;
 			d = NULL;
 			is_del = false;
 		}
@@ -70,6 +71,7 @@ class File
 			this->is_del = obj.is_del;
 			this->is_error = obj.is_error;
 			this->buff = obj.buff;
+			this->is_head = obj.is_head;
         }
         File &operator=(const File &obj)
         {
@@ -92,6 +94,7 @@ class File
 			this->is_del = obj.is_del;
 			this->is_error = obj.is_error;
 			this->buff = obj.buff;
+			this->is_head = obj.is_head;
 			return *this;
 		}
 		char	*buff;
@@ -105,6 +108,7 @@ class File
 		bool	is_dir;
 		bool	is_read;
 		bool	is_write;
+		bool	is_head;
 		bool	is;
 		bool	is_error;
 		bool	is_cgi;

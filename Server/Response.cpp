@@ -276,6 +276,7 @@ void Server::pending_response(int fd)
 	}
 	else if (file.is_reg)
 	{
+		client_map[fd].write_buffer.clear();
 		if (file.is_head)
 		{
 			file.file = new(std::nothrow) std::ifstream;
@@ -305,7 +306,6 @@ void Server::pending_response(int fd)
 				safe_close(fd);
 			return ;
 		}
-		client_map[fd].write_buffer.clear();
 		file.bytes_to_send = bytes;
 		file.bytes_sent = send(fd, file.buff, bytes, MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)

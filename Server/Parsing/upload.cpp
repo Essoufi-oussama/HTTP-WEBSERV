@@ -49,10 +49,10 @@ void sanitize_filename(std::string& filename, std::string& path)
     if (newfilename.size() > 100)
         newfilename.resize(100);
     int counter = 1;
-    filename = path + std::to_string(std::time(nullptr)) + "_" + newfilename;
+    filename = path + std::to_string(std::time(NULL)) + "_" + newfilename;
     while (access(filename.c_str(), F_OK) == 0)
     {
-        filename = path + std::to_string(std::time(nullptr)) + "_" +std::to_string(counter) + "_" + newfilename ;
+        filename = path + std::to_string(std::time(NULL)) + "_" +std::to_string(counter) + "_" + newfilename ;
         ++counter;
     }
 }

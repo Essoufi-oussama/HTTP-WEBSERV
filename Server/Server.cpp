@@ -11,7 +11,7 @@ void Server::keep_alive(int fd)
 	new_client.req_data.max_body_size = client_map[fd].req_data.max_body_size;
 	new_client.keep_alive = true;
     new_client.client_addr = client_map[fd].client_addr;
-    new_client.last_activity = std::time(nullptr);
+    new_client.last_activity = std::time(NULL);
 	client_map.erase(fd);
 	client_map.insert(std::make_pair(fd, new_client));
     memset(&event, 0, sizeof(event));
@@ -147,7 +147,7 @@ void siginthandler(int sig)
 
 void Server::timeout_inactive_clients()
 {
-    std::time_t current_time = std::time(nullptr);
+    std::time_t current_time = std::time(NULL);
     std::vector<int> clients;
     for (ClientDataMap::iterator it = client_map.begin();it != client_map.end(); ++it)
     {
@@ -233,7 +233,7 @@ void Server::run()
                             write_events(fd);
                     }
                     if (client_map.find(fd) != client_map.end())
-                        client_map[fd].last_activity = std::time(nullptr);
+                        client_map[fd].last_activity = std::time(NULL);
                 }
                 else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
                     disconnect_events(fd);

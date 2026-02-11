@@ -256,7 +256,7 @@ void Server::free_files()
 		if (i->second.is_reg)
 		{
 			delete i->second.file;
-			delete i->second.buff;
+			delete[] i->second.buff;
 		}
 		else if (i->second.d)
 			closedir(i->second.d);

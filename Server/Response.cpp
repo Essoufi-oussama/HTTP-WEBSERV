@@ -60,7 +60,7 @@ str	size_of_all_links_in_autoindex(str &path, str client_path)
 		s += (strlen(rent->d_name) * 2) + (client_path.length()) + 20; // 20 for "<a href=''></a><br>\n"
 	}
 	closedir(d);
-	return itostring(s + 626); // 853 size of the index template
+	return itostring(s + 626);
 }
 
 bool list_dir(str &path, ClientData &client, File &response)
@@ -101,6 +101,12 @@ bool list_dir(str &path, ClientData &client, File &response)
 		"</head>\n"
 		"<body>\n"
 		"    <div class=\"container\">\n";
+		client.write_buffer += "<a href='";
+		client.write_buffer += client_path;
+		client.write_buffer += ".'>.</a><br>\n";
+		client.write_buffer += "<a href='";
+		client.write_buffer += client_path;
+		client.write_buffer += "..'>..</a><br>\n";
 	}
 	else
 	{
@@ -108,6 +114,8 @@ bool list_dir(str &path, ClientData &client, File &response)
 	}
 	while (client.write_buffer.length() < RESPONSE_BUFFER_SIZE && (rent = readdir(response.d)) != NULL)
 	{
+		if (!std::strcmp(".", rent->d_name) || !std::strcmp("..", rent->d_name))
+			continue ;
 		client.write_buffer += "<a href='";
 		client.write_buffer += client_path;
 		client.write_buffer.append(rent->d_name);
@@ -119,7 +127,7 @@ bool list_dir(str &path, ClientData &client, File &response)
 		return 0;
 	client.write_buffer += "    </div>\n"
 	"</body>\n"
-	"</html>"; // 669
+	"</html>";
 	closedir(response.d);
 	response.d = NULL;
 	return 1;
@@ -138,18 +146,6 @@ void File::file_stat()
 	is_exec = !access(filename.c_str(), X_OK);
 	is = true;
 }
-
-/*
-	image/gif
-	image/jpeg
-	image/png
-	video/mp4
-	text/css
-	text/html
-	text/javascript
-	text/plain
-	application/octet-stream
-*/
 
 str content_type(str &file)
 {

@@ -8,7 +8,7 @@ void Server::initialise_post_request(ClientData& client_data)
         return;
     if(client_data.is_cgi &&  client_data.cgi_data.cgi_fd == -1 && (client_data.req_data.is_chunked || client_data.req_data.content_length > 0))
     {
-        client_data.cgi_data.cgi_filename = "/tmp/" + std::to_string(std::time(nullptr)) + "_cgi";
+        client_data.cgi_data.cgi_filename = "/tmp/" + std::to_string(std::time(NULL)) + "_cgi";
         while (access( client_data.cgi_data.cgi_filename.c_str(), F_OK) == 0)
             client_data.cgi_data.cgi_filename +=  "_";
         client_data.cgi_data.cgi_fd = open( client_data.cgi_data.cgi_filename.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
@@ -69,7 +69,7 @@ void extract_size(ClientData& data)
         data.req_data.break_chunk_loop =  true;
         return  ;
     }
-    data.req_data.chunk_size = std::stoi( data.req_data.chunk_buffer.substr(0, crlf_pos),  nullptr,  16);
+    data.req_data.chunk_size = std::stoi( data.req_data.chunk_buffer.substr(0, crlf_pos),  NULL,  16);
     if (data.req_data.chunk_size  <  0)
         throw 400;
     else if (data.req_data.chunk_size == 0)
@@ -216,7 +216,7 @@ void Server::client_read(int fd, ClientData& client_data)
         std::cout  << "client  read  error\n";
         return;
     }
-    client_data.last_activity = std::time(nullptr);
+    client_data.last_activity = std::time(NULL);
     if (client_data.req_data.is_chunked)
         client_data.req_data.chunk_buffer.append(buffer, bytes);
     else

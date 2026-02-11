@@ -98,7 +98,7 @@ struct  requestParserData
 
 struct ClientData
 {
-    ClientData() : server_fd(-1), write_buffer(""), last_activity(std::time(nullptr)),keep_alive(false), is_cgi(false), cgi_finish(false)  {std::memset(&client_addr, 0, sizeof(client_addr));};
+    ClientData() : server_fd(-1), write_buffer(""), last_activity(std::time(NULL)),keep_alive(false), is_cgi(false), cgi_finish(false)  {std::memset(&client_addr, 0, sizeof(client_addr));};
     int server_fd;
     std::string write_buffer;
     std::string path;

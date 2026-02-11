@@ -326,7 +326,7 @@ void Server::pending_response(int fd)
 			file.file = new(std::nothrow) std::ifstream;
 			if (file.file == NULL)
 				throw 500;
-			file.file->open(file.filename);
+			file.file->open(file.filename.c_str());
 			file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
 			if (file.buff == NULL)
 			{

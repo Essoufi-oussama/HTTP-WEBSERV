@@ -30,32 +30,54 @@ void boundary_search(ClientData& data)
     data.req_data.read_buffer.erase(0, boundary_pos + boundary_end);
 }
 
+#include <sstream>
+#include <ctime>
+#include <unistd.h> // access
+
 void sanitize_filename(std::string& filename, std::string& path)
 {
     size_t last_slash = filename.find_last_of("/\\");
-
     if (last_slash != npos)
         filename = filename.substr(last_slash + 1);
+
     std::string newfilename;
-    for (size_t i = 0; i < filename.size(); i++)
+    for (size_t i = 0; i < filename.size(); ++i)
     {
-        if (std::isalnum((unsigned char)filename[i]) || filename[i] == '.' || filename[i] == '_' || filename[i] == '-')
+        if (std::isalnum(static_cast<unsigned char>(filename[i])) ||
+            filename[i] == '.' ||
+            filename[i] == '_' ||
+            filename[i] == '-')
+        {
             newfilename += filename[i];
+        }
         else
+        {
             newfilename += '_';
+        }
     }
+
     if (newfilename.empty() || newfilename[0] == '.')
         newfilename = "file";
+
     if (newfilename.size() > 100)
         newfilename.resize(100);
+
+    std::ostringstream oss;
+    oss << path << std::time(NULL) << "_";
+    std::string base = oss.str();
+
+    filename = base + newfilename;
+
     int counter = 1;
-    filename = path + std::to_string(std::time(NULL)) + "_" + newfilename;
     while (access(filename.c_str(), F_OK) == 0)
     {
-        filename = path + std::to_string(std::time(NULL)) + "_" +std::to_string(counter) + "_" + newfilename ;
+        std::ostringstream tmp;
+        tmp << base << counter << "_" << newfilename;
+        filename = tmp.str();
         ++counter;
     }
 }
+
 
 std::string validate_upload_headers(ClientData& data, size_t end_headers)
 {
@@ -284,8 +306,11 @@ void Server::initialise_upload_request(ClientData& data)
         data.upload.upload_path = location->upload_location;
     else
         data.upload.upload_path = location->root;
-    if(data.upload.upload_path.back() != '/')
+    if (!data.upload.upload_path.empty() &&
+    data.upload.upload_path[data.upload.upload_path.size() - 1] != '/')
+    {
         data.upload.upload_path += '/';
+    }
     if (data.upload.is_octet_stream)
     {
         open_octet_file(data);

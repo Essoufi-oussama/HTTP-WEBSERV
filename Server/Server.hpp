@@ -119,3 +119,4 @@ typedef std::map<int, Server_data> ServerMap;
 
 bool check_nph(std::string file);
 void trigger_alarm();
+bool handle_post_request(ClientData& client_data);

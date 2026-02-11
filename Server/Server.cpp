@@ -283,7 +283,7 @@ Server::~Server()
     {
         epoll_ctl(epoll_fd, EPOLL_CTL_DEL, it->first, NULL);
         close(it->first);
-        it = server_map.erase(it);
+        server_map.erase(it++);
     }
     close(epoll_fd);
 }

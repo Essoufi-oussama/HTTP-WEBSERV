@@ -558,6 +558,8 @@ void Server::write_events(int fd)
 			pending_responses.insert(std::make_pair(fd, file));
 			return ;
 		}
+		else
+			throw 404;
 	}
 	throw 400;
 }

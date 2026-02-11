@@ -59,7 +59,13 @@ void Server::safe_close(int fd)
         {
             std::remove(data.upload.filenames[i].c_str());
         }
-    } 
+    }
+	if (pending_responses.find(fd) != pending_responses.end())
+	{
+		delete [] pending_responses[fd].buff;
+		delete pending_responses[fd].file;
+		pending_responses.erase(fd);
+	}
     client_map.erase(fd);
     close(fd);
 }

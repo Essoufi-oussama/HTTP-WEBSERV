@@ -254,7 +254,7 @@ bool valid_index(Location *l, File &file)
 void Server::pending_response(int fd)
 {
 	ssize_t			tmp = 0;
-	size_t			bytes = 0;
+	ssize_t			bytes = 0;
 	File			&file = pending_responses[fd];
 	const char 		*buff;
 
@@ -337,7 +337,7 @@ void Server::pending_response(int fd)
 		}
 		file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 		bytes = file.file->gcount();
-		if (bytes == 0)
+		if (bytes <= 0)
 		{
 			delete file.file;
 			delete[] file.buff;

@@ -162,22 +162,70 @@ str content_type(str &file)
 	}
 	if (ext == "gif")
 		return "image/gif";
-	else if (ext == "jpeg")
+	else if (ext == "jpeg" || ext == "jpg")
 		return "image/jpeg";
 	else if (ext == "png")
 		return "image/png";
+	else if (ext == "svg" || ext == "svgz")
+		return "image/svg+xml";
+	else if (ext == "webp")
+		return "image/webp";
+	else if (ext == "avif")
+		return "image/avif";
+	else if (ext == "ico")
+		return "image/x-icon";
+	else if (ext == "bmp")
+		return "image/bmp";
 	else if (ext == "mp4")
 		return "video/mp4";
+	else if (ext == "webm")
+		return "video/webm";
+	else if (ext == "ogg" || ext == "ogv")
+		return "video/ogg";
+	else if (ext == "avi")
+		return "video/x-msvideo";
+	else if (ext == "mov")
+		return "video/quicktime";
+	else if (ext == "mkv")
+		return "video/x-matroska";
+	else if (ext == "flv")
+		return "video/x-flv";
+	else if (ext == "wmv")
+		return "video/x-ms-wmv";
 	else if (ext == "mp3")
 		return "audio/mpeg";
+	else if (ext == "wav")
+		return "audio/wav";
+	else if (ext == "oga")
+		return "audio/ogg";
+	else if (ext == "opus")
+		return "audio/opus";
+	else if (ext == "m4a")
+		return "audio/mp4";
+	else if (ext == "aac")
+		return "audio/aac";
+	else if (ext == "flac")
+		return "audio/flac";
+	else if (ext == "weba")
+		return "audio/webm";
+	else if (ext == "html" || ext == "htm")
+		return "text/html";
 	else if (ext == "css")
 		return "text/css";
-	else if (ext == "html")
-		return "text/html";
-	else if (ext == "js")
+	else if (ext == "js" || ext == "mjs")
 		return "text/javascript";
+	else if (ext == "json")
+		return "application/json";
+	else if (ext == "xml")
+		return "application/xml";
 	else if (ext == "txt")
 		return "text/plain";
+	else if (ext == "csv")
+		return "text/csv";
+	else if (ext == "md")
+		return "text/markdown";
+	else if (ext == "pdf")
+		return "application/pdf";
 	else
 		return "application/octet-stream";
 }

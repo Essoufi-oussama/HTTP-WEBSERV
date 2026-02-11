@@ -1,13 +1,24 @@
 #include "Parser.hpp"
 #include "../../Webserv.hpp"
 
+void check_dot(std::string path)
+{
+    std::vector<std::string> tmp;
+    split(tmp, path, "/");
+    for (size_t i = 0; i < tmp.size(); i++)
+    {
+        if (tmp[i] == "..")
+            throw 403;
+    }
+}
+
 bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, ClientData& client)
 {
     std::vector<std::string> allowed_extensions;
     std::string extension;
     size_t info_slash = npos;
 
-    if (path.find("//") != npos || path.find("..") != npos)
+    if (path.find("//") != npos )
         throw 400;
     if (loc->allowed_exe.empty())
     {

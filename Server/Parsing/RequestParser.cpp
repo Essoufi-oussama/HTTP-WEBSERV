@@ -7,6 +7,8 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     std::string extension;
     size_t info_slash = npos;
 
+    if (path.find("//") != npos || path.find("..") != npos)
+        throw 400;
     if (loc->allowed_exe.empty())
     {
         for (StringMap::iterator it = srv.cgi_exe_path.begin(); it != srv.cgi_exe_path.end(); it++)

@@ -45,7 +45,7 @@ void  Server_data::get_port(std::string _port, std::string filename)
             throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
     }
     long t_p =  std::strtol(_port.c_str(), NULL, 10);
-    if (t_p < 1024 || t_p > 65535)
+    if (t_p < 0 || t_p > 65535)
         throw std::runtime_error("Webserv : invalid port in '" + _port + "' of the \"listen\" directive in " + filename);
     std::ostringstream ss;
     ss << t_p;

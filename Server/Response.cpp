@@ -351,6 +351,7 @@ void Server::sending_cgi_response(int fd)
 {
 	File 			file;
     std::string tmp_headers = client_map[fd].cgi_data.headers;
+	size_t pos;
 
     file.is_reg = true;
 	file.is_cgi = true;
@@ -359,8 +360,14 @@ void Server::sending_cgi_response(int fd)
 	file.file_stat();
     if (!check_nph(client_map[fd].cgi_data.req_cgi_file))
 	{
-        client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
-        client_map[fd].write_buffer += "\r\n\r\n";
+		pos = client_map[fd].cgi_data.headers.find("Content-Length");
+		client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
+		if (pos == npos)
+		{
+			client_map[fd].write_buffer += "\r\nContent-Length: ";
+			client_map[fd].write_buffer += itostring(file.size);
+		}
+		client_map[fd].write_buffer += "\r\n\r\n";
 	}
 	else
 	{

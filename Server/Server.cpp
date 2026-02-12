@@ -12,6 +12,30 @@ void Server::keep_alive(int fd)
 	new_client.keep_alive = true;
     new_client.client_addr = client_map[fd].client_addr;
     new_client.last_activity = std::time(NULL);
+
+
+    ClientDataMap::iterator it = client_map.find(fd);
+    if(it == client_map.end())
+        return;
+    ClientData& data = it->second;
+    if (data.cgi_data.cache != -1)
+        close(data.cgi_data.cache);
+    if (data.cgi_data.read_fd != -1)
+        close(data.cgi_data.read_fd);
+    if(data.upload.curr_file != -1)
+        close(data.upload.curr_file);
+    if (!client_map[fd].cgi_data.cgi_output.empty())
+        std::remove(client_map[fd].cgi_data.cgi_output.c_str());
+    bool incomplete_octet_stream = (data.upload.is_octet_stream && ((data.req_data.is_chunked && data.req_data.state != CHUNKING_DONE ) || (!data.req_data.is_chunked && data.req_data.bytes_received < data.req_data.content_length)));
+    bool incomplete_multipart = (!data.upload.is_octet_stream && data.upload.state != DONE);
+    if (data.req_data.is_upload && (incomplete_multipart || incomplete_octet_stream))
+    {
+        for (size_t i = 0; i < data.upload.filenames.size(); i++)
+        {
+            std::remove(data.upload.filenames[i].c_str());
+        }
+    }
+    
 	client_map.erase(fd);
 	client_map.insert(std::make_pair(fd, new_client));
     memset(&event, 0, sizeof(event));

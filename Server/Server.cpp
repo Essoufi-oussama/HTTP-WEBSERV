@@ -69,7 +69,8 @@ void Server::safe_close(int fd)
     if (!client_map[fd].cgi_data.cgi_output.empty())
         std::remove(client_map[fd].cgi_data.cgi_output.c_str());
     bool incomplete_octet_stream = (data.upload.is_octet_stream && ((data.req_data.is_chunked && data.req_data.state != CHUNKING_DONE ) || (!data.req_data.is_chunked && data.req_data.bytes_received < data.req_data.content_length)));
-    if (data.req_data.is_upload && (data.upload.state != DONE  || incomplete_octet_stream))
+    bool incomplete_multipart = (!data.upload.is_octet_stream && data.upload.state != DONE);
+    if (data.req_data.is_upload && (incomplete_multipart || incomplete_octet_stream))
     {
         for (size_t i = 0; i < data.upload.filenames.size(); i++)
         {
@@ -264,7 +265,6 @@ void Server::run()
                 {
                     if (pending_responses.find(fd) != pending_responses.end())
                     {
-                        std::cout << "Rsponse\n";
                         pending_response(fd);
                     }
                     else

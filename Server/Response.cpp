@@ -440,6 +440,14 @@ void Server::write_events(int fd)
 				client_map[fd].write_buffer = "HTTP/1.0 ";
 				client_map[fd].write_buffer += "302" ; 
 				client_map[fd].write_buffer += " Found\r\nLocation: ";
+				if (client_map[fd].path[client_map[fd].path.length() - 1] != '/' && (*index_filename)[0] != '/')
+				{
+					client_map[fd].path += '/';
+				}
+				else if (client_map[fd].path[client_map[fd].path.length() - 1] == '/' && (*index_filename)[0] == '/')
+				{
+					client_map[fd].path = client_map[fd].path.substr(0, client_map[fd].path.length() - 1);
+				}
 				client_map[fd].write_buffer += client_map[fd].path + *index_filename;
 				client_map[fd].write_buffer += "\r\n";
 				if (client_map[fd].keep_alive)

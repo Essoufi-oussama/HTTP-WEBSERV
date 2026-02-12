@@ -401,10 +401,15 @@ void Server::write_events(int fd)
 
 	if (client_map[fd].path == server_map[client_map[fd].server_fd].login_route && client_map[fd].method == "POST")
 	{
-		if (login(fd, file))
-			return ;
-		client_map[fd].method = "GET";
+		if (client_map[fd].upload.state != DONE)
+		{
+			if (login(fd, file))
+				return ;
+			client_map[fd].method = "GET";
+		}
 	}
+	else if (client_map[fd].req_data.session_body && client_map[fd].path != server_map[client_map[fd].server_fd].login_route)
+		throw 400;
 	l = check_location(client_map[fd].server_fd, client_map[fd].path);
 	if (l->login)
 	{

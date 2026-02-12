@@ -315,7 +315,6 @@ void Server::free_files()
 
 Server::~Server()
 {
-    std::cout << "\nClosing server\n";
     std::vector<int> fds;
 
     for (ClientDataMap::iterator it = client_map.begin();
@@ -334,5 +333,6 @@ Server::~Server()
         close(it->first);
         server_map.erase(it++);
     }
+    std::cout << "\nClosing server\n";
     close(epoll_fd);
 }

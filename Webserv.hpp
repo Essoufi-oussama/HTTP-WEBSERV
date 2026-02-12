@@ -166,8 +166,8 @@ class Server
         bool feed(ClientData& data);
         void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data);
         void valid_method(ClientData& data);
-        void initialise_post_request(ClientData& client_data);
-		void initialise_upload_request(ClientData& data);
+        void initialise_post_request(ClientData& client_data, int fd);
+		void initialise_upload_request(ClientData& data, int fd);
 		void print_client_addr(ClientData& data);
 		void  initialise_session_body(ClientData& data);
 		void timeout_inactive_clients();

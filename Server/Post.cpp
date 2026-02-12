@@ -1,6 +1,6 @@
 #include "../Webserv.hpp"
 
-void Server::initialise_post_request(ClientData& client_data)
+void Server::initialise_post_request(ClientData& client_data, int fd)
 {
     if  (client_data.req_data.post_initialised)
         return;
@@ -18,7 +18,7 @@ void Server::initialise_post_request(ClientData& client_data)
     else if (client_data.method == "POST" && !client_data.is_cgi && !client_data.req_data.is_upload)
     {
         initialise_session_body(client_data);
-        initialise_upload_request(client_data);
+        initialise_upload_request(client_data, fd);
     }
     client_data.req_data.post_initialised  = true;
 }

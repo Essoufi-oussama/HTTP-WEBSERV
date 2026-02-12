@@ -265,14 +265,19 @@ void   open_octet_file(ClientData& data)
     data.upload.filenames.push_back(filename);
 }
 
-void Server::initialise_upload_request(ClientData& data)
+void Server::initialise_upload_request(ClientData& data, int fd)
 {
+    str			token;
+	
     if  (data.req_data.session_body)
         return ;
     Location *location = check_location(data.server_fd, data.path);
     if (location == NULL )
         throw 404;
     if (!location->upload)
+        throw 403;
+    token = get_cookie_value(fd, "session_token");
+    if (location->login && !token_validity(token))
         throw 403;
     StringMap::iterator it = data.headers.find("content-type");
     if(it == data.headers.end())

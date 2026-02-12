@@ -18,6 +18,22 @@ void Server::keep_alive(int fd)
     event.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
     event.data.fd = fd;
     epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
+	if (pending_responses.find(fd) != pending_responses.end())
+	{
+		if (pending_responses[fd].is_reg)
+		{
+			if (pending_responses[fd].is_cgi)
+				remove(client_map[fd].cgi_data.cgi_output.c_str());
+			if (!pending_responses[fd].is_head)
+			{
+				delete pending_responses[fd].file;
+				delete[] pending_responses[fd].buff;
+			}
+		}
+		if (pending_responses[fd].d)
+			closedir(pending_responses[fd].d);
+		pending_responses.erase(fd);
+	}
 }
 
 void Server::print_client_addr(ClientData& data)
@@ -59,7 +75,23 @@ void Server::safe_close(int fd)
         {
             std::remove(data.upload.filenames[i].c_str());
         }
-    } 
+    }
+	if (pending_responses.find(fd) != pending_responses.end())
+	{
+		if (pending_responses[fd].is_reg)
+		{
+			if (pending_responses[fd].is_cgi)
+				remove(client_map[fd].cgi_data.cgi_output.c_str());
+			if (!pending_responses[fd].is_head)
+			{
+				delete pending_responses[fd].file;
+				delete[] pending_responses[fd].buff;
+			}
+		}
+		if (pending_responses[fd].d)
+			closedir(pending_responses[fd].d);
+		pending_responses.erase(fd);
+	}
     client_map.erase(fd);
     close(fd);
 }

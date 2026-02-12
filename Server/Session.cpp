@@ -29,7 +29,7 @@ bool Server::login(int fd, File &file)
 	str					password;
 	size_t				pos;
 
-	if (!client_map[fd].req_data.session_body)
+	if (!client_map[fd].req_data.session_body || client_map[fd].req_data.is_upload)
 		throw 400;
 	split(arr, client_map[fd].req_data.read_buffer, "&");
 	if (arr.size() != 2)

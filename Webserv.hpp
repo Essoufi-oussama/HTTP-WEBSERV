@@ -35,7 +35,7 @@ class File
 			is_autoindex = false;
 			is_exec = false;
 			is_reg = false;
-			is_head = false;
+			is_head = true;
 			d = NULL;
 			is_del = false;
 		}

@@ -93,6 +93,8 @@ bool Server::login_required(int fd, File &file)
 	str			token;
 	Location	*login_location;
 	
+	if (server_map[client_map[fd].server_fd].login_route.empty())//// <<<---------------- remove;
+		server_map[client_map[fd].server_fd].login_route = "/login";
 	token = get_cookie_value(fd, "session_token");
 	if (token_validity(token))
 		return  true;
@@ -100,7 +102,7 @@ bool Server::login_required(int fd, File &file)
 	{
 		login_location = check_location(client_map[fd].server_fd ,server_map[client_map[fd].server_fd].login_route);
 		if (login_location->login)
-			throw 404;
+			throw 500;
 		client_map[fd].write_buffer = "HTTP/1.0 ";
 		client_map[fd].write_buffer += "302" ; 
 		client_map[fd].write_buffer += " Found\r\nLocation: ";

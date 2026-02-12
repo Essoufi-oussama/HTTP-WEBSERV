@@ -87,5 +87,3 @@ str err_page(size_t err_code, std::string message)
     
     return html;
 }
-
-Webserv::Webserv(int ac, char **av) : data(ac, av){}

@@ -152,6 +152,7 @@ class Server
 		bool login_required(int fd, File &file);
 		bool login(int fd, File &file);
 		bool token_validity(str tokken);
+		bool valid_error_page(int fd, int code);
 		Token	new_tokken();
 		str get_cookie_value(int fd, str cookie);
 		void set_cookie(int fd, str &key, str &val);

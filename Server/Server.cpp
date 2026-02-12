@@ -160,6 +160,18 @@ void Server::timeout_inactive_clients()
     }
 }
 
+bool Server::valid_error_page(int fd, int code)
+{
+	if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
+	{
+		if (!access(server_map[client_map[fd].server_fd].err_pages[code].c_str(), R_OK))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void Server::send_error_page(int fd, int code)
 {
     if (client_map.find(fd) == client_map.end())
@@ -169,7 +181,7 @@ void Server::send_error_page(int fd, int code)
     print_client_addr(client_map[fd]);
     std::cout << ' ' << data.method << ' ' << data.path << ' ' << code << (data.is_cgi ? "CGI" : "") << '\n';
     File file;
-    if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
+    if (valid_error_page(fd, code))
     {
         file.filename = server_map[client_map[fd].server_fd].err_pages[code];
         file.file_stat();

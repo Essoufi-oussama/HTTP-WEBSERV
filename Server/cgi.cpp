@@ -383,7 +383,7 @@ void Server::cgi(int fd)
         delete[] env;
         client_map[fd].cgi_data.read_fd = p_fd[0];
         client_map[fd].cgi_data.cgi_run = true;
-        client_map[fd].cgi_data.cgi_output = "/tmp/" + std::to_string(std::time(NULL)) + "_ss";
+        client_map[fd].cgi_data.cgi_output = "/tmp/" + itostring(std::time(NULL)) + "_ss";
         client_map[fd].cgi_data.cache = open(client_map[fd].cgi_data.cgi_output.c_str(), O_CREAT | O_RDWR | O_APPEND, 0666);
         if (client_map[fd].cgi_data.cache == -1)
         {

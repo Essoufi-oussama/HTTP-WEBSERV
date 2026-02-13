@@ -293,25 +293,7 @@ void Server::run()
             }
         }
     }
-	free_files();
 }
-
-void Server::free_files()
-{
-	ResponseMap::iterator i;
-
-	for (i = pending_responses.begin(); i != pending_responses.end(); i++)
-	{
-		if (i->second.is_reg)
-		{
-			delete i->second.file;
-			delete[] i->second.buff;
-		}
-		else if (i->second.d)
-			closedir(i->second.d);
-	}
-}
-
 
 Server::~Server()
 {

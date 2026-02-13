@@ -162,7 +162,7 @@ curl -v http://localhost:8080/
 
 **Test a POST Request (Upload):**
 ```bash
-    curl -v -X POST -F "file=@/path/to/your/testfile.txt" http://localhost:8080/upload-endpoint
+curl -v -X POST -F "file=@/path/to/your/testfile.txt" http://localhost:8080/upload-endpoint
 ```
 
 **Stress Testing:**

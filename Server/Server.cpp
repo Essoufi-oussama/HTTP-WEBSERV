@@ -50,7 +50,12 @@ void Server::print_client_addr(ClientData& data)
 
 void Server::safe_close(int fd) 
 {
-    if (fd == -1) 
+    if (client_map[fd].is_cgi && cgi_count)
+    {
+        cgi_count--;
+        std::cout << "cgi_ended" << std::endl;
+    }
+    if (fd == -1)
         return;
     ClientDataMap::iterator it = client_map.find(fd);
     if(it == client_map.end())

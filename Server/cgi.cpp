@@ -199,7 +199,6 @@ void Server::cgi_response(int fd)
                 client_map[fd].cgi_data.cache = -1;
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
                 client_map[fd].cgi_data.cgi_output.clear();
-                cgi_count--;
                 throw err;
             }
             client_map[fd].cgi_data.first = true;
@@ -215,7 +214,6 @@ void Server::cgi_response(int fd)
             client_map[fd].cgi_data.cache = -1;
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
             client_map[fd].cgi_data.cgi_output.clear();
-            cgi_count--;
             throw 500;
         }
         return;
@@ -224,7 +222,6 @@ void Server::cgi_response(int fd)
     if (len == 0)
     {
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
-        cgi_count--;
         close(client_map[fd].cgi_data.read_fd);
         if (WIFSIGNALED(status))
         {
@@ -264,7 +261,7 @@ void Server::cgi_response(int fd)
         }
         close(client_map[fd].cgi_data.cache);
         client_map[fd].cgi_data.cache = -1;
-        client_map[fd].cgi_finish = true;
+        client_map[fd].cgi_finish = true;        
         return;
     }
     else if (len == -1)
@@ -294,6 +291,7 @@ void Server::cgi(int fd)
         return;
     }
     Location *l;
+    cgi_count++;
     l = check_location(client_map[fd].server_fd, client_map[fd].path);
     client_map[fd].cgi_data.req_cgi_file = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
     std::string path = client_map[fd].cgi_data.req_cgi_file;
@@ -304,14 +302,20 @@ void Server::cgi(int fd)
     {
         in_fd = open(client_map[fd].cgi_data.cgi_filename.c_str(), O_RDONLY);
         if (in_fd == -1)
+        {
+            
             throw 500;
+        }
         std::remove(client_map[fd].cgi_data.cgi_filename.c_str());
         client_map[fd].cgi_data.cgi_filename.clear();
     }
     std::string executable;
     size_t p = path.find_last_of('.');
     if (p == npos)
+    {
+        
         throw 500;
+    }
     std::string exet = path.substr(p);
     char **env = create_env(client_map[fd], server_map[client_map[fd].server_fd], l);
     executable = server_map[client_map[fd].server_fd].cgi_exe_path[exet];
@@ -322,6 +326,7 @@ void Server::cgi(int fd)
         for (int i = 0; env[i]; i++)
             delete[] env[i];
         delete[] env;
+        
         throw 500;
     }
     fcntl(p_fd[0], F_SETFL, O_NONBLOCK);
@@ -335,6 +340,7 @@ void Server::cgi(int fd)
         close(p_fd[1]);
         close(p_fd[0]);
         close(in_fd);
+        
         throw 500;
     }
     else if (client_map[fd].cgi_data.pid == 0)
@@ -381,7 +387,6 @@ void Server::cgi(int fd)
     }
     else
     {
-        cgi_count++;
         close(p_fd[1]);
         if(in_fd != -1)
             close(in_fd);
@@ -394,7 +399,7 @@ void Server::cgi(int fd)
         client_map[fd].cgi_data.cache = open(client_map[fd].cgi_data.cgi_output.c_str(), O_CREAT | O_RDWR | O_APPEND, 0666);
         if (client_map[fd].cgi_data.cache == -1)
         {
-            cgi_count--;
+            
             kill(client_map[fd].cgi_data.pid, SIGKILL);
             waitpid(client_map[fd].cgi_data.pid, NULL, 0);
             close(client_map[fd].cgi_data.read_fd);

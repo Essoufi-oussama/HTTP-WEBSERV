@@ -1,7 +1,6 @@
 #include "../Webserv.hpp"
 
 
-
 void extract_size(ClientData& data)
 {
     std::string& buff = data.req_data.chunk_buffer;

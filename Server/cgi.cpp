@@ -407,7 +407,7 @@ void Server::cgi(int fd)
             close(client_map[fd].cgi_data.read_fd);
             client_map[fd].cgi_data.read_fd = -1;
             perror("open: ");
-            throw 500;
+            throw 500; 
         }
     }
 }

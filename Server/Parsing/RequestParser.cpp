@@ -189,8 +189,13 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data, Server_data& s
     if (elements.find("host") != elements.end())
     {
         std::string& host = elements["host"];
-        if (host != server.host &&  server.host != "0.0.0.0")
+        std::string srv_host = server.host + ":" + server.port;
+        if (host != srv_host && 
+            !(server.host == "127.0.0.1" && host == "localhost:" + server.port) &&
+            !(server.host == "localhost" && host == "127.0.0.1:" + server.port)) {
+            
             throw 404;
+        }
     }
     StringMap::iterator transfer_encoding = elements.find("transfer-encoding");
     if (transfer_encoding != elements.end())

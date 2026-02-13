@@ -247,7 +247,6 @@ void Server::run()
     struct epoll_event events[MAX_EVENTS];
 	time_t	timestamp;
 
-	std::cout << "\x1b[31mREMOVE LINE 96 AND 97 FROM session.cpp\x1b[39m" << std::endl;
     signal(SIGINT, siginthandler);
 	users.insert(std::make_pair("user", "password"));
 	std::time(&timestamp);

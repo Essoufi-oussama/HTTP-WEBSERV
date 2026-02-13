@@ -55,10 +55,7 @@ bool Server::login(int fd, File &file)
 			client_map[fd].write_buffer = "HTTP/1.0 ";
 			client_map[fd].write_buffer += "302" ; 
 			client_map[fd].write_buffer += " Found\r\nLocation: ";
-			if (!server_map[client_map[fd].server_fd].login_reder.empty())
-				client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_reder;
-			else
-				client_map[fd].write_buffer += "/";
+			client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_reder;
 			client_map[fd].write_buffer += "\r\n";
 			if (client_map[fd].keep_alive)
 				client_map[fd].write_buffer += "Connection: keep-alive\r\n";
@@ -104,10 +101,7 @@ bool Server::login_required(int fd, File &file)
 		client_map[fd].write_buffer = "HTTP/1.0 ";
 		client_map[fd].write_buffer += "302" ; 
 		client_map[fd].write_buffer += " Found\r\nLocation: ";
-		if (!server_map[client_map[fd].server_fd].login_route.empty())
-			client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_route;
-		else
-			client_map[fd].write_buffer += "/login";
+		client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_route;
 		client_map[fd].write_buffer += "\r\n";
 		if (client_map[fd].keep_alive)
 			client_map[fd].write_buffer += "Connection: keep-alive\r\n";

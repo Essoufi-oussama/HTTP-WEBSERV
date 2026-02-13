@@ -254,7 +254,7 @@ bool valid_index(Location *l, File &file)
 void Server::pending_response(int fd)
 {
 	ssize_t			tmp = 0;
-	size_t			bytes = 0;
+	ssize_t			bytes = 0;
 	File			&file = pending_responses[fd];
 	const char 		*buff;
 
@@ -267,19 +267,6 @@ void Server::pending_response(int fd)
 		tmp = send(fd, buff + file.bytes_sent, file.bytes_to_send - file.bytes_sent, MSG_NOSIGNAL);
 		if (tmp == -1)
 		{
-			if (file.is_reg)
-			{
-				if (!file.is_head)
-				{
-					delete file.file;
-					delete[] file.buff;
-				}
-				if (file.is_cgi)
-					remove(client_map[fd].cgi_data.cgi_output.c_str());
-			}
-			else if (file.d)
-				closedir(file.d);
-			pending_responses.erase(fd);
 			safe_close(fd);
 			return ;
 		}
@@ -288,7 +275,6 @@ void Server::pending_response(int fd)
 	}
 	if (file.is_del)
 	{
-		pending_responses.erase(fd);
 		if (client_map[fd].keep_alive)
 			keep_alive(fd);
 		else
@@ -296,7 +282,6 @@ void Server::pending_response(int fd)
 	}
 	else if (file.is_error)
 	{
-		pending_responses.erase(fd);
 		safe_close(fd);
 	}
 	else if (file.is_autoindex)
@@ -306,12 +291,10 @@ void Server::pending_response(int fd)
 		file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)
 		{
-			pending_responses.erase(fd);
 			safe_close(fd);
 		}
 		else if (file.d == NULL && file.bytes_to_send == file.bytes_sent)
 		{
-			pending_responses.erase(fd);
 			if (client_map[fd].keep_alive)
 				keep_alive(fd);
 			else
@@ -325,11 +308,15 @@ void Server::pending_response(int fd)
 		{
 			file.file = new(std::nothrow) std::ifstream;
 			if (file.file == NULL)
+			{
+				pending_responses.erase(fd);
 				throw 500;
-			file.file->open(file.filename);
+			}
+			file.file->open(file.filename.c_str());
 			file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
 			if (file.buff == NULL)
 			{
+				pending_responses.erase(fd);
 				delete file.file;
 				throw 500;
 			}
@@ -337,13 +324,8 @@ void Server::pending_response(int fd)
 		}
 		file.file->read(file.buff, RESPONSE_BUFFER_SIZE);
 		bytes = file.file->gcount();
-		if (bytes == 0)
+		if (bytes <= 0)
 		{
-			delete file.file;
-			delete[] file.buff;
-			if (file.is_cgi)
-				remove(client_map[fd].cgi_data.cgi_output.c_str());
-			pending_responses.erase(fd);
 			if (client_map[fd].keep_alive)
 				keep_alive(fd);
 			else
@@ -354,11 +336,6 @@ void Server::pending_response(int fd)
 		file.bytes_sent = send(fd, file.buff, bytes, MSG_NOSIGNAL);
 		if (file.bytes_sent == -1)
 		{
-			delete file.file;
-			delete[] file.buff;
-			if (file.is_cgi)
-				remove(client_map[fd].cgi_data.cgi_output.c_str());
-			pending_responses.erase(fd);
 			safe_close(fd);
 			return ;
 		}
@@ -390,7 +367,6 @@ void Server::sending_cgi_response(int fd)
 	file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 	if (file.bytes_sent == -1)
 	{
-		remove(client_map[fd].cgi_data.cgi_output.c_str());
         safe_close(fd);
 		return ;
 	}
@@ -429,6 +405,8 @@ void Server::write_events(int fd)
 			return ;
 		client_map[fd].method = "GET";
 	}
+	else if (client_map[fd].req_data.session_body && client_map[fd].path != server_map[client_map[fd].server_fd].login_route)
+		throw 400;
 	l = check_location(client_map[fd].server_fd, client_map[fd].path);
 	if (l->login)
 	{
@@ -462,7 +440,6 @@ void Server::write_events(int fd)
 				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 				if (file.bytes_sent == -1)
 				{
-					closedir(file.d);
 					safe_close(fd);
 					return ;
 				}
@@ -583,6 +560,8 @@ void Server::write_events(int fd)
 			pending_responses.insert(std::make_pair(fd, file));
 			return ;
 		}
+		else
+			throw 404;
 	}
 	throw 400;
 }

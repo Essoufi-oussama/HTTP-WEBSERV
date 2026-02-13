@@ -14,17 +14,6 @@ str itostring(long long number);
 std::string err_page(size_t err_code, std::string message);
 std::string http_status_text(int code);
 
-class Webserv
-{
-    private:
-        Parser data;
-    public:
-        Webserv(int ac, char **av);
-        // ~Webserv();
-        // Webserv(const Webserv &obj);
-        // Webserv &operator=(const Webserv &obj);
-};
-
 #define RESPONSE_BUFFER_SIZE 65000
 
 str get_random_tokken();
@@ -46,7 +35,7 @@ class File
 			is_autoindex = false;
 			is_exec = false;
 			is_reg = false;
-			is_head = false;
+			is_head = true;
 			d = NULL;
 			is_del = false;
 		}
@@ -163,6 +152,7 @@ class Server
 		bool login_required(int fd, File &file);
 		bool login(int fd, File &file);
 		bool token_validity(str tokken);
+		bool valid_error_page(int fd, int code);
 		Token	new_tokken();
 		str get_cookie_value(int fd, str cookie);
 		void set_cookie(int fd, str &key, str &val);
@@ -176,8 +166,8 @@ class Server
         bool feed(ClientData& data);
         void valid_request_line(const std::string& buffer, size_t& headers_start, ClientData& data);
         void valid_method(ClientData& data);
-        void initialise_post_request(ClientData& client_data);
-		void initialise_upload_request(ClientData& data);
+        void initialise_post_request(ClientData& client_data, int fd);
+		void initialise_upload_request(ClientData& data, int fd);
 		void print_client_addr(ClientData& data);
 		void  initialise_session_body(ClientData& data);
 		void timeout_inactive_clients();

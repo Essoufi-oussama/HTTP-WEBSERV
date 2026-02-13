@@ -18,6 +18,22 @@ void Server::keep_alive(int fd)
     event.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
     event.data.fd = fd;
     epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
+	if (pending_responses.find(fd) != pending_responses.end())
+	{
+		if (pending_responses[fd].is_reg)
+		{
+			if (pending_responses[fd].is_cgi)
+				remove(client_map[fd].cgi_data.cgi_output.c_str());
+			if (!pending_responses[fd].is_head)
+			{
+				delete pending_responses[fd].file;
+				delete[] pending_responses[fd].buff;
+			}
+		}
+		if (pending_responses[fd].d)
+			closedir(pending_responses[fd].d);
+		pending_responses.erase(fd);
+	}
 }
 
 void Server::print_client_addr(ClientData& data)
@@ -53,13 +69,30 @@ void Server::safe_close(int fd)
     if (!client_map[fd].cgi_data.cgi_output.empty())
         std::remove(client_map[fd].cgi_data.cgi_output.c_str());
     bool incomplete_octet_stream = (data.upload.is_octet_stream && ((data.req_data.is_chunked && data.req_data.state != CHUNKING_DONE ) || (!data.req_data.is_chunked && data.req_data.bytes_received < data.req_data.content_length)));
-    if (data.req_data.is_upload && (data.upload.state != DONE  || incomplete_octet_stream))
+    bool incomplete_multipart = (!data.upload.is_octet_stream && data.upload.state != DONE);
+    if (data.req_data.is_upload && (incomplete_multipart || incomplete_octet_stream))
     {
         for (size_t i = 0; i < data.upload.filenames.size(); i++)
         {
             std::remove(data.upload.filenames[i].c_str());
         }
-    } 
+    }
+	if (pending_responses.find(fd) != pending_responses.end())
+	{
+		if (pending_responses[fd].is_reg)
+		{
+			if (pending_responses[fd].is_cgi)
+				remove(client_map[fd].cgi_data.cgi_output.c_str());
+			if (!pending_responses[fd].is_head)
+			{
+				delete pending_responses[fd].file;
+				delete[] pending_responses[fd].buff;
+			}
+		}
+		if (pending_responses[fd].d)
+			closedir(pending_responses[fd].d);
+		pending_responses.erase(fd);
+	}
     client_map.erase(fd);
     close(fd);
 }
@@ -160,6 +193,18 @@ void Server::timeout_inactive_clients()
     }
 }
 
+bool Server::valid_error_page(int fd, int code)
+{
+	if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
+	{
+		if (!access(server_map[client_map[fd].server_fd].err_pages[code].c_str(), R_OK))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void Server::send_error_page(int fd, int code)
 {
     if (client_map.find(fd) == client_map.end())
@@ -169,7 +214,7 @@ void Server::send_error_page(int fd, int code)
     print_client_addr(client_map[fd]);
     std::cout << ' ' << data.method << ' ' << data.path << ' ' << code << (data.is_cgi ? "CGI" : "") << '\n';
     File file;
-    if (server_map[client_map[fd].server_fd].err_pages.find(code) != server_map[client_map[fd].server_fd].err_pages.end())
+    if (valid_error_page(fd, code))
     {
         file.filename = server_map[client_map[fd].server_fd].err_pages[code];
         file.file_stat();
@@ -202,6 +247,7 @@ void Server::run()
     struct epoll_event events[MAX_EVENTS];
 	time_t	timestamp;
 
+	std::cout << "\x1b[31mREMOVE LINE 96 AND 97 FROM session.cpp\x1b[39m" << std::endl;
     signal(SIGINT, siginthandler);
 	users.insert(std::make_pair("user", "password"));
 	std::time(&timestamp);
@@ -216,10 +262,12 @@ void Server::run()
             {
                 if (events[i].events & EPOLLIN)
                     read_events(fd);
-                if (events[i].events & EPOLLOUT)
+                else if (events[i].events & EPOLLOUT)
                 {
                     if (pending_responses.find(fd) != pending_responses.end())
+                    {
                         pending_response(fd);
+                    }
                     else
                     {
                         if (client_map[fd].is_cgi)
@@ -236,7 +284,9 @@ void Server::run()
                         client_map[fd].last_activity = std::time(NULL);
                 }
                 else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
+                {
                     disconnect_events(fd);
+                }
             }
             catch(int code)
             {
@@ -266,7 +316,6 @@ void Server::free_files()
 
 Server::~Server()
 {
-    std::cout << "\nClosing server\n";
     std::vector<int> fds;
 
     for (ClientDataMap::iterator it = client_map.begin();
@@ -283,7 +332,8 @@ Server::~Server()
     {
         epoll_ctl(epoll_fd, EPOLL_CTL_DEL, it->first, NULL);
         close(it->first);
-        it = server_map.erase(it);
+        server_map.erase(it++);
     }
+    std::cout << "\nClosing server\n";
     close(epoll_fd);
 }

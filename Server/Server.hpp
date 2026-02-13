@@ -103,7 +103,7 @@ struct ClientData
     std::string write_buffer;
     std::string path;
     std::string method;
-    std::time_t last_activity; // <----- update evey time i write
+    std::time_t last_activity;
     cgiData cgi_data;
     StringMap headers;
     UploadHandler upload;
@@ -119,3 +119,4 @@ typedef std::map<int, Server_data> ServerMap;
 
 bool check_nph(std::string file);
 void trigger_alarm();
+bool handle_post_request(ClientData& client_data);

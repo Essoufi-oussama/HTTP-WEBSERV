@@ -1,28 +1,12 @@
 #include "Parser.hpp"
 #include "../../Webserv.hpp"
 
-void check_dot(std::string path)
-{
-    std::vector<std::string> tmp;
-    split(tmp, path, "/");
-    for (size_t i = 0; i < tmp.size(); i++)
-    {
-        if (tmp[i] == "..")
-            throw 403;
-    }
-}
-
 bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, ClientData& client)
 {
     std::vector<std::string> allowed_extensions;
     std::string extension;
     size_t info_slash = npos;
 
-    if (path.find("//") != npos)
-	{
-        throw 400;
-	}
-	check_dot(path);
     if (loc->allowed_exe.empty())
     {
         for (StringMap::iterator it = srv.cgi_exe_path.begin(); it != srv.cgi_exe_path.end(); it++)
@@ -76,7 +60,10 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
 void Server::valid_method(ClientData& data)
 {
     std::string& method = data.method;
-    std::vector<std::string> valid = {"GET", "POST", "DELETE"};
+    std::vector<std::string> valid;
+    valid.push_back("GET");
+    valid.push_back("POST");
+    valid.push_back("DELETE");
     if(std::find(valid.begin(), valid.end(), method) == valid.end())
         throw 405;
     Location* location = check_location(data.server_fd, data.path);

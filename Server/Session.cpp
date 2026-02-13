@@ -93,8 +93,6 @@ bool Server::login_required(int fd, File &file)
 	str			token;
 	Location	*login_location;
 	
-	if (server_map[client_map[fd].server_fd].login_route.empty())//// <<<---------------- remove;
-		server_map[client_map[fd].server_fd].login_route = "/login";
 	token = get_cookie_value(fd, "session_token");
 	if (token_validity(token))
 		return  true;

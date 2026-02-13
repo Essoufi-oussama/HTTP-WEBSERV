@@ -3,7 +3,7 @@
 # Webserv
 
 ## Description
-    A custom HTTP webserver implemented in cpp 98.
+A custom HTTP webserver implemented in cpp 98.
 
 **Overview:** webserv is an custom HTTP non blocking server using `epoll` and using TCP socket for  communecation, implementing (GET, POST, DELETE) requests and CGI for executing scriptes based on extension.
 

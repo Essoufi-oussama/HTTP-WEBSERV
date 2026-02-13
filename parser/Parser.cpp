@@ -658,6 +658,16 @@ void Parser::server_parse(size_t& i)
         srv.cgi_exe_path[".sh"] = "/bin/bash";
     if (srv.cgi_exe_path.find(".php") == srv.cgi_exe_path.end())
         srv.cgi_exe_path[".php"] = "/bin/php-cgi";
+    if (srv.login_reder.empty())
+    {
+        srv.login_reder = "/";
+        srv.is_login_reder = true;
+    }
+    if (srv.login_route.empty())
+    {
+        srv.login_route = "/login";
+        srv.is_login_route = true;
+    }
     servers.push_back(srv);
     if (srv.host_port.size())
     {

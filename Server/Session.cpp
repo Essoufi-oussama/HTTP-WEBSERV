@@ -55,10 +55,7 @@ bool Server::login(int fd, File &file)
 			client_map[fd].write_buffer = "HTTP/1.0 ";
 			client_map[fd].write_buffer += "302" ; 
 			client_map[fd].write_buffer += " Found\r\nLocation: ";
-			if (!server_map[client_map[fd].server_fd].login_reder.empty())
-				client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_reder;
-			else
-				client_map[fd].write_buffer += "/";
+			client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_reder;
 			client_map[fd].write_buffer += "\r\n";
 			if (client_map[fd].keep_alive)
 				client_map[fd].write_buffer += "Connection: keep-alive\r\n";
@@ -100,14 +97,11 @@ bool Server::login_required(int fd, File &file)
 	{
 		login_location = check_location(client_map[fd].server_fd ,server_map[client_map[fd].server_fd].login_route);
 		if (login_location->login)
-			throw 404;
+			throw 500;
 		client_map[fd].write_buffer = "HTTP/1.0 ";
 		client_map[fd].write_buffer += "302" ; 
 		client_map[fd].write_buffer += " Found\r\nLocation: ";
-		if (!server_map[client_map[fd].server_fd].login_route.empty())
-			client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_route;
-		else
-			client_map[fd].write_buffer += "/login";
+		client_map[fd].write_buffer += server_map[client_map[fd].server_fd].login_route;
 		client_map[fd].write_buffer += "\r\n";
 		if (client_map[fd].keep_alive)
 			client_map[fd].write_buffer += "Connection: keep-alive\r\n";
@@ -145,9 +139,17 @@ str get_random_tokken()
 	str tokken;
 	unsigned char buff[16];
 	int fd;
+	ssize_t ret;
 
 	fd = open("/dev/urandom", O_RDONLY);
-	read(fd, buff, 16);
+	if (fd < 0)
+		throw 500;
+	ret = read(fd, buff, 16);
+	if (ret <= 0)
+	{
+		close(fd);
+		throw 500;
+	}
 	close(fd);
 	for (int i = 0; i < 16; i++)
 		tokken += base16(buff[i]);

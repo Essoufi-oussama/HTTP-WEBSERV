@@ -267,7 +267,7 @@ void Server::run()
                     {
                         pending_response(fd);
                     }
-                    else
+                    else if(client_map.find(fd) != client_map.end())
                     {
                         if (client_map[fd].is_cgi)
                         {

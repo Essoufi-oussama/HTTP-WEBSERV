@@ -317,15 +317,15 @@ void Server::pending_response(int fd)
 			file.file->open(file.filename.c_str());
 			if (file.file->fail())
 			{
-				pending_responses.erase(fd);
 				delete file.file;
+				pending_responses.erase(fd);
 				throw 500;
 			}
 			file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
 			if (file.buff == NULL)
 			{
-				pending_responses.erase(fd);
 				delete file.file;
+				pending_responses.erase(fd);
 				throw 500;
 			}
 			file.is_head = false;

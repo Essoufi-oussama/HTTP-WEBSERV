@@ -50,6 +50,8 @@ str get_file_form_uri(str &location, str &uri, str &root)
 str	size_of_all_links_in_autoindex(str &path, str client_path)
 {
 	DIR *d = opendir(path.c_str());
+	if (!d)
+		throw 500;
 	dirent *rent;
 	size_t s = 0;
 	
@@ -313,6 +315,12 @@ void Server::pending_response(int fd)
 				throw 500;
 			}
 			file.file->open(file.filename.c_str());
+			if (file.file->fail())
+			{
+				pending_responses.erase(fd);
+				delete file.file;
+				throw 500;
+			}
 			file.buff = new(std::nothrow) char[RESPONSE_BUFFER_SIZE];
 			if (file.buff == NULL)
 			{

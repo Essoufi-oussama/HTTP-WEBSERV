@@ -145,9 +145,17 @@ str get_random_tokken()
 	str tokken;
 	unsigned char buff[16];
 	int fd;
+	ssize_t ret;
 
 	fd = open("/dev/urandom", O_RDONLY);
-	read(fd, buff, 16);
+	if (fd < 0)
+		throw 500;
+	ret = read(fd, buff, 16);
+	if (ret <= 0)
+	{
+		close(fd);
+		throw 500;
+	}
 	close(fd);
 	for (int i = 0; i < 16; i++)
 		tokken += base16(buff[i]);

@@ -195,6 +195,7 @@ void Server::cgi_response(int fd)
                 kill(client_map[fd].cgi_data.pid, SIGKILL);
                 waitpid(client_map[fd].cgi_data.pid, NULL, 0);
                 close(client_map[fd].cgi_data.read_fd);
+                client_map[fd].cgi_data.read_fd = -1;
                 close(client_map[fd].cgi_data.cache);
                 client_map[fd].cgi_data.cache = -1;
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
@@ -210,6 +211,7 @@ void Server::cgi_response(int fd)
             kill(client_map[fd].cgi_data.pid, SIGKILL);
             waitpid(client_map[fd].cgi_data.pid, NULL, 0);
             close(client_map[fd].cgi_data.read_fd);
+            client_map[fd].cgi_data.read_fd = -1;
             close(client_map[fd].cgi_data.cache);
             client_map[fd].cgi_data.cache = -1;
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
@@ -223,6 +225,7 @@ void Server::cgi_response(int fd)
     {
         waitpid(client_map[fd].cgi_data.pid, &status, 0);
         close(client_map[fd].cgi_data.read_fd);
+        client_map[fd].cgi_data.read_fd = -1;
         if (WIFSIGNALED(status))
         {
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
@@ -347,7 +350,15 @@ void Server::cgi(int fd)
     {
         close(epoll_fd);
         for (std::map<int, ClientData>::iterator it = client_map.begin(); it != client_map.end(); it++)
+        {
             close(it->first);
+            if (it->second.cgi_data.read_fd != -1)
+                close(it->second.cgi_data.read_fd);
+            if (it->second.cgi_data.cache != -1)
+                close(it->second.cgi_data.cache);
+            if (it->second.cgi_data.cgi_fd != -1)
+                close(it->second.cgi_data.cgi_fd);
+        }
         for (std::map<int, Server_data>::iterator it = server_map.begin(); it != server_map.end(); it++)
             close(it->first);
         signal(SIGALRM, sigalarm_trigger);
@@ -403,6 +414,7 @@ void Server::cgi(int fd)
             kill(client_map[fd].cgi_data.pid, SIGKILL);
             waitpid(client_map[fd].cgi_data.pid, NULL, 0);
             close(client_map[fd].cgi_data.read_fd);
+            client_map[fd].cgi_data.read_fd = -1;
             perror("open: ");
             throw 500;
         }

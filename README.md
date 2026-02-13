@@ -38,21 +38,20 @@ you can also configure:
   <li>Client body size limits <code>client_max_body_size 1k;</code></li>
   <li>Login route in case of session usage<code>login_route /login;</code></li>
   <li>Login rederection in case of session usage <code>login_route /login;</code></li>
-  <li>Routing rules <code>location /route</code></li>
-</ul>
-
-For Routing rules you can configure:
-<ul>
-  <li>The Root of your router <code>root /[path];</code></li>
-  <li>CGI availability <code>cgi [on | off];</code></li>
-  <li>Allowed CGI exetensions <code>allowd_exe [.py, .sh, .php];</code></li>
-  <li>Enabling or disabling directory listing <code>autoindex [on | off];</code></li>
-  <li>Default file to serve when the requested resource is a directory <code>index file1.html file2.php ...;</code></li>
-  <li>Uploading files from the clients to the server is authorized or not <code>upload [on | off];</code></li>
-  <li>Upload storage location <code>upload_location /[path];</code></li>
-  <li>HTTP redirection <code>return 301 | 302 [path];</code></li>
-  <li>List of accepted HTTP methods for the route <code>allowed_methods [GET, POST, DELETE];</code></li>
-  <li>Login protected <code>login [on |off];</code></li>
+  <li>Routing rules <code>location /route</code>
+    <ul>
+    <li>The Root of your router <code>root /[path];</code></li>
+    <li>CGI availability <code>cgi [on | off];</code></li>
+    <li>Allowed CGI exetensions <code>allowd_exe [.py, .sh, .php];</code></li>
+    <li>Enabling or disabling directory listing <code>autoindex [on | off];</code></li>
+    <li>Default file to serve when the requested resource is a directory <code>index file1.html file2.php ...;</code></li>
+    <li>Uploading files from the clients to the server is authorized or not <code>upload [on | off];</code></li>
+    <li>Upload storage location <code>upload_location /[path];</code></li>
+    <li>HTTP redirection <code>return 301 | 302 [path];</code></li>
+    <li>List of accepted HTTP methods for the route <code>allowed_methods [GET, POST, DELETE];</code></li>
+    <li>Login protected <code>login [on |off];</code></li>
+  </ul>
+  </li>
 </ul>
 
 

@@ -130,12 +130,12 @@ typedef std::map<int, File> ResponseMap;
 class Server
 {
     public:
-        Server();
         Server(std::vector<Server_data>& server_configs);
         ~Server();
         void run(); 
     private:
         int epoll_fd;
+        size_t cgi_count;
         ClientDataMap client_map;
         ServerMap server_map;
 		ResponseMap pending_responses;

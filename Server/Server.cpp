@@ -107,7 +107,7 @@ void Server::disconnect_events(int fd)
     }
 }
 
-Server::Server(std::vector<Server_data>& server_configs)
+Server::Server(std::vector<Server_data>& server_configs) : cgi_count(0)
 {
     epoll_fd = epoll_create(69);
     if (epoll_fd == -1)
@@ -267,7 +267,7 @@ void Server::run()
                     {
                         pending_response(fd);
                     }
-                    else
+                    else if(client_map.find(fd) != client_map.end())
                     {
                         if (client_map[fd].is_cgi)
                         {

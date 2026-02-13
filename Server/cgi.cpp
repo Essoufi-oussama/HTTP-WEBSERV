@@ -21,7 +21,6 @@ char *ft_strdup(std::string str)
     }
     catch (const std::exception& e)
     {
-        std::cerr << "new\n";
         throw 500;
     }
     while (i < len)
@@ -217,7 +216,6 @@ void Server::cgi_response(int fd)
             client_map[fd].cgi_data.cache = -1;
             std::remove(client_map[fd].cgi_data.cgi_output.c_str());
             client_map[fd].cgi_data.cgi_output.clear();
-            std::cerr << "write\n";
             throw 500;
         }
         return;
@@ -235,10 +233,7 @@ void Server::cgi_response(int fd)
             if ((WTERMSIG(status) == SIGALRM || WTERMSIG(status) == SIGKILL))
                 throw 504;
             else
-            {
-                std::cerr << "signal\n";
                 throw 500;
-            }
         }
         else
         {
@@ -246,7 +241,6 @@ void Server::cgi_response(int fd)
             {
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
                 client_map[fd].cgi_data.cgi_output.clear();
-                std::cerr << "exit status\n";
                 throw 500;
             }
         }
@@ -265,7 +259,6 @@ void Server::cgi_response(int fd)
                 client_map[fd].cgi_data.cache = -1;
                 std::remove(client_map[fd].cgi_data.cgi_output.c_str());
                 client_map[fd].cgi_data.cgi_output.clear();
-                std::cerr << "write\n";
                 throw 500;
             }
         }
@@ -309,20 +302,14 @@ void Server::cgi(int fd)
     {
         in_fd = open(client_map[fd].cgi_data.cgi_filename.c_str(), O_RDONLY);
         if (in_fd == -1)
-        {
-            std::cerr << "open\n";
             throw 500;
-        }
         std::remove(client_map[fd].cgi_data.cgi_filename.c_str());
         client_map[fd].cgi_data.cgi_filename.clear();
     }
     std::string executable;
     size_t p = path.find_last_of('.');
     if (p == npos)
-    {
-        std::cerr << "dot\n";
         throw 500;
-    }
     std::string exet = path.substr(p);
     char **env = create_env(client_map[fd], server_map[client_map[fd].server_fd], l);
     executable = server_map[client_map[fd].server_fd].cgi_exe_path[exet];
@@ -415,7 +402,6 @@ void Server::cgi(int fd)
         client_map[fd].cgi_data.cache = open(client_map[fd].cgi_data.cgi_output.c_str(), O_CREAT | O_RDWR | O_APPEND, 0666);
         if (client_map[fd].cgi_data.cache == -1)
         {
-            
             kill(client_map[fd].cgi_data.pid, SIGKILL);
             waitpid(client_map[fd].cgi_data.pid, NULL, 0);
             close(client_map[fd].cgi_data.read_fd);

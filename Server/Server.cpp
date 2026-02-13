@@ -50,11 +50,6 @@ void Server::print_client_addr(ClientData& data)
 
 void Server::safe_close(int fd) 
 {
-    if (client_map[fd].is_cgi && cgi_count)
-    {
-        cgi_count--;
-        std::cout << "cgi_ended" << std::endl;
-    }
     if (fd == -1)
         return;
     ClientDataMap::iterator it = client_map.find(fd);
@@ -112,7 +107,7 @@ void Server::disconnect_events(int fd)
     }
 }
 
-Server::Server(std::vector<Server_data>& server_configs) : cgi_count(0)
+Server::Server(std::vector<Server_data>& server_configs)
 {
     epoll_fd = epoll_create(69);
     if (epoll_fd == -1)

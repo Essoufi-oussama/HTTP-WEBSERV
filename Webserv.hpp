@@ -135,7 +135,6 @@ class Server
         void run(); 
     private:
         int epoll_fd;
-        size_t cgi_count;
         ClientDataMap client_map;
         ServerMap server_map;
 		ResponseMap pending_responses;

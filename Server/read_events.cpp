@@ -75,7 +75,7 @@ void make_client_writable(int fd,  int epoll_fd)
 {
     epoll_event event;
     memset(&event, 0, sizeof(event));
-    event.events = EPOLLOUT | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
+    event.events = EPOLLOUT | EPOLLHUP | EPOLLERR;
     event.data.fd = fd;
     epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
 }
@@ -140,7 +140,7 @@ void Server::add_new_connection(int server_fd)
         client_map.insert(std::make_pair(client_fd, client_data));
         struct   epoll_event server_events;
         server_events.data.fd = client_fd;
-        server_events.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
+        server_events.events = EPOLLIN | EPOLLHUP | EPOLLERR;
         epoll_ctl(epoll_fd, EPOLL_CTL_ADD, client_fd, &server_events);
         std::cout << "New client connection: ";
         print_client_addr(client_data);  

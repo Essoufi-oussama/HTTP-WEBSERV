@@ -15,7 +15,7 @@ void Server::keep_alive(int fd)
 	client_map.erase(fd);
 	client_map.insert(std::make_pair(fd, new_client));
     memset(&event, 0, sizeof(event));
-    event.events = EPOLLIN | EPOLLRDHUP | EPOLLHUP | EPOLLERR;
+    event.events = EPOLLIN | EPOLLHUP | EPOLLERR;
     event.data.fd = fd;
     epoll_ctl(epoll_fd, EPOLL_CTL_MOD, fd, &event);
 	if (pending_responses.find(fd) != pending_responses.end())
@@ -282,7 +282,7 @@ void Server::run()
                     if (client_map.find(fd) != client_map.end())
                         client_map[fd].last_activity = std::time(NULL);
                 }
-                else if(events[i].events & (EPOLLRDHUP | EPOLLHUP | EPOLLERR))
+                else if(events[i].events & (EPOLLHUP | EPOLLERR))
                 {
                     disconnect_events(fd);
                 }

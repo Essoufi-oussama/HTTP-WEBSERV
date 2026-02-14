@@ -19,17 +19,16 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     }
     else
         allowed_extensions = loc->allowed_exe;
-    bool extension = false;
-    for (size_t i = 0; i < allowed_extensions.size(); ++i)
+    bool is_valid = false;
+    for (std::vector<std::string>::iterator it = allowed_extensions.begin(); it != allowed_extensions.end(); it++)
     {
-        const std::string& ext = allowed_extensions[i];
-        size_t dot_pos = path.find(ext);
-        while (dot_pos != npos)
+        size_t ext_pos = path.find(*it);
+        while (ext_pos != npos)
         {
-            size_t end_of_ext = dot_pos + ext.length();
+            size_t end_of_ext = ext_pos + it->length();
             if (end_of_ext == path.length() || path[end_of_ext] == '/')
             {
-                extension = true;
+                is_valid = true;
                 if (end_of_ext < path.length())
                 {
                     client.cgi_data.path_info = path.substr(end_of_ext);
@@ -37,12 +36,12 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
                 }
                 break;
             }
-            dot_pos = path.find(ext, dot_pos + 1);
+            ext_pos = path.find(*it, ext_pos + 1);
         }
-        if (extension) 
+        if (is_valid) 
             break;
     }
-    if (!extension)
+    if (!is_valid)
         return false;
     return true;
 }

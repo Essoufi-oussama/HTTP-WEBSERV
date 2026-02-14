@@ -13,7 +13,7 @@ void Parser::init(int ac, char **av)
         throw std::runtime_error("Webserv: invalid config file extension (expected: .conf)");
     else if (dot_pos != npos && filename.substr(dot_pos) != ".conf")
         throw std::runtime_error("Webserv: invalid config file extension (expected: .conf)");
-    config_file.open(filename);
+    config_file.open(filename.c_str());
     if (!config_file.is_open())
         throw std::runtime_error("Webserv: failed to open \"" + filename + "\": " + strerror(errno));
     while (std::getline(config_file, tmp))

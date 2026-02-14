@@ -11,6 +11,7 @@
             --text: #e5e7eb;
             --muted: #9ca3af;
             --success: #22c55e;
+            --error: #ef4444;
         }
 
         * {
@@ -111,6 +112,28 @@
             100% { opacity: 0.4; }
         }
 
+        /* Toast Widget */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--success);
+            color: #020617;
+            padding: 0.8rem 1.2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
         footer {
             text-align: center;
             color: var(--muted);
@@ -142,8 +165,8 @@
 
     <div class="card">
         <h2>POST / Upload test</h2>
-        <form action="/upload" method="post" enctype="multipart/form-data">
-            <input type="file" name="file">
+        <form id="uploadForm" enctype="multipart/form-data">
+            <input type="file" name="file" required>
             <br>
             <button type="submit">Upload file</button>
         </form>
@@ -163,13 +186,58 @@
 </div>
 
 <script>
-    // Small JS to prove scripts are served correctly
     console.log("Webserv JS loaded");
 
     document.addEventListener("DOMContentLoaded", () => {
         const footer = document.querySelector("footer");
         footer.textContent += " • " + new Date().toLocaleTimeString();
+
+        const form = document.getElementById("uploadForm");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch("/upload", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (response.status === 201) {
+                    showToast("✔ File uploaded successfully (201 Created)");
+                } else {
+                    showToast("✖ Upload failed (" + response.status + ")", true);
+                }
+
+            } catch (error) {
+                showToast("✖ Network error", true);
+            }
+        });
     });
+
+    function showToast(message, isError = false) {
+        const toast = document.createElement("div");
+        toast.className = "toast";
+        toast.textContent = message;
+
+        if (isError) {
+            toast.style.background = getComputedStyle(document.documentElement)
+                .getPropertyValue('--error');
+            toast.style.color = "#fff";
+        }
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => toast.classList.add("show"), 10);
+
+        setTimeout(() => {
+            toast.classList.remove("show");
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
 </script>
+
 </body>
 </html>

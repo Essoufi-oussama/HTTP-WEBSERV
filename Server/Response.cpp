@@ -572,10 +572,10 @@ void Server::write_events(int fd)
 		std::cout << "POST " << client_map[fd].path << std::endl;
 		if (l && l->is_root)
 		{
-			client_map[fd].write_buffer = "HTTP/1.0 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 7";
+			client_map[fd].write_buffer = "HTTP/1.0 201 Created\r\nContent-Type: text/plain";
 			if (client_map[fd].keep_alive)
 				client_map[fd].write_buffer += "\r\nConnection: keep-alive";
-			client_map[fd].write_buffer += "\r\n\r\nSUCCESS";
+			client_map[fd].write_buffer += "\r\n\r\n";
 			file.bytes_to_send = client_map[fd].write_buffer.length();
 			file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
 			if (file.bytes_sent == -1)

@@ -350,16 +350,17 @@ void Server::pending_response(int fd)
 void Server::sending_cgi_response(int fd)
 {
 	File 			file;
+    std::string tmp_headers = client_map[fd].cgi_data.headers;
 
-	file.is_reg = true;
+    file.is_reg = true;
 	file.is_cgi = true;
 	file.is_head = true;
 	file.filename = client_map[fd].cgi_data.cgi_output;
 	file.file_stat();
-	if (!check_nph(client_map[fd].cgi_data.req_cgi_file))
+    if (!check_nph(client_map[fd].cgi_data.req_cgi_file))
 	{
-		client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
-		client_map[fd].write_buffer += "\r\n\r\n";
+        client_map[fd].write_buffer = client_map[fd].cgi_data.headers;
+        client_map[fd].write_buffer += "\r\n\r\n";
 	}
 	else
 	{

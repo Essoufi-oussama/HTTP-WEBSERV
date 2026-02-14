@@ -286,15 +286,12 @@ static void check_file(std::string path)
 
 void Server::cgi(int fd)
 {
-    if (!client_map[fd].cgi_data.cgi_run && cgi_count >= 10)
-        throw 503;
     if (client_map[fd].cgi_data.cgi_run)
     {
         cgi_response(fd);
         return;
     }
     Location *l;
-    cgi_count++;
     l = check_location(client_map[fd].server_fd, client_map[fd].path);
     client_map[fd].cgi_data.req_cgi_file = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
     std::string path = client_map[fd].cgi_data.req_cgi_file;
@@ -305,31 +302,25 @@ void Server::cgi(int fd)
     {
         in_fd = open(client_map[fd].cgi_data.cgi_filename.c_str(), O_RDONLY);
         if (in_fd == -1)
-        {
-            
             throw 500;
-        }
         std::remove(client_map[fd].cgi_data.cgi_filename.c_str());
         client_map[fd].cgi_data.cgi_filename.clear();
     }
     std::string executable;
     size_t p = path.find_last_of('.');
     if (p == npos)
-    {
-        
         throw 500;
-    }
     std::string exet = path.substr(p);
     char **env = create_env(client_map[fd], server_map[client_map[fd].server_fd], l);
     executable = server_map[client_map[fd].server_fd].cgi_exe_path[exet];
     char *arg[] = {(char *)executable.c_str(), (char *)path.c_str(), NULL};
     if (pipe(p_fd) != 0)
     {
+        perror("pipe :");
         close(in_fd);
         for (int i = 0; env[i]; i++)
             delete[] env[i];
         delete[] env;
-        
         throw 500;
     }
     fcntl(p_fd[0], F_SETFL, O_NONBLOCK);
@@ -343,7 +334,6 @@ void Server::cgi(int fd)
         close(p_fd[1]);
         close(p_fd[0]);
         close(in_fd);
-        
         throw 500;
     }
     else if (client_map[fd].cgi_data.pid == 0)
@@ -406,11 +396,12 @@ void Server::cgi(int fd)
         delete[] env;
         client_map[fd].cgi_data.read_fd = p_fd[0];
         client_map[fd].cgi_data.cgi_run = true;
-        client_map[fd].cgi_data.cgi_output = "/tmp/" + itostring(std::time(NULL)) + "_ss";
+        client_map[fd].cgi_data.cgi_output = "/tmp/" + itostring(fd) + "_cgi_ss";
+        while (access(client_map[fd].cgi_data.cgi_filename.c_str(), F_OK) == 0)
+            client_map[fd].cgi_data.cgi_filename +=  "_";
         client_map[fd].cgi_data.cache = open(client_map[fd].cgi_data.cgi_output.c_str(), O_CREAT | O_RDWR | O_APPEND, 0666);
         if (client_map[fd].cgi_data.cache == -1)
         {
-            
             kill(client_map[fd].cgi_data.pid, SIGKILL);
             waitpid(client_map[fd].cgi_data.pid, NULL, 0);
             close(client_map[fd].cgi_data.read_fd);

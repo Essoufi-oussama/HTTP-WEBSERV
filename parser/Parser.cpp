@@ -7,8 +7,13 @@ void Parser::init(int ac, char **av)
         throw std::runtime_error("Webserv: Too many arguments");
     else if (ac < 2)
         throw std::runtime_error("Webserv: please provide a config file");
-    config_file.open(av[1]);
     filename = av[1];
+    size_t dot_pos = filename.find(".");
+    if (dot_pos == npos)
+        throw std::runtime_error("Webserv: invalid config file extension (expected: .conf)");
+    else if (dot_pos != npos && filename.substr(dot_pos) != ".conf")
+        throw std::runtime_error("Webserv: invalid config file extension (expected: .conf)");
+    config_file.open(filename);
     if (!config_file.is_open())
         throw std::runtime_error("Webserv: failed to open \"" + filename + "\": " + strerror(errno));
     while (std::getline(config_file, tmp))

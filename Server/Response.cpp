@@ -228,29 +228,28 @@ str content_type(str &file)
 		return "application/octet-stream";
 }
 
-bool valid_index(Location *l, File &file)
+std::vector <str>::iterator valid_index(Location *l, File &file)
 {
 	str index_filename;
 	str	root;
 
+	std::vector <str>::iterator i;
 	if (file.is_dir && l->is_index)
 	{
 		root = file.filename;
 		if (file.filename[file.filename.length() -1] != '/')
 			root += '/';
-		std::vector <str>::iterator i;
 		for (i = l->index.begin(); i != l->index.end(); i++)
 		{
 			index_filename = root + *i;
 			if (!access(index_filename.c_str(), R_OK))
 			{
-				file.filename = index_filename;
-				file.file_stat();
-				return true;
+				return i;
 			}
 		}
 	}
-	return false;
+	i = l->index.end();
+	return i;
 }
 
 void Server::pending_response(int fd)
@@ -275,17 +274,8 @@ void Server::pending_response(int fd)
 		file.bytes_sent += tmp;
 		return ;
 	}
-	if (file.is_del)
-	{
-		if (client_map[fd].keep_alive)
-			keep_alive(fd);
-		else
-			safe_close(fd);
-	}
-	else if (file.is_error)
-	{
+	if (file.is_error)
 		safe_close(fd);
-	}
 	else if (file.is_autoindex)
 	{
 		list_dir(file.filename, client_map[fd], file);
@@ -348,6 +338,13 @@ void Server::pending_response(int fd)
 			return ;
 		}
 	}
+	else
+	{
+		if (client_map[fd].keep_alive)
+			keep_alive(fd);
+		else
+			safe_close(fd);
+	}
 }
 
 void Server::sending_cgi_response(int fd)
@@ -406,6 +403,7 @@ void Server::write_events(int fd)
 {
 	File			file;
 	Location		*l;
+	std::vector <str>::iterator index_filename;
 
 	if (client_map[fd].path == server_map[client_map[fd].server_fd].login_route && client_map[fd].method == "POST")
 	{
@@ -431,9 +429,37 @@ void Server::write_events(int fd)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			file.file_stat();
-			if ((!file.is_dir && file.is_read) || valid_index(l, file))
+			if ((!file.is_dir && file.is_read))
 			{
 				start_sending_file(fd, file, 200);
+				return ;
+			}
+			else if ((index_filename = valid_index(l, file)) != l->index.end())
+			{
+				client_map[fd].write_buffer = "HTTP/1.0 ";
+				client_map[fd].write_buffer += "302" ; 
+				client_map[fd].write_buffer += " Found\r\nLocation: ";
+				client_map[fd].write_buffer += client_map[fd].path + *index_filename;
+				client_map[fd].write_buffer += "\r\n";
+				if (client_map[fd].keep_alive)
+					client_map[fd].write_buffer += "Connection: keep-alive\r\n";
+				client_map[fd].write_buffer += "Content-Length: 0\r\n\r\n";
+				file.bytes_to_send = client_map[fd].write_buffer.length();
+				file.bytes_sent = send(fd, client_map[fd].write_buffer.c_str(), client_map[fd].write_buffer.length(), MSG_NOSIGNAL);
+				if (file.bytes_sent == -1)
+				{
+					safe_close(fd);
+					return ;
+				}
+				if (file.bytes_to_send == file.bytes_sent)
+				{
+					if (client_map[fd].keep_alive)
+						keep_alive(fd);
+					else
+						safe_close(fd);
+					return ;
+				}
+				pending_responses.insert(std::make_pair(fd, file));
 				return ;
 			}
 			else if (file.is_dir && file.is_read && l->autoindex)

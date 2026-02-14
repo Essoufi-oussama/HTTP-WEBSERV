@@ -29,7 +29,7 @@ void write_cgi_body(ClientData &data)
     if(!data.req_data.is_chunked)
         max_write = data.req_data.content_length - data.req_data.bytes_received;
     else
-        max_write = data.req_data.read_buffer.size();
+        max_write = data.req_data.read_buffer.size(); // don't send ktr mn content-length
     size_t bytes_to_write = std::min(data.req_data.read_buffer.size(), max_write);
 
     size_t offset = 0;
@@ -53,12 +53,12 @@ void write_cgi_body(ClientData &data)
 
 void  handle_octet_upload(ClientData& data)
 {
-    size_t max_write; //check
+    size_t max_write;
     if(!data.req_data.is_chunked)
     {
         if (data.req_data.bytes_received >= data.req_data.content_length)
             return;
-        max_write = data.req_data.content_length - data.req_data.bytes_received;
+        max_write = data.req_data.content_length - data.req_data.bytes_received; // don't send ktr mn content-length
     }
     else
         max_write = data.req_data.read_buffer.size();

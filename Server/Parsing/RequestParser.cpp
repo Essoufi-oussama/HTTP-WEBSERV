@@ -47,6 +47,7 @@ bool    valid_cgi_extension(std::string& path, Location *loc, Server_data& srv, 
     return true;
 }
 
+
 void Server::valid_method(ClientData& data)
 {
     std::string& method = data.method;
@@ -120,10 +121,7 @@ bool unique_header(const std::string& key)
         key == "host" ||
         key == "content-length" ||
         key == "authorization" ||
-        key == "proxy-authorization" ||
-        key == "content-type" ||
-        key == "expect" ||
-        key == "upgrade"
+        key == "content-type"
     );
 }
 
@@ -189,7 +187,7 @@ ssize_t  validate_headers(size_t headers_start, ClientData& data, Server_data& s
     }
 
     StringMap& elements = data.headers;
-    if (elements.find("host") != elements.end()) //http 1.0 host not mandatory
+    if (elements.find("host") != elements.end())
     {
         std::string& host = elements["host"];
         if (host != server.host &&  server.host != "0.0.0.0")

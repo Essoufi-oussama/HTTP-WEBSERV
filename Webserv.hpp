@@ -37,7 +37,6 @@ class File
 			is_reg = false;
 			is_head = true;
 			d = NULL;
-			is_del = false;
 		}
         File(const File &obj)
         {
@@ -57,7 +56,6 @@ class File
 			this->is_exec = obj.is_exec;
 			this->is_reg = obj.is_reg;
 			this->d = obj.d;
-			this->is_del = obj.is_del;
 			this->is_error = obj.is_error;
 			this->buff = obj.buff;
 			this->is_head = obj.is_head;
@@ -80,7 +78,6 @@ class File
 			this->is_exec = obj.is_exec;
 			this->is_reg = obj.is_reg;
 			this->d = obj.d;
-			this->is_del = obj.is_del;
 			this->is_error = obj.is_error;
 			this->buff = obj.buff;
 			this->is_head = obj.is_head;
@@ -104,7 +101,6 @@ class File
 		bool	is_autoindex;
 		bool	is_exec;
 		bool	is_reg;
-		bool	is_del;
 		void	file_stat();
 };
 

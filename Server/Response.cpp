@@ -534,7 +534,6 @@ void Server::write_events(int fd)
 		{
 			file.filename = l->root + get_file_form_uri(l->path, client_map[fd].path, l->root);
 			file.file_stat();
-			file.is_del = true;
 			if (!file.is_dir && file.is_write)
 			{
 				if (remove(file.filename.c_str()))

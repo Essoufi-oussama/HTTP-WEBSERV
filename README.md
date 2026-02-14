@@ -37,7 +37,7 @@ you can also configure:
   <li>Default error pages <code>error_page 500 500e.html;</code></li>
   <li>Client body size limits <code>client_max_body_size 1k;</code></li>
   <li>Login route in case of session usage<code>login_route /login;</code></li>
-  <li>Login rederection in case of session usage <code>login_route /login;</code></li>
+  <li>Login rederection in case of session usage <code>login_reder /home;</code></li>
   <li>Routing rules <code>location /route</code>
     <ul>
     <li>The Root of your router <code>root /[path];</code></li>
